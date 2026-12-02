@@ -18,6 +18,24 @@ router.post("/loginWithEmail", loginLimiter, dataController.loginWithEmail);
 router.post("/refreshToken", dataController.refreshTokenHandler);
 router.post("/logoutUser", dataController.logoutUser);
 router.post("/getCategoriesMaster", dataController.getCategoriesMaster);
+router.post("/brandsInsert", dataController.brandsInsert);
+router.post("/brandsUpdate", dataController.brandsUpdate);
+router.post("/brandsDelete", dataController.brandsDelete);
+router.post("/brandsLoopInsert", dataController.brandsLoopInsert);
+router.post("/brandsLoopUpdate", dataController.brandsLoopUpdate);
+router.post("/brandsLoopDelete", dataController.brandsLoopDelete);
+router.post("/product_galleryInsert", dataController.product_galleryInsert);
+router.post("/product_galleryUpdate", dataController.product_galleryUpdate);
+router.post("/product_galleryDelete", dataController.product_galleryDelete);
+router.post("/product_galleryLoopInsert", dataController.product_galleryLoopInsert);
+router.post("/product_galleryLoopUpdate", dataController.product_galleryLoopUpdate);
+router.post("/product_galleryLoopDelete", dataController.product_galleryLoopDelete);
+router.post("/item_add_infoInsert", dataController.item_add_infoInsert);
+router.post("/item_add_infoUpdate", dataController.item_add_infoUpdate);
+router.post("/item_add_infoDelete", dataController.item_add_infoDelete);
+router.post("/item_add_infoLoopInsert", dataController.item_add_infoLoopInsert);
+router.post("/item_add_infoLoopUpdate", dataController.item_add_infoLoopUpdate);
+router.post("/item_add_infoLoopDelete", dataController.item_add_infoLoopDelete);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

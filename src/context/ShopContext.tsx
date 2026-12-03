@@ -1,50 +1,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import {
-  Product,
-  Category,
-  Subcategory,
-  Brand,
-  CartItem,
-  Address,
-  Order,
-  OrderStatus,
-  Coupon,
-  NotificationItem,
-  UserProfile,
-  RegisteredUser,
-  Review,
-  ReturnRequest,
-  PaymentTransaction,
-  DeliveryCarrier,
-  OfferCampaign,
-  StoreSettings,
-} from '../types';
+import { Product, Category, Subcategory, Brand, CartItem, Address, Order, OrderStatus, Coupon, NotificationItem, UserProfile, RegisteredUser,
+ Review, ReturnRequest, PaymentTransaction, DeliveryCarrier, OfferCampaign, StoreSettings, } from '../types';
 import { products as initialProducts } from '../data/products';
 import { heroBanners as initialBanners, BannerSlide } from '../data/banners';
 import { coupons as initialCoupons } from '../data/coupons';
 import { mockOrders as initialOrders } from '../data/mockOrders';
 import { mockNotifications as initialNotifications } from '../data/mockNotifications';
-import {
-  initialBrands,
-  initialRegisteredUsers,
-  initialAdminReviews,
-  initialReturnRequests,
-  initialTransactions,
-  initialCarriers,
-  initialOfferCampaigns,
-  defaultStoreSettings,
-} from '../data/adminMockData';
+import { initialBrands, initialRegisteredUsers, initialAdminReviews, initialReturnRequests, initialTransactions,
+ initialCarriers, initialOfferCampaigns, defaultStoreSettings, } from '../data/adminMockData';
 
 //Services
 import { fetchCategoriesMaster } from '../services/categoryService';
 import { loginUserByEmail } from '../services/authService';
 
-import {
-  RecentSearchItem,
-  fetchUserRecentSearches,
-  insertUserRecentSearch,
-  deleteUserRecentSearch,
-} from '../services/recentSearchService';
+import { RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch, 
+ deleteUserRecentSearch,} from '../services/recentSearchService';
 
 export interface Toast {
   id: string;

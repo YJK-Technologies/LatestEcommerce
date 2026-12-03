@@ -19,6 +19,13 @@ import {
   ChevronRight,
   Upload,
 } from 'lucide-react';
+import {
+  AdminProductGalleryTab,
+  AdminProductHighlightsTab,
+  AdminProductSpecsTab,
+  AdminProductColorsTab,
+  AdminProductMeasurementsTab,
+} from './AdminProductSubModules';
 
 const PRODUCTS_PER_PAGE = 10;
 
@@ -37,6 +44,18 @@ export const AdminProductsModule: React.FC = () => {
   } = useShop();
 
   const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState<
+    'product' | 'gallery' | 'highlights' | 'specifications' | 'colors' | 'measurements'
+  >('product');
+
+  const PRODUCT_TABS = [
+    { id: 'product', label: 'Product' },
+    { id: 'gallery', label: 'Product Gallery' },
+    { id: 'highlights', label: 'Product Highlights' },
+    { id: 'specifications', label: 'Product Specifications' },
+    { id: 'colors', label: 'Product Colors' },
+    { id: 'measurements', label: 'Product Measurements' },
+  ] as const;
   const [catFilter, setCatFilter] = useState('All');
   const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'low' | 'out'>('all');
   const [page, setPage] = useState(1);
@@ -146,8 +165,37 @@ export const AdminProductsModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      {/* Product Section Tabs Bar (Directly below Admin Top Bar) */}
+      <div className="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {PRODUCT_TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 min-w-fit text-center px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === 'gallery' && <AdminProductGalleryTab />}
+      {activeTab === 'highlights' && <AdminProductHighlightsTab />}
+      {activeTab === 'specifications' && <AdminProductSpecsTab />}
+      {activeTab === 'colors' && <AdminProductColorsTab />}
+      {activeTab === 'measurements' && <AdminProductMeasurementsTab />}
+
+      {activeTab === 'product' && (
+        <>
+          {/* Toolbar */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -638,6 +686,8 @@ export const AdminProductsModule: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

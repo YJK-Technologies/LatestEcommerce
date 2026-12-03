@@ -39,6 +39,16 @@ export interface Category {
   status?: 'Active' | 'Hidden';
 }
 
+export interface Subcategory {
+  id: string;
+  name: string;
+  categoryId: string;
+  categoryName: string;
+  description?: string;
+  displayOrder: number;
+  status: 'Active' | 'Inactive';
+}
+
 export interface Brand {
   id: string;
   name: string;

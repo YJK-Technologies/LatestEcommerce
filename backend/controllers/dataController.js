@@ -668,6 +668,92 @@ const item_add_infoLoopDelete = async (req, res) => {
 };
 // Code ended by Dinesh Gokul on 02-12-2026
 
+// Code added by Dinesh Gokul on 03-12-2026
+const user_recent_searchesInsert = async (req, res) => {
+  const { user_id, search_query, search_category, company_code, location_code, created_by } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("search_id", sql.Int, 0)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("search_query", sql.NVarChar, search_query)
+      .input("search_category", sql.NVarChar, search_category || "All")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .query(`EXEC sp_user_recent_searches @mode, @search_id, @user_id, @search_query, @search_category, @company_code, @location_code, @created_by, '', '', ''`);
+
+    res.status(200).json({ success: true, message: "user recent search inserted successfully" });
+  } catch (err) {
+    console.error("Error during user_recent_searches insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const user_recent_searchesUpdate = async (req, res) => {
+  const { search_id, user_id, search_query, search_category, company_code, location_code, modified_by } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("search_id", sql.Int, search_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("search_query", sql.NVarChar, search_query)
+      .input("search_category", sql.NVarChar, search_category || "All")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .query(`EXEC sp_user_recent_searches @mode, @search_id, @user_id, @search_query, @search_category, @company_code, @location_code, '', '', @modified_by, ''`);
+
+    res.status(200).json({ success: true, message: "user recent search updated successfully" });
+  } catch (err) {
+    console.error("Error during user_recent_searches update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const user_recent_searchesDelete = async (req, res) => {
+  const { search_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("search_id", sql.Int, search_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_user_recent_searches @mode, @search_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "user recent search deleted successfully" });
+  } catch (err) {
+    console.error("Error during user_recent_searches delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getUserRecentSearches = async (req, res) => {
+  const { user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("user_id", sql.NVarChar, user_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_user_recent_searches @mode, 0, @user_id, '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during getUserRecentSearches:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+// Code ended by Dinesh Gokul on 03-12-2026
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
@@ -690,5 +776,9 @@ module.exports = {
   item_add_infoDelete,
   item_add_infoLoopInsert, 
   item_add_infoLoopUpdate, 
-  item_add_infoLoopDelete
+  item_add_infoLoopDelete,
+  user_recent_searchesInsert,
+  user_recent_searchesUpdate,
+  user_recent_searchesDelete,
+  getUserRecentSearches,
 };

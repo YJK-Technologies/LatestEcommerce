@@ -1,3 +1,4 @@
+//AdminCatalogModules.tsx
 import React, { useState } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory } from '../../types';
@@ -26,7 +27,8 @@ import {
   AdminProductColorsTab,
   AdminProductMeasurementsTab,
 } from './AdminProductSubModules';
-
+import { insertSubcategory } from '../../services/categoryService';
+import { number } from 'motion';
 const PRODUCTS_PER_PAGE = 10;
 
 const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'LOC01', created_by: 'ADMIN', };
@@ -1033,11 +1035,16 @@ export const AdminSubcategoriesModule: React.FC = () => {
     adminAddSubcategory,
     adminUpdateSubcategory,
     adminDeleteSubcategory,
-  } = useShop();
+    showToast,
+    user,
+  } = useShop() as ReturnType<typeof useShop> & {
+    user?: { email?: string; name?: string; companyCode?: string; locationCode?: string };
+  };
 
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [editingSub, setEditingSub] = useState<Subcategory | null>(null);
 
   const [name, setName] = useState('');
@@ -1065,19 +1072,48 @@ export const AdminSubcategoriesModule: React.FC = () => {
     setIsAddOpen(true);
   };
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || isSaving) return;
+
     const parentCat = categoriesList.find((c) => c.id === categoryId) || categoriesList[0];
-    adminAddSubcategory({
-      name: name.trim(),
-      categoryId: parentCat?.id || '',
-      categoryName: parentCat?.name || 'Uncategorized',
-      description: description.trim(),
-      displayOrder: Number(displayOrder) || 1,
-      status: 'Active',
-    });
-    setIsAddOpen(false);
+    const cleanName = name.trim();
+    const orderNum = Number(displayOrder) || 1;
+
+    setIsSaving(true);
+    try {
+      await insertSubcategory({
+        subcategory_id: null,
+        category_id: parentCat?.id || '',
+        subcategory_name: cleanName,
+        Display_Order: Number(orderNum),
+        Is_Active: 1,
+        company_code: user?.companyCode || 'COMP01',
+        location_code: user?.locationCode || 'LOC01',
+        created_by: user?.email || user?.name || 'admin',
+      });
+
+      adminAddSubcategory({
+        name: cleanName,
+        categoryId: parentCat?.id || '',
+        categoryName: parentCat?.name || 'Uncategorized',
+        description: description.trim(),
+        displayOrder: orderNum,
+        status: 'Active',
+      });
+
+      showToast?.('Subcategory Created', `${cleanName} saved to database`, 'success');
+      setIsAddOpen(false);
+    } catch (err: any) {
+      console.error('Subcategory insert failed:', err);
+      showToast?.(
+        'Insert Failed',
+        err?.message || 'Could not save subcategory to server',
+        'error'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleEditSave = (e: React.FormEvent) => {
@@ -1218,7 +1254,11 @@ export const AdminSubcategoriesModule: React.FC = () => {
                 <Layers className="w-4 h-4 text-indigo-600" />
                 Create Subcategory
               </h3>
-              <button onClick={() => setIsAddOpen(false)} className="p-1 text-slate-400 cursor-pointer">
+              <button
+                onClick={() => setIsAddOpen(false)}
+                disabled={isSaving}
+                className="p-1 text-slate-400 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1272,16 +1312,18 @@ export const AdminSubcategoriesModule: React.FC = () => {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsAddOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  Create Subcategory
+                  {isSaving ? 'Saving...' : 'Create Subcategory'}
                 </button>
               </div>
             </form>

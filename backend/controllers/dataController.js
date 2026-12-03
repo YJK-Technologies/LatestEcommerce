@@ -1640,6 +1640,164 @@ const getUserRecentSearches = async (req, res) => {
   }
 };
 // Code ended by Dinesh Gokul on 03-12-2026
+// Code added by SakthiGanesh J on 03-12-2026
+const subcategoriesInsert = async (req, res) => {
+  const { subcategory_id, category_id, subcategory_name, subcategory_slug, Display_Order, Is_Active, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("subcategory_id", sql.Int, subcategory_id)
+      .input("category_id", sql.NVarChar, category_id)
+      .input("subcategory_name", sql.NVarChar, subcategory_name)
+      .input("subcategory_slug", sql.NVarChar, subcategory_slug)
+      .input("Display_Order", sql.Int, Display_Order)
+      .input("Is_Active", sql.Bit, Is_Active)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_subcategories @mode, @subcategory_id, @category_id, @subcategory_name, @subcategory_slug, @Display_Order, @Is_Active, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "subcategories inserted successfully" });
+  } catch (err) {
+    console.error("Error during subcategories insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const subcategoriesUpdate = async (req, res) => {
+  const { subcategory_id, category_id, subcategory_name, subcategory_slug, Display_Order, Is_Active, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("subcategory_id", sql.Int, subcategory_id)
+      .input("category_id", sql.NVarChar, category_id)
+      .input("subcategory_name", sql.NVarChar, subcategory_name)
+      .input("subcategory_slug", sql.NVarChar, subcategory_slug)
+      .input("Display_Order", sql.Int, Display_Order)
+      .input("Is_Active", sql.Bit, Is_Active)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_subcategories @mode, @subcategory_id, @category_id, @subcategory_name, @subcategory_slug, @Display_Order, @Is_Active, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "subcategories updated successfully" });
+  } catch (err) {
+    console.error("Error during subcategories update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const subcategoriesDelete = async (req, res) => {
+  const { subcategory_id, category_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("subcategory_id", sql.Int, subcategory_id)
+      .input("category_id", sql.NVarChar, category_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_subcategories @mode, @subcategory_id, @category_id, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "subcategories deleted successfully" });
+  } catch (err) {
+    console.error("Error during subcategories delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const subcategoriesLoopInsert = async (req, res) => {
+  const subcategoriesData = req.body.subcategoriesData;
+  if (!subcategoriesData || !subcategoriesData.length) {
+    return res.status(400).json("Invalid or empty subcategoriesData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of subcategoriesData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("subcategory_id", sql.Int, item.subcategory_id)
+        .input("category_id", sql.NVarChar, item.category_id)
+        .input("subcategory_name", sql.NVarChar, item.subcategory_name)
+        .input("subcategory_slug", sql.NVarChar, item.subcategory_slug)
+        .input("Display_Order", sql.Int, item.Display_Order)
+        .input("Is_Active", sql.Bit, item.Is_Active)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_subcategories @mode, @subcategory_id, @category_id, @subcategory_name, @subcategory_slug, @Display_Order, @Is_Active, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("subcategories data inserted successfully");
+  } catch (err) {
+    console.error("Error in subcategoriesLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const subcategoriesLoopUpdate = async (req, res) => {
+  const subcategoriesData = req.body.subcategoriesData;
+  if (!subcategoriesData || !subcategoriesData.length) {
+    return res.status(400).json("Invalid or empty subcategoriesData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of subcategoriesData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("subcategory_id", sql.Int, item.subcategory_id)
+        .input("category_id", sql.NVarChar, item.category_id)
+        .input("subcategory_name", sql.NVarChar, item.subcategory_name)
+        .input("subcategory_slug", sql.NVarChar, item.subcategory_slug)
+        .input("Display_Order", sql.Int, item.Display_Order)
+        .input("Is_Active", sql.Bit, item.Is_Active)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_subcategories @mode, @subcategory_id, @category_id, @subcategory_name, @subcategory_slug, @Display_Order, @Is_Active, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("subcategories data updated successfully");
+  } catch (err) {
+    console.error("Error in subcategoriesLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const subcategoriesLoopDelete = async (req, res) => {
+  const subcategoriesData = req.body.subcategoriesData;
+  if (!subcategoriesData || !subcategoriesData.length) {
+    return res.status(400).json("Invalid or empty subcategoriesData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of subcategoriesData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("subcategory_id", sql.Int, item.subcategory_id)
+        .input("category_id", sql.NVarChar, item.category_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_subcategories @mode, @subcategory_id, @category_id, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("subcategories data deleted successfully");
+  } catch (err) {
+    console.error("Error in subcategoriesLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Code ended by SakthiGanesh J on 03-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -1704,5 +1862,11 @@ module.exports = {
   user_recent_searchesUpdate,
   user_recent_searchesDelete,
   getUserRecentSearches,
+  subcategoriesInsert, 
+  subcategoriesUpdate, 
+  subcategoriesDelete,
+  subcategoriesLoopInsert, 
+  subcategoriesLoopUpdate, 
+  subcategoriesLoopDelete
 
 };

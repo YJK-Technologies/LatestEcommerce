@@ -76,6 +76,12 @@ router.post("/getUserRecentSearches", verifyToken, dataController.getUserRecentS
 router.post("/user_recent_searchesInsert", verifyToken, dataController.user_recent_searchesInsert);
 router.post("/user_recent_searchesUpdate", verifyToken, dataController.user_recent_searchesUpdate);
 router.post("/user_recent_searchesDelete", verifyToken, dataController.user_recent_searchesDelete);
+router.post("/subcategoriesInsert", dataController.subcategoriesInsert);
+router.post("/subcategoriesUpdate", dataController.subcategoriesUpdate);
+router.post("/subcategoriesDelete", dataController.subcategoriesDelete);
+router.post("/subcategoriesLoopInsert", dataController.subcategoriesLoopInsert);
+router.post("/subcategoriesLoopUpdate", dataController.subcategoriesLoopUpdate);
+router.post("/subcategoriesLoopDelete", dataController.subcategoriesLoopDelete);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

@@ -72,6 +72,10 @@ router.post("/compare_itemsDelete", dataController.compare_itemsDelete);
 router.post("/compare_itemsLoopInsert", dataController.compare_itemsLoopInsert);
 router.post("/compare_itemsLoopUpdate", dataController.compare_itemsLoopUpdate);
 router.post("/compare_itemsLoopDelete", dataController.compare_itemsLoopDelete);
+router.post("/getUserRecentSearches", verifyToken, dataController.getUserRecentSearches);
+router.post("/user_recent_searchesInsert", verifyToken, dataController.user_recent_searchesInsert);
+router.post("/user_recent_searchesUpdate", verifyToken, dataController.user_recent_searchesUpdate);
+router.post("/user_recent_searchesDelete", verifyToken, dataController.user_recent_searchesDelete);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

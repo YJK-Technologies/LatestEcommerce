@@ -4,7 +4,7 @@ import { products } from './products';
 export const mockOrders: Order[] = [
   {
     id: 'ord-89241',
-    orderNumber: 'AURA-2026-89241',
+    orderNumber: 'YJK-2026-89241',
     date: '2026-11-04 14:32',
     items: [
       {
@@ -77,7 +77,7 @@ export const mockOrders: Order[] = [
   },
   {
     id: 'ord-81093',
-    orderNumber: 'AURA-2026-81093',
+    orderNumber: 'YJK-2026-81093',
     date: '2026-10-28 11:18',
     items: [
       {
@@ -144,7 +144,7 @@ export const mockOrders: Order[] = [
   },
   {
     id: 'ord-75412',
-    orderNumber: 'AURA-2026-75412',
+    orderNumber: 'YJK-2026-75412',
     date: '2026-10-15 09:40',
     items: [
       {
@@ -210,7 +210,7 @@ export const mockOrders: Order[] = [
   },
   {
     id: 'ord-69021',
-    orderNumber: 'AURA-2026-69021',
+    orderNumber: 'YJK-2026-69021',
     date: '2026-09-22 17:10',
     items: [
       {

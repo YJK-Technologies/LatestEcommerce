@@ -81,7 +81,7 @@ export async function loginUserByEmail(
       phone: "",
       password: "",
       avatar: imgSrc ||"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80",
-      memberSince: row.company_code?.trim() || "AURA Member",
+      memberSince: row.company_code?.trim() || "YJK Member",
       tier: isAdminUser ? "Diamond VIP" : "Standard",
       role: isAdminUser ? "admin" : "customer",
       totalOrders: 0,

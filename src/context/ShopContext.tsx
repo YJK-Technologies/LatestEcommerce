@@ -228,7 +228,7 @@ const DEFAULT_ADDRESSES: Address[] = [
 
 const GUEST_USER_FALLBACK: UserProfile = {
   name: 'Guest Shopper',
-  email: 'guest@aura.in',
+  email: 'guest@yjk.in',
   phone: '',
   avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
   memberSince: 'Visitor',
@@ -255,7 +255,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Registered Users & Authentication
   const [registeredUsers, setRegisteredUsers] = useState<RegisteredUser[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_users_db');
+      const saved = localStorage.getItem('yjk_users_db');
       return saved ? JSON.parse(saved) : initialRegisteredUsers;
     } catch {
       return initialRegisteredUsers;
@@ -264,7 +264,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_users_db', JSON.stringify(registeredUsers));
+      localStorage.setItem('yjk_users_db', JSON.stringify(registeredUsers));
     } catch {
       // ignore
     }
@@ -272,7 +272,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [authUser, setAuthUser] = useState<RegisteredUser | null>(() => {
     try {
-      const savedSession = localStorage.getItem('aura_auth_session');
+      const savedSession = localStorage.getItem('yjk_auth_session');
       if (savedSession === 'null') return null;
       return savedSession ? JSON.parse(savedSession) : null;
     } catch {
@@ -282,7 +282,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_auth_session', JSON.stringify(authUser));
+      localStorage.setItem('yjk_auth_session', JSON.stringify(authUser));
     } catch {
       // ignore
     }
@@ -294,7 +294,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Store Settings
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => {
     try {
-      const saved = localStorage.getItem('aura_store_settings');
+      const saved = localStorage.getItem('yjk_store_settings');
       return saved ? JSON.parse(saved) : defaultStoreSettings;
     } catch {
       return defaultStoreSettings;
@@ -303,7 +303,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_store_settings', JSON.stringify(storeSettings));
+      localStorage.setItem('yjk_store_settings', JSON.stringify(storeSettings));
     } catch {
       // ignore
     }
@@ -312,7 +312,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Products, Categories, Brands, Banners
   const [allProducts, setAllProducts] = useState<Product[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_products');
+      const saved = localStorage.getItem('yjk_products');
       return saved ? JSON.parse(saved) : initialProducts;
     } catch {
       return initialProducts;
@@ -321,7 +321,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_products', JSON.stringify(allProducts));
+      localStorage.setItem('yjk_products', JSON.stringify(allProducts));
     } catch {
       // ignore
     }
@@ -330,7 +330,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   //With Default Localstorage Function
   // const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
   //   try {
-  //     const saved = localStorage.getItem('aura_categories');
+  //     const saved = localStorage.getItem('yjk_categories');
   //     return saved ? JSON.parse(saved) : initialCategories.map((c) => ({ ...c, status: 'Active' }));
   //   } catch {
   //     return initialCategories.map((c) => ({ ...c, status: 'Active' }));
@@ -339,7 +339,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // useEffect(() => {
   //   try {
-  //     localStorage.setItem('aura_categories', JSON.stringify(categoriesList));
+  //     localStorage.setItem('yjk_categories', JSON.stringify(categoriesList));
   //   } catch {
   //     // ignore
   //   }
@@ -373,7 +373,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [brandsList, setBrandsList] = useState<Brand[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_brands');
+      const saved = localStorage.getItem('yjk_brands');
       return saved ? JSON.parse(saved) : initialBrands;
     } catch {
       return initialBrands;
@@ -382,7 +382,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_brands', JSON.stringify(brandsList));
+      localStorage.setItem('yjk_brands', JSON.stringify(brandsList));
     } catch {
       // ignore
     }
@@ -390,7 +390,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [bannersList, setBannersList] = useState<BannerSlide[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_banners');
+      const saved = localStorage.getItem('yjk_banners');
       return saved ? JSON.parse(saved) : initialBanners;
     } catch {
       return initialBanners;
@@ -399,7 +399,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_banners', JSON.stringify(bannersList));
+      localStorage.setItem('yjk_banners', JSON.stringify(bannersList));
     } catch {
       // ignore
     }
@@ -418,7 +418,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Cart
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_cart');
+      const saved = localStorage.getItem('yjk_cart');
       return saved ? JSON.parse(saved) : [
         { product: initialProducts[0], quantity: 1, selectedColor: 'Natural Titanium', selectedStorage: '256GB' },
       ];
@@ -431,7 +431,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_cart', JSON.stringify(cart));
+      localStorage.setItem('yjk_cart', JSON.stringify(cart));
     } catch {
       // ignore
     }
@@ -559,7 +559,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Wishlist
   const [wishlist, setWishlist] = useState<Product[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_wishlist');
+      const saved = localStorage.getItem('yjk_wishlist');
       return saved ? JSON.parse(saved) : [initialProducts[1], initialProducts[7]];
     } catch {
       return [];
@@ -568,7 +568,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_wishlist', JSON.stringify(wishlist));
+      localStorage.setItem('yjk_wishlist', JSON.stringify(wishlist));
     } catch {
       // ignore
     }
@@ -621,7 +621,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Addresses
   const [addresses, setAddresses] = useState<Address[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_addresses');
+      const saved = localStorage.getItem('yjk_addresses');
       return saved ? JSON.parse(saved) : DEFAULT_ADDRESSES;
     } catch {
       return DEFAULT_ADDRESSES;
@@ -630,7 +630,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_addresses', JSON.stringify(addresses));
+      localStorage.setItem('yjk_addresses', JSON.stringify(addresses));
     } catch {
       // ignore
     }
@@ -673,7 +673,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Orders & Transactions
   const [orders, setOrders] = useState<Order[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_orders');
+      const saved = localStorage.getItem('yjk_orders');
       return saved ? JSON.parse(saved) : initialOrders;
     } catch {
       return initialOrders;
@@ -682,7 +682,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_orders', JSON.stringify(orders));
+      localStorage.setItem('yjk_orders', JSON.stringify(orders));
     } catch {
       // ignore
     }
@@ -699,7 +699,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const deliveryAddress =
       addresses.find((a) => a.id === selectedAddressId) || addresses[0] || DEFAULT_ADDRESSES[0];
 
-    const orderNumber = `AURA-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+    const orderNumber = `YJK-2026-${Math.floor(10000 + Math.random() * 90000)}`;
     const isCod = paymentMethod.toLowerCase().includes('cash');
 
     const newOrder: Order = {
@@ -731,7 +731,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           status: 'Confirmed & Payment Verified',
           date: 'Immediate',
           completed: true,
-          description: 'Order verified by AURA security engine.',
+          description: 'Order verified by YJK security engine.',
         },
         {
           status: 'Packing at Hub',
@@ -885,7 +885,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Notifications
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_notifications');
+      const saved = localStorage.getItem('yjk_notifications');
       return saved ? JSON.parse(saved) : initialNotifications;
     } catch {
       return initialNotifications;
@@ -956,11 +956,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setRegisteredUsers((prev) => [newUser, ...prev]);
     setAuthUser(newUser);
-    // Apply welcome coupon AURA10 for 1st-time user
-    const welcomeCoupon = couponsList.find((c) => c.code === 'AURA10');
+    // Apply welcome coupon yjk10 for 1st-time user
+    const welcomeCoupon = couponsList.find((c) => c.code === 'YJK10');
     if (welcomeCoupon) setAppliedCoupon(welcomeCoupon);
 
-    showToast('Account Created!', `Welcome ${newUser.name}! Welcome coupon AURA10 unlocked.`, 'success');
+    showToast('Account Created!', `Welcome ${newUser.name}! Welcome coupon YJK10 unlocked.`, 'success');
     return { success: true, message: 'Account created successfully' };
   };
 
@@ -981,7 +981,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = () => {
     setAuthUser(null);
-    showToast('Signed Out', 'You have safely logged out of your AURA session', 'info');
+    showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
     if (activeRoute === 'admin' || activeRoute === 'account') {
       navigate('auth');
     }

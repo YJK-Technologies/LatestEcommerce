@@ -209,7 +209,7 @@ export const CheckoutPage: React.FC = () => {
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
                   {storeSettings.enableGuestCheckout
-                    ? 'Sign in for 1-click saved addresses, or register as a 1st-time user to unlock AURA10 (10% Off).'
+                    ? 'Sign in for 1-click saved addresses, or register as a 1st-time user to unlock YJK10 (10% Off).'
                     : 'Guest checkout is currently disabled by Store Admin. Please sign in or register to continue.'}
                 </p>
               </div>

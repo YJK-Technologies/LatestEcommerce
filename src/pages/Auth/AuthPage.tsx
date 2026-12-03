@@ -120,10 +120,10 @@ export const AuthPage: React.FC = () => {
           <div className="relative z-10 space-y-6">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-md">
-                A
+                Y
               </div>
               <div>
-                <span className="text-2xl font-extrabold tracking-tight font-display">AURA</span>
+                <span className="text-2xl font-extrabold tracking-tight font-display">YJK</span>
                 <span className="block text-[9px] uppercase tracking-widest text-indigo-300 -mt-1">
                   Private Client Portal
                 </span>
@@ -147,7 +147,7 @@ export const AuthPage: React.FC = () => {
             <div className="space-y-2.5 pt-2 text-xs text-slate-200">
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>First-time members receive 10% off via AURA10</span>
+                <span>First-time members receive 10% off via YJK10</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -189,7 +189,7 @@ export const AuthPage: React.FC = () => {
                   <span className="font-bold text-white flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" /> Admin Executive Login
                   </span>
-                  <span className="text-[10px] text-indigo-100 block">admin@aura.in · Full 16-Module Admin Console</span>
+                  <span className="text-[10px] text-indigo-100 block">admin@yjk.in · Full 16-Module Admin Console</span>
                 </div>
                 <ArrowRight className="w-4 h-4 text-white shrink-0" />
               </button>
@@ -256,7 +256,7 @@ export const AuthPage: React.FC = () => {
             <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Sign in to AURA
+                  Sign in to YJK
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Enter your registered Email ID and Password.
@@ -327,7 +327,7 @@ export const AuthPage: React.FC = () => {
               </button>
 
               <p className="text-center text-slate-500 pt-2">
-                New to AURA?{' '}
+                New to YJK?{' '}
                 <button
                   type="button"
                   onClick={() => setMode('signup')}
@@ -344,10 +344,10 @@ export const AuthPage: React.FC = () => {
             <form onSubmit={handleSignUpSubmit} className="space-y-4 text-xs">
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Create Your AURA Account
+                  Create Your YJK Account
                 </h2>
                 <p className="text-slate-500 mt-0.5">
-                  Register as a new shopper and unlock <strong className="text-indigo-600">AURA10</strong> welcome privilege.
+                  Register as a new shopper and unlock <strong className="text-indigo-600">YJK10</strong> welcome privilege.
                 </p>
               </div>
 

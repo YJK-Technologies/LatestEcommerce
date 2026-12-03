@@ -13,13 +13,13 @@ export const coupons: Coupon[] = [
     category: 'Electronics',
   },
   {
-    code: 'AURA10',
+    code: 'YJK10',
     title: 'First Order Welcome Privileges',
     discountPercent: 10,
     maxDiscount: 3000,
     minSpend: 5000,
     expiryDate: '2026-11-30',
-    description: 'Welcome gift: Flat 10% off your inaugural order with AURA Signature privileges.',
+    description: 'Welcome gift: Flat 10% off your inaugural order with YJK Signature privileges.',
     terms: 'One-time use per customer. Minimum cart value ₹5,000.',
   },
   {

@@ -200,7 +200,7 @@ export const AdminDashboard: React.FC = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Admin Portal Login Gate State
-  const [adminEmail, setAdminEmail] = useState('admin@aura.in');
+  const [adminEmail, setAdminEmail] = useState('admin@yjk.in');
   const [adminPass, setAdminPass] = useState('admin123');
   const [authError, setAuthError] = useState('');
 
@@ -214,7 +214,7 @@ export const AdminDashboard: React.FC = () => {
     }
     if (res.user?.role !== 'admin') {
       setAuthError(
-        'This account has Customer privileges. Please sign in with admin@aura.in to access the Admin Console.'
+        'This account has Customer privileges. Please sign in with admin@yjk.in to access the Admin Console.'
       );
     }
   };
@@ -228,7 +228,7 @@ export const AdminDashboard: React.FC = () => {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400">
-              AURA Enterprise Operations
+              YJK Enterprise Operations
             </span>
             <h1 className="text-xl font-bold font-display">Admin Console Access</h1>
             <p className="text-xs text-slate-400">
@@ -587,11 +587,11 @@ export const AdminDashboard: React.FC = () => {
       <div className="h-16 px-5 border-b border-slate-800 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-black flex items-center justify-center text-sm">
-            A
+            Y
           </div>
           <div>
             <div className="text-sm font-black tracking-wide text-white leading-none">
-              AURA ADMIN
+              YJK ADMIN
             </div>
             <span className="text-[10px] text-indigo-400 font-semibold">Enterprise Console</span>
           </div>

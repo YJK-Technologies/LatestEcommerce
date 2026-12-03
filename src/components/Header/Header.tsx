@@ -155,11 +155,11 @@ export const Header: React.FC = () => {
               className="flex items-center gap-2 group cursor-pointer text-left"
             >
               <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:scale-105 transition-transform">
-                A
+                Y
               </div>
               <div>
                 <span className="text-2xl font-extrabold tracking-tight font-display bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-slate-200 bg-clip-text text-transparent">
-                  AURA
+                  YJK
                 </span>
                 <span className="block text-[9px] uppercase tracking-widest font-semibold text-indigo-800 dark:text-indigo-400 -mt-1">
                   Grand Luxury
@@ -626,7 +626,7 @@ export const Header: React.FC = () => {
             <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">
-                  AURA Department Directory
+                  YJK Department Directory
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Browse over {visibleCategoriesCount} luxury curated departments and premium international brand boutiques.

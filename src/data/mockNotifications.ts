@@ -4,7 +4,7 @@ export const mockNotifications: NotificationItem[] = [
   {
     id: 'notif-1',
     title: 'Order Out for Delivery',
-    message: 'Your order #AURA-2026-89241 containing iPhone 16 Pro Max is out for delivery with Ramesh Sharma.',
+    message: 'Your order #YJK-2026-89241 containing iPhone 16 Pro Max is out for delivery with Ramesh Sharma.',
     date: '10 minutes ago',
     type: 'shipping',
     read: false,

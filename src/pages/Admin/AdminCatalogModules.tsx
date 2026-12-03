@@ -135,7 +135,7 @@ export const AdminProductsModule: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'aura_catalog_export.csv';
+    a.download = 'yjk_catalog_export.csv';
     a.click();
     URL.revokeObjectURL(url);
     showToast('Catalog Exported', `${filtered.length} products exported to CSV`, 'success');

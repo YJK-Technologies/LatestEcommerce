@@ -75,7 +75,7 @@ function resolveAppRole(userRow) {
 function issueTokens(res, payload) {
   const accessToken = jwt.sign(payload, ACCESS_SECRET, { expiresIn: ACCESS_EXPIRES_IN });
   const refreshToken = jwt.sign(payload, REFRESH_SECRET, { expiresIn: REFRESH_EXPIRES_IN });
-  res.cookie("aura_refresh_token", refreshToken, getRefreshCookieOptions());
+  res.cookie("yjk_refresh_token", refreshToken, getRefreshCookieOptions());
   return { accessToken, refreshToken };
 }
 
@@ -155,7 +155,7 @@ const loginWithEmail = async (req, res) => {
 };
 
 const refreshTokenHandler = async (req, res) => {
-  const token = req.cookies?.aura_refresh_token || req.body?.refreshToken;
+  const token = req.cookies?.yjk_refresh_token || req.body?.refreshToken;
   if (!token) {
     return res.status(401).json({ success: false, message: "Refresh token missing" });
   }
@@ -171,13 +171,13 @@ const refreshTokenHandler = async (req, res) => {
     const tokens = issueTokens(res, payload);
     return res.status(200).json({ success: true, ...tokens, expiresIn: 900 });
   } catch {
-    res.clearCookie("aura_refresh_token", { path: "/" });
+    res.clearCookie("yjk_refresh_token", { path: "/" });
     return res.status(401).json({ success: false, message: "Invalid or expired refresh token" });
   }
 };
 
 const logoutUser = (req, res) => {
-  res.clearCookie("aura_refresh_token", { path: "/" });
+  res.clearCookie("yjk_refresh_token", { path: "/" });
   return res.status(200).json({ success: true, message: "Logged out" });
 };
 

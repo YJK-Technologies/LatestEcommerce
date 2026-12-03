@@ -1,57 +1,4 @@
 // // controllers/dataController.js
-// const sql = require("mssql");
-// const connection = require("../connection/connection");
-// const dbConfig = require("../config/dbConfig");
-
-
-// const getCategoriesMaster = async (req, res) => {
-//   const { company_code } = req.body;
-
-//   try {
-//     const pool = await connection.connectToDatabase();
-//     const result = await pool
-//       .request()
-//       .input("mode", sql.NVarChar, "ICF")
-//       .input("company_code", sql.NVarChar, company_code)
-//       .query(`EXEC sp_Item_Category_Master @mode,'','','','   ','','','',0,0,0,0,'','','','','',@company_code,'','','',''`);
-//     if (result.recordset.length > 0) {
-//       res.status(200).json(result.recordset);
-//     } else {
-//       res.status(404).json("Data not found");
-//     }
-//   } catch (err) {
-//     console.error("Error", err);
-//     res.status(500).json({ message: err.message || 'Internal Server Error' });
-//   }
-// };
-
-// const loginWithEmail = async (req, res) => {
-//   const { email_id, user_password } = req.body;
-
-//   try {
-//     const pool = await connection.connectToDatabase();
-//     const result = await pool
-//       .request()
-//       .input("mode", sql.NVarChar, "ELUC")
-//       .input("user_password", sql.NVarChar, user_password)
-//       .input("email_id", sql.NVarChar, email_id)
-//       .query("EXEC sp_user_info_hdr_Pavun @mode,'','','','','',@user_password,'','','',@email_id,'','','','','','','','','','','','','','',''");
-//     const userRow = result.recordset?.[0];
-//     return res.status(200).json({
-//       success: true,
-//       user: userRow,
-//     });
-
-//   } catch (err) {
-//     console.error("Error", err);
-//     res.status(500).json({ message: err.message || 'Internal Server Error' });
-//   }
-// };
-
-// module.exports = {
-//   getCategoriesMaster,
-//   loginWithEmail
-// };
 
 const sql = require("mssql");
 const jwt = require("jsonwebtoken");
@@ -90,7 +37,7 @@ const getCategoriesMaster = async (req, res) => {
       .request()
       .input("mode", sql.NVarChar, "ICF")
       .input("company_code", sql.NVarChar, company_code)
-      .query(`EXEC sp_Item_Category_Master @mode,'','','','   ','','','',0,0,0,0,'','','','','',@company_code,'','','',''`);
+      .query(`EXEC sp_Item_Category_Master_test @mode,'','','','   ','','','',0,0,0,0,'','','','','',@company_code,0,'','','','',''`);
 
     if (result.recordset.length > 0) {
       return res.status(200).json(result.recordset);
@@ -490,7 +437,8 @@ const product_galleryLoopDelete = async (req, res) => {
 };
 
 const item_add_infoInsert = async (req, res) => {
-  const { Item_code, brand_id, subcategory_id, in_stock, stock_count, is_best_seller, is_new_arrival, is_limited_offer, free_delivery, delivery_estimate, product_description, company_code, location_code, created_by } = req.body;
+  const { Item_code, brand_id, subcategory_id, in_stock, stock_count, is_best_seller, is_new_arrival, is_limited_offer, free_delivery, delivery_estimate, product_description, 
+  company_code, location_code, tag_name, created_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -509,8 +457,10 @@ const item_add_infoInsert = async (req, res) => {
       .input("product_description", sql.NVarChar, product_description)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
+      .input("tag_name", sql.NVarChar, tag_name)
       .input("created_by", sql.NVarChar, created_by)
-      .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, @delivery_estimate, @product_description, @company_code, @location_code, @created_by, '', '', ''`);
+      .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, 
+      @delivery_estimate, @product_description, @company_code, @location_code, @tag_name, @created_by, '', '', ''`);
 
     res.status(200).json({ success: true, message: "item add info inserted successfully" });
   } catch (err) {
@@ -520,7 +470,8 @@ const item_add_infoInsert = async (req, res) => {
 };
 
 const item_add_infoUpdate = async (req, res) => {
-  const { Item_code, brand_id, subcategory_id, in_stock, stock_count, is_best_seller, is_new_arrival, is_limited_offer, free_delivery, delivery_estimate, product_description, company_code, location_code, modified_by } = req.body;
+  const { Item_code, brand_id, subcategory_id, in_stock, stock_count, is_best_seller, is_new_arrival, is_limited_offer, free_delivery, delivery_estimate, product_description,
+     company_code, location_code, tag_name, modified_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -539,8 +490,10 @@ const item_add_infoUpdate = async (req, res) => {
       .input("product_description", sql.NVarChar, product_description)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
+      .input("tag_name", sql.NVarChar, tag_name)
       .input("modified_by", sql.NVarChar, modified_by)
-      .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, @delivery_estimate, @product_description, @company_code, @location_code, '', '', @modified_by, ''`);
+      .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, 
+      @delivery_estimate, @product_description, @company_code, @location_code, @tag_name, '', '', @modified_by, ''`);
 
     res.status(200).json({ success: true, message: "item add info updated successfully" });
   } catch (err) {
@@ -561,7 +514,7 @@ const item_add_infoDelete = async (req, res) => {
       .input("subcategory_id", sql.Int, subcategory_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, '', 0, '', '', '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, '', 0, '', '', '', '', '', '', @company_code, @location_code, 0, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "item add info deleted successfully" });
   } catch (err) {
@@ -594,9 +547,11 @@ const item_add_infoLoopInsert = async (req, res) => {
         .input("product_description", sql.NVarChar, item.product_description)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
+        .input("tag_name", sql.NVarChar, item.tag_name)
         .input("created_by", sql.NVarChar, item.created_by)
         .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, @delivery_estimate, @product_description, @company_code, @location_code, @created_by, @created_date, '', ''`);
+        .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, 
+        @delivery_estimate, @product_description, @company_code, @location_code, @tag_name, @created_by, @created_date, '', ''`);
     }
     res.status(200).json("item_add_info data inserted successfully");
   } catch (err) {
@@ -605,7 +560,6 @@ const item_add_infoLoopInsert = async (req, res) => {
   }
 };
 
-// Auto-generated item_add_infoLoopUpdate API for sp_item_add_info
 const item_add_infoLoopUpdate = async (req, res) => {
   const item_add_infoData = req.body.item_add_infoData;
   if (!item_add_infoData || !item_add_infoData.length) {
@@ -630,9 +584,11 @@ const item_add_infoLoopUpdate = async (req, res) => {
         .input("product_description", sql.NVarChar, item.product_description)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
+        .input("tag_name", sql.NVarChar, item.tag_name)
         .input("modified_by", sql.NVarChar, item.modified_by)
         .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, @delivery_estimate, @product_description, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+        .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer, @free_delivery, @delivery_estimate,
+        @product_description, @company_code, @location_code, @tag_name, '', '', @modified_by, @modified_date`);
     }
     res.status(200).json("item_add_info data updated successfully");
   } catch (err) {
@@ -641,7 +597,6 @@ const item_add_infoLoopUpdate = async (req, res) => {
   }
 };
 
-// Auto-generated item_add_infoLoopDelete API for sp_item_add_info
 const item_add_infoLoopDelete = async (req, res) => {
   const item_add_infoData = req.body.item_add_infoData;
   if (!item_add_infoData || !item_add_infoData.length) {
@@ -658,7 +613,7 @@ const item_add_infoLoopDelete = async (req, res) => {
         .input("subcategory_id", sql.Int, item.subcategory_id)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, '', 0, '', '', '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+        .query(`EXEC sp_item_add_info @mode, @Item_code, @brand_id, @subcategory_id, '', 0, '', '', '', '', '', '', @company_code, @location_code, 0, '', '', '', ''`);
     }
     res.status(200).json("item_add_info data deleted successfully");
   } catch (err) {
@@ -667,6 +622,1024 @@ const item_add_infoLoopDelete = async (req, res) => {
   }
 };
 // Code ended by Dinesh Gokul on 02-12-2026
+// Code added by SakthiGanesh J on 03-12-2026
+const product_highlightsInsert = async (req, res) => {
+  const { highlight_id, product_id, highlight_summary, highlight_text, sort_order, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("highlight_id", sql.Int, highlight_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("highlight_summary", sql.NVarChar, highlight_summary)
+      .input("highlight_text", sql.NVarChar, highlight_text)
+      .input("sort_order", sql.Int, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, @location_code, 
+      @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "product highlights inserted successfully" });
+  } catch (err) {
+    console.error("Error during product highlights insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_highlightsUpdate = async (req, res) => {
+  const { highlight_id, product_id, highlight_summary, highlight_text, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("highlight_id", sql.Int, highlight_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("highlight_summary", sql.NVarChar, highlight_summary)
+      .input("highlight_text", sql.NVarChar, highlight_text)
+      .input("sort_order", sql.Int, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, 
+      @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "product highlights updated successfully" });
+  } catch (err) {
+    console.error("Error during product highlights update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_highlightsDelete = async (req, res) => {
+  const { highlight_id, product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("highlight_id", sql.Int, highlight_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, '', '', 0, @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "product highlights deleted successfully" });
+  } catch (err) {
+    console.error("Error during product highlights delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_highlightsLoopInsert = async (req, res) => {
+  const product_highlightsData = req.body.product_highlightsData;
+  if (!product_highlightsData || !product_highlightsData.length) {
+    return res.status(400).json("Invalid or empty product_highlightsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_highlightsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("highlight_id", sql.Int, item.highlight_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("highlight_summary", sql.NVarChar, item.highlight_summary)
+        .input("highlight_text", sql.NVarChar, item.highlight_text)
+        .input("sort_order", sql.Int, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("product_highlights data inserted successfully");
+  } catch (err) {
+    console.error("Error in product_highlightsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_highlightsLoopUpdate = async (req, res) => {
+  const product_highlightsData = req.body.product_highlightsData;
+  if (!product_highlightsData || !product_highlightsData.length) {
+    return res.status(400).json("Invalid or empty product_highlightsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_highlightsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("highlight_id", sql.Int, item.highlight_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("highlight_summary", sql.NVarChar, item.highlight_summary)
+        .input("highlight_text", sql.NVarChar, item.highlight_text)
+        .input("sort_order", sql.Int, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("product_highlights data updated successfully");
+  } catch (err) {
+    console.error("Error in product_highlightsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_highlightsLoopDelete = async (req, res) => {
+  const product_highlightsData = req.body.product_highlightsData;
+  if (!product_highlightsData || !product_highlightsData.length) {
+    return res.status(400).json("Invalid or empty product_highlightsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_highlightsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("highlight_id", sql.Int, item.highlight_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, '', '', 0, @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("product_highlights data deleted successfully");
+  } catch (err) {
+    console.error("Error in product_highlightsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_specificationsInsert = async (req, res) => {
+  const { spec_id, product_id, spec_key, spec_value, sort_order, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("spec_id", sql.Int, spec_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("spec_key", sql.NVarChar, spec_key)
+      .input("spec_value", sql.NVarChar, spec_value)
+      .input("sort_order", sql.NVarChar, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_product_specifications @mode, @spec_id, @product_id, @spec_key, @spec_value, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "product specifications inserted successfully" });
+  } catch (err) {
+    console.error("Error during product specifications insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_specificationsUpdate = async (req, res) => {
+  const { spec_id, product_id, spec_key, spec_value, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("spec_id", sql.Int, spec_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("spec_key", sql.NVarChar, spec_key)
+      .input("spec_value", sql.NVarChar, spec_value)
+      .input("sort_order", sql.NVarChar, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_product_specifications @mode, @spec_id, @product_id, @spec_key, @spec_value, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "product specifications updated successfully" });
+  } catch (err) {
+    console.error("Error during product specifications update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_specificationsDelete = async (req, res) => {
+  const { spec_id, product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("spec_id", sql.Int, spec_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_specifications @mode, @spec_id, @product_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "product specifications deleted successfully" });
+  } catch (err) {
+    console.error("Error during product specifications delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_specificationsLoopInsert = async (req, res) => {
+  const product_specificationsData = req.body.product_specificationsData;
+  if (!product_specificationsData || !product_specificationsData.length) {
+    return res.status(400).json("Invalid or empty product_specificationsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_specificationsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("spec_id", sql.Int, item.spec_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("spec_key", sql.NVarChar, item.spec_key)
+        .input("spec_value", sql.NVarChar, item.spec_value)
+        .input("sort_order", sql.NVarChar, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_product_specifications @mode, @spec_id, @product_id, @spec_key, @spec_value, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("product_specifications data inserted successfully");
+  } catch (err) {
+    console.error("Error in product_specificationsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_specificationsLoopUpdate = async (req, res) => {
+  const product_specificationsData = req.body.product_specificationsData;
+  if (!product_specificationsData || !product_specificationsData.length) {
+    return res.status(400).json("Invalid or empty product_specificationsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_specificationsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("spec_id", sql.Int, item.spec_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("spec_key", sql.NVarChar, item.spec_key)
+        .input("spec_value", sql.NVarChar, item.spec_value)
+        .input("sort_order", sql.NVarChar, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_product_specifications @mode, @spec_id, @product_id, @spec_key, @spec_value, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("product_specifications data updated successfully");
+  } catch (err) {
+    console.error("Error in product_specificationsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_specificationsLoopDelete = async (req, res) => {
+  const product_specificationsData = req.body.product_specificationsData;
+  if (!product_specificationsData || !product_specificationsData.length) {
+    return res.status(400).json("Invalid or empty product_specificationsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_specificationsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("spec_id", sql.Int, item.spec_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_product_specifications @mode, @spec_id, @product_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("product_specifications data deleted successfully");
+  } catch (err) {
+    console.error("Error in product_specificationsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_colorsInsert = async (req, res) => {
+  const { color_id, product_id, color_name, color_hex, sort_order, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("color_id", sql.Int, color_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("color_name", sql.NVarChar, color_name)
+      .input("color_hex", sql.NVarChar, color_hex)
+      .input("sort_order", sql.NVarChar, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_product_colors @mode, @color_id, @product_id, @color_name, @color_hex, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "product colors inserted successfully" });
+  } catch (err) {
+    console.error("Error during product colors insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_colorsUpdate = async (req, res) => {
+  const { color_id, product_id, color_name, color_hex, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("color_id", sql.Int, color_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("color_name", sql.NVarChar, color_name)
+      .input("color_hex", sql.NVarChar, color_hex)
+      .input("sort_order", sql.NVarChar, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_product_colors @mode, @color_id, @product_id, @color_name, @color_hex, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "product colors updated successfully" });
+  } catch (err) {
+    console.error("Error during product colors update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_colorsDelete = async (req, res) => {
+  const { color_id, product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("color_id", sql.Int, color_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_colors @mode, @color_id, @product_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "product colors deleted successfully" });
+  } catch (err) {
+    console.error("Error during product colors delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_colorsLoopInsert = async (req, res) => {
+  const product_colorsData = req.body.product_colorsData;
+  if (!product_colorsData || !product_colorsData.length) {
+    return res.status(400).json("Invalid or empty product_colorsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_colorsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("color_id", sql.Int, item.color_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("color_name", sql.NVarChar, item.color_name)
+        .input("color_hex", sql.NVarChar, item.color_hex)
+        .input("sort_order", sql.NVarChar, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_product_colors @mode, @color_id, @product_id, @color_name, @color_hex, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("product_colors data inserted successfully");
+  } catch (err) {
+    console.error("Error in product_colorsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_colorsLoopUpdate = async (req, res) => {
+  const product_colorsData = req.body.product_colorsData;
+  if (!product_colorsData || !product_colorsData.length) {
+    return res.status(400).json("Invalid or empty product_colorsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_colorsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("color_id", sql.Int, item.color_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("color_name", sql.NVarChar, item.color_name)
+        .input("color_hex", sql.NVarChar, item.color_hex)
+        .input("sort_order", sql.NVarChar, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_product_colors @mode, @color_id, @product_id, @color_name, @color_hex, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("product_colors data updated successfully");
+  } catch (err) {
+    console.error("Error in product_colorsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_colorsLoopDelete = async (req, res) => {
+  const product_colorsData = req.body.product_colorsData;
+  if (!product_colorsData || !product_colorsData.length) {
+    return res.status(400).json("Invalid or empty product_colorsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_colorsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("color_id", sql.Int, item.color_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_product_colors @mode, @color_id, @product_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("product_colors data deleted successfully");
+  } catch (err) {
+    console.error("Error in product_colorsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_variantsInsert = async (req, res) => {
+  const { variant_id, product_id, variant_type, variant_value, caption, sort_order, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("variant_id", sql.Int, variant_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("variant_type", sql.NVarChar, variant_type)
+      .input("variant_value", sql.NVarChar, variant_value)
+      .input("caption", sql.NVarChar, caption)
+      .input("sort_order", sql.NVarChar, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, @variant_type, @variant_value, @caption, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "product variants inserted successfully" });
+  } catch (err) {
+    console.error("Error during product variants insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_variantsUpdate = async (req, res) => {
+  const { variant_id, product_id, variant_type, variant_value, caption, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("variant_id", sql.Int, variant_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("variant_type", sql.NVarChar, variant_type)
+      .input("variant_value", sql.NVarChar, variant_value)
+      .input("caption", sql.NVarChar, caption)
+      .input("sort_order", sql.NVarChar, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, @variant_type, @variant_value, @caption, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "product variants updated successfully" });
+  } catch (err) {
+    console.error("Error during product variants update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_variantsDelete = async (req, res) => {
+  const { variant_id, product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("variant_id", sql.Int, variant_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "product variants deleted successfully" });
+  } catch (err) {
+    console.error("Error during product variants delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_variantsLoopInsert = async (req, res) => {
+  const product_variantsData = req.body.product_variantsData;
+  if (!product_variantsData || !product_variantsData.length) {
+    return res.status(400).json("Invalid or empty product_variantsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_variantsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("variant_id", sql.Int, item.variant_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("variant_type", sql.NVarChar, item.variant_type)
+        .input("variant_value", sql.NVarChar, item.variant_value)
+        .input("caption", sql.NVarChar, item.caption)
+        .input("sort_order", sql.NVarChar, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, @variant_type, @variant_value, @caption, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("product_variants data inserted successfully");
+  } catch (err) {
+    console.error("Error in product_variantsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_variantsLoopUpdate = async (req, res) => {
+  const product_variantsData = req.body.product_variantsData;
+  if (!product_variantsData || !product_variantsData.length) {
+    return res.status(400).json("Invalid or empty product_variantsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_variantsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("variant_id", sql.Int, item.variant_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("variant_type", sql.NVarChar, item.variant_type)
+        .input("variant_value", sql.NVarChar, item.variant_value)
+        .input("caption", sql.NVarChar, item.caption)
+        .input("sort_order", sql.NVarChar, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, @variant_type, @variant_value, @caption, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("product_variants data updated successfully");
+  } catch (err) {
+    console.error("Error in product_variantsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_variantsLoopDelete = async (req, res) => {
+  const product_variantsData = req.body.product_variantsData;
+  if (!product_variantsData || !product_variantsData.length) {
+    return res.status(400).json("Invalid or empty product_variantsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_variantsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("variant_id", sql.Int, item.variant_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("product_variants data deleted successfully");
+  } catch (err) {
+    console.error("Error in product_variantsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cart_itemsInsert = async (req, res) => {
+  const { cart_item_id, user_id, product_id, product_quantity, selected_color, selected_size, selected_storage, is_saved_for_later, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("cart_item_id", sql.Int, cart_item_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("product_quantity", sql.Int, product_quantity)
+      .input("selected_color", sql.NVarChar, selected_color)
+      .input("selected_size", sql.NVarChar, selected_size)
+      .input("selected_storage", sql.NVarChar, selected_storage)
+      .input("is_saved_for_later", sql.Bit, is_saved_for_later)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_cart_items @mode, @cart_item_id, @user_id, @product_id, @product_quantity, @selected_color, @selected_size, @selected_storage, @is_saved_for_later, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "cart items inserted successfully" });
+  } catch (err) {
+    console.error("Error during cart items insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cart_itemsUpdate = async (req, res) => {
+  const { cart_item_id, user_id, product_id, product_quantity, selected_color, selected_size, selected_storage, is_saved_for_later, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("cart_item_id", sql.Int, cart_item_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("product_quantity", sql.Int, product_quantity)
+      .input("selected_color", sql.NVarChar, selected_color)
+      .input("selected_size", sql.NVarChar, selected_size)
+      .input("selected_storage", sql.NVarChar, selected_storage)
+      .input("is_saved_for_later", sql.Bit, is_saved_for_later)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_cart_items @mode, @cart_item_id, @user_id, @product_id, @product_quantity, @selected_color, @selected_size, @selected_storage, @is_saved_for_later, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "cart items updated successfully" });
+  } catch (err) {
+    console.error("Error during cart items update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cart_itemsDelete = async (req, res) => {
+  const { cart_item_id, user_id, product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("cart_item_id", sql.Int, cart_item_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_cart_items @mode, @cart_item_id, @user_id, @product_id, 0, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "cart items deleted successfully" });
+  } catch (err) {
+    console.error("Error during cart items delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cart_itemsLoopInsert = async (req, res) => {
+  const cart_itemsData = req.body.cart_itemsData;
+  if (!cart_itemsData || !cart_itemsData.length) {
+    return res.status(400).json("Invalid or empty cart_itemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of cart_itemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("cart_item_id", sql.Int, item.cart_item_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("product_quantity", sql.Int, item.product_quantity)
+        .input("selected_color", sql.NVarChar, item.selected_color)
+        .input("selected_size", sql.NVarChar, item.selected_size)
+        .input("selected_storage", sql.NVarChar, item.selected_storage)
+        .input("is_saved_for_later", sql.Bit, item.is_saved_for_later)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_cart_items @mode, @cart_item_id, @user_id, @product_id, @product_quantity, @selected_color, @selected_size, @selected_storage, @is_saved_for_later, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("cart_items data inserted successfully");
+  } catch (err) {
+    console.error("Error in cart_itemsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cart_itemsLoopUpdate = async (req, res) => {
+  const cart_itemsData = req.body.cart_itemsData;
+  if (!cart_itemsData || !cart_itemsData.length) {
+    return res.status(400).json("Invalid or empty cart_itemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of cart_itemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("cart_item_id", sql.Int, item.cart_item_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("product_quantity", sql.Int, item.product_quantity)
+        .input("selected_color", sql.NVarChar, item.selected_color)
+        .input("selected_size", sql.NVarChar, item.selected_size)
+        .input("selected_storage", sql.NVarChar, item.selected_storage)
+        .input("is_saved_for_later", sql.Bit, item.is_saved_for_later)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_cart_items @mode, @cart_item_id, @user_id, @product_id, @product_quantity, @selected_color, @selected_size, @selected_storage, @is_saved_for_later, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("cart_items data updated successfully");
+  } catch (err) {
+    console.error("Error in cart_itemsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cart_itemsLoopDelete = async (req, res) => {
+  const cart_itemsData = req.body.cart_itemsData;
+  if (!cart_itemsData || !cart_itemsData.length) {
+    return res.status(400).json("Invalid or empty cart_itemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of cart_itemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("cart_item_id", sql.Int, item.cart_item_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_cart_items @mode, @cart_item_id, @user_id, @product_id, 0, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("cart_items data deleted successfully");
+  } catch (err) {
+    console.error("Error in cart_itemsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const compare_itemsInsert = async (req, res) => {
+  const { compare_id, user_id, product_id, sort_order, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("compare_id", sql.Int, compare_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("sort_order", sql.Int, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_compare_items @mode, @compare_id, @user_id, @product_id, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "compare items inserted successfully" });
+  } catch (err) {
+    console.error("Error during compare items insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const compare_itemsUpdate = async (req, res) => {
+  const { compare_id, user_id, product_id, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("compare_id", sql.Int, compare_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("sort_order", sql.Int, sort_order)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_compare_items @mode, @compare_id, @user_id, @product_id, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "compare items updated successfully" });
+  } catch (err) {
+    console.error("Error during compare items update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const compare_itemsDelete = async (req, res) => {
+  const { compare_id, user_id, product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("compare_id", sql.Int, compare_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_compare_items @mode, @compare_id, @user_id, @product_id, 0, @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "compare items deleted successfully" });
+  } catch (err) {
+    console.error("Error during compare items delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const compare_itemsLoopInsert = async (req, res) => {
+  const compare_itemsData = req.body.compare_itemsData;
+  if (!compare_itemsData || !compare_itemsData.length) {
+    return res.status(400).json("Invalid or empty compare_itemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of compare_itemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("compare_id", sql.Int, item.compare_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("sort_order", sql.Int, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_compare_items @mode, @compare_id, @user_id, @product_id, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("compare_items data inserted successfully");
+  } catch (err) {
+    console.error("Error in compare_itemsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const compare_itemsLoopUpdate = async (req, res) => {
+  const compare_itemsData = req.body.compare_itemsData;
+  if (!compare_itemsData || !compare_itemsData.length) {
+    return res.status(400).json("Invalid or empty compare_itemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of compare_itemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("compare_id", sql.Int, item.compare_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("sort_order", sql.Int, item.sort_order)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_compare_items @mode, @compare_id, @user_id, @product_id, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("compare_items data updated successfully");
+  } catch (err) {
+    console.error("Error in compare_itemsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const compare_itemsLoopDelete = async (req, res) => {
+  const compare_itemsData = req.body.compare_itemsData;
+  if (!compare_itemsData || !compare_itemsData.length) {
+    return res.status(400).json("Invalid or empty compare_itemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of compare_itemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("compare_id", sql.Int, item.compare_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_compare_items @mode, @compare_id, @user_id, @product_id, 0, @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("compare_items data deleted successfully");
+  } catch (err) {
+    console.error("Error in compare_itemsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Code ended by SakthiGanesh J on 03-12-2026
+
+// Code added by Dinesh Gokul on 03-12-2026
+const user_recent_searchesInsert = async (req, res) => {
+  const { user_id, search_query, search_category, company_code, location_code, created_by } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("search_id", sql.Int, 0)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("search_query", sql.NVarChar, search_query)
+      .input("search_category", sql.NVarChar, search_category || "All")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .query(`EXEC sp_user_recent_searches @mode, @search_id, @user_id, @search_query, @search_category, @company_code, @location_code, @created_by, '', '', ''`);
+
+    res.status(200).json({ success: true, message: "user recent search inserted successfully" });
+  } catch (err) {
+    console.error("Error during user_recent_searches insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const user_recent_searchesUpdate = async (req, res) => {
+  const { search_id, user_id, search_query, search_category, company_code, location_code, modified_by } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("search_id", sql.Int, search_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("search_query", sql.NVarChar, search_query)
+      .input("search_category", sql.NVarChar, search_category || "All")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .query(`EXEC sp_user_recent_searches @mode, @search_id, @user_id, @search_query, @search_category, @company_code, @location_code, '', '', @modified_by, ''`);
+
+    res.status(200).json({ success: true, message: "user recent search updated successfully" });
+  } catch (err) {
+    console.error("Error during user_recent_searches update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const user_recent_searchesDelete = async (req, res) => {
+  const { search_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("search_id", sql.Int, search_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_user_recent_searches @mode, @search_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "user recent search deleted successfully" });
+  } catch (err) {
+    console.error("Error during user_recent_searches delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getUserRecentSearches = async (req, res) => {
+  const { user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("user_id", sql.NVarChar, user_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_user_recent_searches @mode, 0, @user_id, '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during getUserRecentSearches:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+// Code ended by Dinesh Gokul on 03-12-2026
 
 //Code Added By Pavun on 03-12-2026
 const userRegister = async (req, res) => {
@@ -734,5 +1707,46 @@ module.exports = {
   item_add_infoLoopInsert,
   item_add_infoLoopUpdate,
   item_add_infoLoopDelete,
-  userRegister
+  userRegister,
+  product_highlightsInsert, 
+  product_highlightsUpdate, 
+  product_highlightsDelete,
+  product_highlightsLoopInsert, 
+  product_highlightsLoopUpdate, 
+  product_highlightsLoopDelete,
+  product_specificationsInsert, 
+  product_specificationsUpdate, 
+  product_specificationsDelete,
+  product_specificationsLoopInsert, 
+  product_specificationsLoopUpdate, 
+  product_specificationsLoopDelete,
+  product_colorsInsert, 
+  product_colorsUpdate, 
+  product_colorsDelete,
+  product_colorsLoopInsert, 
+  product_colorsLoopUpdate, 
+  product_colorsLoopDelete,
+  product_variantsInsert, 
+  product_variantsUpdate, 
+  product_variantsDelete,
+  product_variantsLoopInsert, 
+  product_variantsLoopUpdate, 
+  product_variantsLoopDelete,
+  cart_itemsInsert, 
+  cart_itemsUpdate, 
+  cart_itemsDelete,
+  cart_itemsLoopInsert, 
+  cart_itemsLoopUpdate, 
+  cart_itemsLoopDelete,
+  compare_itemsInsert, 
+  compare_itemsUpdate, 
+  compare_itemsDelete,
+  compare_itemsLoopInsert, 
+  compare_itemsLoopUpdate, 
+  compare_itemsLoopDelete,
+  user_recent_searchesInsert,
+  user_recent_searchesUpdate,
+  user_recent_searchesDelete,
+  getUserRecentSearches,
+
 };

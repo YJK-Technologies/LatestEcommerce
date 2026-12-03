@@ -4,6 +4,7 @@ import { ProductImage } from '../../components/Common/ProductImage';
 import {
   AdminProductsModule,
   AdminCategoriesModule,
+  AdminSubcategoriesModule,
   AdminBrandsModule,
   AdminInventoryModule,
 } from './AdminCatalogModules';
@@ -57,6 +58,7 @@ type AdminModuleId =
   | 'dashboard'
   | 'products'
   | 'categories'
+  | 'subcategories'
   | 'brands'
   | 'inventory'
   | 'orders'
@@ -86,6 +88,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     items: [
       { id: 'products', label: 'Products', icon: Package },
       { id: 'categories', label: 'Categories', icon: Layers },
+      { id: 'subcategories', label: 'Subcategories', icon: Layers },
       { id: 'brands', label: 'Brands', icon: Award },
       { id: 'inventory', label: 'Inventory', icon: Boxes },
     ],
@@ -125,6 +128,10 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   categories: {
     title: 'Department & Category Hierarchy',
     subtitle: 'Manage all 28+ storefront departments, subcategories, and visibility.',
+  },
+  subcategories: {
+    title: 'Subcategory Management',
+    subtitle: 'Create, organize, and assign subcategories under parent departments.',
   },
   brands: {
     title: 'Authorized Brand Partners',
@@ -572,6 +579,8 @@ export const AdminDashboard: React.FC = () => {
         return <AdminProductsModule />;
       case 'categories':
         return <AdminCategoriesModule />;
+      case 'subcategories':
+        return <AdminSubcategoriesModule />;
       case 'brands':
         return <AdminBrandsModule />;
       case 'inventory':

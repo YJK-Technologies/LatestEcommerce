@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { Product, Category } from '../../types';
+import { Product, Category, Subcategory } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
 import {
   Plus,
@@ -873,6 +873,350 @@ export const AdminCategoriesModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditingCat(null)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const AdminSubcategoriesModule: React.FC = () => {
+  const {
+    subcategoriesList,
+    categoriesList,
+    adminAddSubcategory,
+    adminUpdateSubcategory,
+    adminDeleteSubcategory,
+  } = useShop();
+
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState('All');
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editingSub, setEditingSub] = useState<Subcategory | null>(null);
+
+  const [name, setName] = useState('');
+  const [categoryId, setCategoryId] = useState(categoriesList[0]?.id || '');
+  const [description, setDescription] = useState('');
+  const [displayOrder, setDisplayOrder] = useState(1);
+
+  const filtered = subcategoriesList.filter((s) => {
+    if (catFilter !== 'All' && s.categoryId !== catFilter) return false;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.categoryName.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const handleOpenAdd = () => {
+    setCategoryId(categoriesList[0]?.id || '');
+    setName('');
+    setDescription('');
+    setDisplayOrder(subcategoriesList.length + 1);
+    setIsAddOpen(true);
+  };
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const parentCat = categoriesList.find((c) => c.id === categoryId) || categoriesList[0];
+    adminAddSubcategory({
+      name: name.trim(),
+      categoryId: parentCat?.id || '',
+      categoryName: parentCat?.name || 'Uncategorized',
+      description: description.trim(),
+      displayOrder: Number(displayOrder) || 1,
+      status: 'Active',
+    });
+    setIsAddOpen(false);
+  };
+
+  const handleEditSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSub) return;
+    const parentCat = categoriesList.find((c) => c.id === editingSub.categoryId);
+    adminUpdateSubcategory({
+      ...editingSub,
+      categoryName: parentCat?.name || editingSub.categoryName,
+    });
+    setEditingSub(null);
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Toolbar */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search subcategories..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+            />
+          </div>
+          <select
+            value={catFilter}
+            onChange={(e) => setCatFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium"
+          >
+            <option value="All">All Categories ({subcategoriesList.length})</option>
+            {categoriesList.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          onClick={handleOpenAdd}
+          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Subcategory</span>
+        </button>
+      </div>
+
+      {/* Subcategories Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-3 px-4">Subcategory Name</th>
+                <th className="py-3 px-4">Parent Category</th>
+                <th className="py-3 px-4">Description</th>
+                <th className="py-3 px-4">Order</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-slate-500">
+                    No subcategories found. Click &quot;Add Subcategory&quot; to create one.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((sub) => (
+                  <tr key={sub.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                      {sub.name}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                        {sub.categoryName}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-500 max-w-xs truncate">
+                      {sub.description || '—'}
+                    </td>
+                    <td className="py-3 px-4 tabular-nums font-semibold">{sub.displayOrder}</td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          sub.status === 'Active'
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                            : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                        }`}
+                      >
+                        {sub.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right space-x-2">
+                      <button
+                        onClick={() => setEditingSub(sub)}
+                        className="text-indigo-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() =>
+                          adminUpdateSubcategory({
+                            ...sub,
+                            status: sub.status === 'Active' ? 'Inactive' : 'Active',
+                          })
+                        }
+                        className="text-slate-600 dark:text-slate-300 font-semibold hover:underline cursor-pointer"
+                      >
+                        {sub.status === 'Active' ? 'Deactivate' : 'Activate'}
+                      </button>
+                      <button
+                        onClick={() => adminDeleteSubcategory(sub.id)}
+                        className="text-rose-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add Subcategory Modal */}
+      {isAddOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Layers className="w-4 h-4 text-indigo-600" />
+                Create Subcategory
+              </h3>
+              <button onClick={() => setIsAddOpen(false)} className="p-1 text-slate-400 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleAdd} className="space-y-3 text-xs">
+              <div>
+                <label className="font-semibold block mb-1">Parent Category</label>
+                <select
+                  required
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                >
+                  {categoriesList.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Subcategory Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Smartphones, Running Shoes"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Description</label>
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Short description..."
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Display Order</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={displayOrder}
+                  onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                >
+                  Create Subcategory
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Subcategory Modal */}
+      {editingSub && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Edit Subcategory
+              </h3>
+              <button onClick={() => setEditingSub(null)} className="p-1 text-slate-400 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleEditSave} className="space-y-3 text-xs">
+              <div>
+                <label className="font-semibold block mb-1">Parent Category</label>
+                <select
+                  value={editingSub.categoryId}
+                  onChange={(e) => setEditingSub({ ...editingSub, categoryId: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                >
+                  {categoriesList.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Subcategory Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editingSub.name}
+                  onChange={(e) => setEditingSub({ ...editingSub, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Description</label>
+                <input
+                  type="text"
+                  value={editingSub.description || ''}
+                  onChange={(e) => setEditingSub({ ...editingSub, description: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Display Order</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={editingSub.displayOrder}
+                  onChange={(e) =>
+                    setEditingSub({ ...editingSub, displayOrder: Number(e.target.value) })
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingSub(null)}
                   className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
                 >
                   Cancel

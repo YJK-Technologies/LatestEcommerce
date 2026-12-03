@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   Product,
   Category,
+  Subcategory,
   Brand,
   CartItem,
   Address,
@@ -38,6 +39,13 @@ import {
 import { fetchCategoriesMaster } from '../services/categoryService';
 import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
 
+import {
+  RecentSearchItem,
+  fetchUserRecentSearches,
+  insertUserRecentSearch,
+  deleteUserRecentSearch,
+} from '../services/recentSearchService';
+
 export interface Toast {
   id: string;
   title: string;
@@ -66,6 +74,7 @@ interface ShopContextType {
   categoriesList: Category[];
   categoriesLoading: boolean;
   refreshCategories: (companyCode?: string) => Promise<void>;
+  subcategoriesList: Subcategory[];
   brandsList: Brand[];
   bannersList: BannerSlide[];
   recentlyViewed: Product[];
@@ -147,9 +156,10 @@ interface ShopContextType {
   // Search & Global Filters
   searchQuery: string;
   setSearchQuery: (query: string) => void;
-  recentSearches: string[];
-  addRecentSearch: (query: string) => void;
-  clearRecentSearches: () => void;
+  recentSearches: RecentSearchItem[];
+  addRecentSearch: (query: string, category?: string) => Promise<void>;
+  removeRecentSearchItem: (searchId: number) => Promise<void>;
+  clearRecentSearches: () => Promise<void>;
   selectedCategorySlug: string | null;
   setSelectedCategorySlug: (slug: string | null) => void;
 
@@ -172,6 +182,9 @@ interface ShopContextType {
   adminAddCategory: (category: Omit<Category, 'id'>) => void;
   adminUpdateCategory: (category: Category) => void;
   adminDeleteCategory: (id: string) => void;
+  adminAddSubcategory: (subcategory: Omit<Subcategory, 'id'>) => void;
+  adminUpdateSubcategory: (subcategory: Subcategory) => void;
+  adminDeleteSubcategory: (id: string) => void;
   adminAddBrand: (brand: Omit<Brand, 'id'>) => void;
   adminToggleBrandStatus: (id: string) => void;
   adminDeleteBrand: (id: string) => void;
@@ -370,6 +383,23 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     refreshCategories();
   }, []);
+
+  const [subcategoriesList, setSubcategoriesList] = useState<Subcategory[]>(() => {
+    try {
+      const saved = localStorage.getItem('aura_subcategories');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aura_subcategories', JSON.stringify(subcategoriesList));
+    } catch {
+      // ignore
+    }
+  }, [subcategoriesList]);
 
   const [brandsList, setBrandsList] = useState<Brand[]>(() => {
     try {
@@ -992,25 +1022,98 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Search & Global Filters
+  // Search & Global Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [recentSearches, setRecentSearches] = useState<string[]>([
-    'iPhone 16 Pro',
-    'Herman Miller Aeron',
-    'Sony WH-1000XM5',
-    'Tissot PRX',
-    'Breville Barista',
-  ]);
+  const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>([]);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
 
-  const addRecentSearch = (query: string) => {
-    if (!query.trim()) return;
-    setRecentSearches((prev) => {
-      const filtered = prev.filter((q) => q.toLowerCase() !== query.toLowerCase());
-      return [query, ...filtered].slice(0, 8);
-    });
+  const activeCompanyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const activeLocationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'LOC001';
+
+  const loadRecentSearches = async () => {
+    if (!isAuthenticated || !authUser?.id) {
+      setRecentSearches([]);
+      return;
+    }
+    try {
+      const rows = await fetchUserRecentSearches({
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      setRecentSearches(rows);
+    } catch (err) {
+      console.error('Failed to load recent searches:', err);
+      setRecentSearches([]);
+    }
   };
 
-  const clearRecentSearches = () => setRecentSearches([]);
+  useEffect(() => {
+    loadRecentSearches();
+  }, [isAuthenticated, authUser?.id]);
+
+  const addRecentSearch = async (query: string, category = 'All') => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    // Only signed-in users' search records are saved in the database
+    if (!isAuthenticated || !authUser?.id) return;
+
+    try {
+      await insertUserRecentSearch({
+        user_id: authUser.id,
+        search_query: trimmed,
+        search_category: category,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser.id,
+      });
+      await loadRecentSearches();
+    } catch (err) {
+      console.error('Failed to save recent search:', err);
+    }
+  };
+
+  const removeRecentSearchItem = async (searchId: number) => {
+    if (!isAuthenticated || !authUser?.id) return;
+    try {
+      await deleteUserRecentSearch({
+        search_id: searchId,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      setRecentSearches((prev) => prev.filter((item) => item.search_id !== searchId));
+    } catch (err) {
+      console.error('Failed to delete recent search:', err);
+    }
+  };
+
+  const clearRecentSearches = async () => {
+    if (!isAuthenticated || !authUser?.id || recentSearches.length === 0) {
+      setRecentSearches([]);
+      return;
+    }
+    try {
+      await Promise.all(
+        recentSearches.map((item) =>
+          deleteUserRecentSearch({
+            search_id: item.search_id,
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+          })
+        )
+      );
+      setRecentSearches([]);
+    } catch (err) {
+      console.error('Failed to clear recent searches:', err);
+    }
+  };
 
   // Toasts
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -1092,6 +1195,22 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const adminDeleteCategory = (id: string) => {
     setCategoriesList((prev) => prev.filter((c) => c.id !== id));
     showToast('Department Deleted', 'Category removed from catalog', 'info');
+  };
+
+  const adminAddSubcategory = (sub: Omit<Subcategory, 'id'>) => {
+    const newSub: Subcategory = { ...sub, id: 'sub-' + Date.now() };
+    setSubcategoriesList((prev) => [newSub, ...prev]);
+    showToast('Subcategory Added', `${sub.name} added under ${sub.categoryName}`, 'success');
+  };
+
+  const adminUpdateSubcategory = (sub: Subcategory) => {
+    setSubcategoriesList((prev) => prev.map((s) => (s.id === sub.id ? sub : s)));
+    showToast('Subcategory Updated', `${sub.name} details saved`, 'success');
+  };
+
+  const adminDeleteSubcategory = (id: string) => {
+    setSubcategoriesList((prev) => prev.filter((s) => s.id !== id));
+    showToast('Subcategory Deleted', 'Subcategory removed from catalog', 'info');
   };
 
   const adminAddBrand = (brand: Omit<Brand, 'id'>) => {
@@ -1234,6 +1353,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         categoriesList,
         categoriesLoading,
         refreshCategories,
+        subcategoriesList,
         brandsList,
         bannersList,
         recentlyViewed,
@@ -1290,6 +1410,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSearchQuery,
         recentSearches,
         addRecentSearch,
+        removeRecentSearchItem,
         clearRecentSearches,
         selectedCategorySlug,
         setSelectedCategorySlug,
@@ -1307,6 +1428,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminAddCategory,
         adminUpdateCategory,
         adminDeleteCategory,
+        adminAddSubcategory,
+        adminUpdateSubcategory,
+        adminDeleteSubcategory,
         adminAddBrand,
         adminToggleBrandStatus,
         adminDeleteBrand,

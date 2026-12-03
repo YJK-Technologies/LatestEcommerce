@@ -17,9 +17,12 @@ import {
   Boxes,
   ChevronLeft,
   ChevronRight,
+  Upload,
 } from 'lucide-react';
 
 const PRODUCTS_PER_PAGE = 10;
+
+const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'LOC01', created_by: 'ADMIN', };
 
 export const AdminProductsModule: React.FC = () => {
   const {
@@ -654,9 +657,23 @@ export const AdminCategoriesModule: React.FC = () => {
 
   const [name, setName] = useState('');
   const [subcategoriesInput, setSubcategoriesInput] = useState('Flagships, Accessories, Limited');
-  const [image, setImage] = useState(
-    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80'
-  );
+  const [image, setImage] = useState('');
+
+  const handleImageFileChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onLoaded: (base64: string) => void
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        onLoaded(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const filtered = categoriesList.filter((c) =>
     c.name.toLowerCase().includes(search.trim().toLowerCase())
@@ -679,6 +696,7 @@ export const AdminCategoriesModule: React.FC = () => {
     });
     setIsAddOpen(false);
     setName('');
+    setImage('');
   };
 
   const handleEditSave = (e: React.FormEvent) => {
@@ -806,14 +824,40 @@ export const AdminCategoriesModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Cover Image URL</label>
-                <input
-                  type="url"
-                  required
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                />
+                <label className="font-semibold block mb-1">Category Image</label>
+                {image ? (
+                  <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                    <img
+                      src={image}
+                      alt="Category preview"
+                      className="w-full h-full object-cover block"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setImage('')}
+                      title="Remove image"
+                      className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 cursor-pointer transition-colors">
+                    <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Click to upload image
+                    </span>
+                    <span className="text-[10px] text-slate-400 mt-0.5">
+                      PNG, JPG, WEBP
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageFileChange(e, setImage)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
               </div>
               <div className="flex gap-3 pt-2">
                 <button
@@ -868,6 +912,46 @@ export const AdminCategoriesModule: React.FC = () => {
                   }
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Category Image</label>
+                {editingCat.image ? (
+                  <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                    <img
+                      src={editingCat.image}
+                      alt={editingCat.name}
+                      className="w-full h-full object-cover block"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setEditingCat({ ...editingCat, image: '' })}
+                      title="Remove existing image"
+                      className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 cursor-pointer transition-colors">
+                    <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Click to upload new image
+                    </span>
+                    <span className="text-[10px] text-slate-400 mt-0.5">
+                      PNG, JPG, WEBP
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) =>
+                        handleImageFileChange(e, (base64) =>
+                          setEditingCat({ ...editingCat, image: base64 })
+                        )
+                      }
+                      className="hidden"
+                    />
+                  </label>
+                )}
               </div>
               <div className="flex gap-3 pt-2">
                 <button

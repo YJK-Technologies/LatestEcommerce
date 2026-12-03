@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
@@ -19,10 +19,10 @@ import {
   ChevronRight,
   Upload,
 } from 'lucide-react';
+import { fetchCountriesMaster, CountryOption } from '../../services/attributeMasterService';
 
 const PRODUCTS_PER_PAGE = 10;
-
-const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'LOC01', created_by: 'ADMIN', };
+const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'LOC001', };
 
 export const AdminProductsModule: React.FC = () => {
   const {
@@ -1322,6 +1322,7 @@ export const AdminSubcategoriesModule: React.FC = () => {
 
 export const AdminBrandsModule: React.FC = () => {
   const {
+    authUser,
     brandsList,
     categoriesList,
     adminAddBrand,
@@ -1333,8 +1334,39 @@ export const AdminBrandsModule: React.FC = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [category, setCategory] = useState(categoriesList[0]?.name || 'Mobiles & Tablets');
-  const [origin, setOrigin] = useState('Switzerland');
+  const [origin, setOrigin] = useState('');
+  const [countryOptions, setCountryOptions] = useState<CountryOption[]>([]);
+  const [countriesLoading, setCountriesLoading] = useState(true);
   const [featured, setFeatured] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadCountries = async () => {
+      setCountriesLoading(true);
+      try {
+        const list = await fetchCountriesMaster(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setCountryOptions(list);
+        if (list.length > 0) {
+          setOrigin((prev) =>
+            prev && list.some((c) => c.value === prev) ? prev : list[0].value
+          );
+        } else {
+          setOrigin('');
+        }
+      } finally {
+        if (active) {
+          setCountriesLoading(false);
+        }
+      }
+    };
+
+    loadCountries();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = brandsList.filter(
     (b) =>
@@ -1342,19 +1374,34 @@ export const AdminBrandsModule: React.FC = () => {
       b.category.toLowerCase().includes(search.trim().toLowerCase())
   );
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    adminAddBrand({
-      name: name.trim(),
-      category,
-      origin,
-      productCount: 0,
-      featured,
-      status: 'Active',
-    });
-    setIsAddOpen(false);
-    setName('');
+    if (!name.trim() || !origin || isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const res = await adminAddBrand({
+        brand_name: name.trim(),
+        primary_category: category,
+        origin_country: origin,
+        product_count: 0,
+        is_featured: featured ? 1 : 0,
+        brand_status: 'Active',
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: authUser?.id || '',
+      });
+
+      if (res.success) {
+        setIsAddOpen(false);
+        setName('');
+        if (countryOptions.length > 0) {
+          setOrigin(countryOptions[0].value);
+        }
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -1473,13 +1520,25 @@ export const AdminBrandsModule: React.FC = () => {
               </div>
               <div>
                 <label className="font-semibold block mb-1">Origin Country</label>
-                <input
-                  type="text"
+                <select
                   required
+                  disabled={countriesLoading || countryOptions.length === 0}
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                />
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                >
+                  {countriesLoading ? (
+                    <option value="">Loading countries...</option>
+                  ) : countryOptions.length === 0 ? (
+                    <option value="">No countries available</option>
+                  ) : (
+                    countryOptions.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))
+                  )}
+                </select>
               </div>
               <label className="flex items-center gap-2 cursor-pointer pt-1">
                 <input
@@ -1499,9 +1558,10 @@ export const AdminBrandsModule: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSaving || countriesLoading || !origin}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold cursor-pointer"
                 >
-                  Save Brand
+                  {isSaving ? 'Saving...' : 'Save Brand'}
                 </button>
               </div>
             </form>

@@ -77,6 +77,7 @@ router.post("/user_recent_searchesInsert", verifyToken, dataController.user_rece
 router.post("/user_recent_searchesUpdate", verifyToken, dataController.user_recent_searchesUpdate);
 router.post("/user_recent_searchesDelete", verifyToken, dataController.user_recent_searchesDelete);
 router.post("/userRegister", dataController.userRegister);
+router.post("/getCountry", dataController.getCountry);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

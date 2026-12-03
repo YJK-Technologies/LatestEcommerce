@@ -132,13 +132,12 @@ const logoutUser = (req, res) => {
 
 // Code added by Dinesh Gokul on 02-12-2026
 const brandsInsert = async (req, res) => {
-  const { brand_id, brand_name, primary_category, origin_country, product_count, is_featured, brand_status, company_code, location_code, created_by } = req.body;
+  const { brand_name, primary_category, origin_country, product_count, is_featured, brand_status, company_code, location_code, created_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("brand_id", sql.NVarChar, brand_id)
       .input("brand_name", sql.NVarChar, brand_name)
       .input("primary_category", sql.NVarChar, primary_category)
       .input("origin_country", sql.NVarChar, origin_country)
@@ -148,7 +147,7 @@ const brandsInsert = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
-      .query(`EXEC sp_brands @mode, @brand_id, @brand_name, @primary_category, @origin_country, @product_count, @is_featured, @brand_status, @company_code, @location_code, @created_by, '', '', ''`);
+      .query(`EXEC sp_brands @mode, 0, @brand_name, @primary_category, @origin_country, @product_count, @is_featured, @brand_status, @company_code, @location_code, @created_by, '', '', ''`);
 
     res.status(200).json({ success: true, message: "brands inserted successfully" });
   } catch (err) {
@@ -1682,6 +1681,22 @@ const userRegister = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const getCountry = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'country','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
 //Code Ended By Pavun on 03-12-2026
 
 module.exports = {
@@ -1748,5 +1763,6 @@ module.exports = {
   user_recent_searchesUpdate,
   user_recent_searchesDelete,
   getUserRecentSearches,
+  getCountry
 
 };

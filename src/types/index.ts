@@ -56,7 +56,7 @@ export interface Brand {
   origin: string;
   productCount: number;
   featured: boolean;
-  status: 'Active' | 'Inactive';
+  status: 'Active' | 'Close';
 }
 
 export interface CartItem {

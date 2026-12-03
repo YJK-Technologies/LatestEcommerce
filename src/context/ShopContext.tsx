@@ -38,6 +38,7 @@ import {
 //Services
 import { fetchCategoriesMaster } from '../services/categoryService';
 import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
+import { insertBrandApi, BrandInsertPayload } from '../services/brandService';
 
 import {
   RecentSearchItem,
@@ -185,7 +186,7 @@ interface ShopContextType {
   adminAddSubcategory: (subcategory: Omit<Subcategory, 'id'>) => void;
   adminUpdateSubcategory: (subcategory: Subcategory) => void;
   adminDeleteSubcategory: (id: string) => void;
-  adminAddBrand: (brand: Omit<Brand, 'id'>) => void;
+  adminAddBrand: (payload: BrandInsertPayload) => Promise<{ success: boolean; message: string; brand?: Brand }>;
   adminToggleBrandStatus: (id: string) => void;
   adminDeleteBrand: (id: string) => void;
   adminAddCoupon: (coupon: Coupon) => void;
@@ -1213,15 +1214,25 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Subcategory Deleted', 'Subcategory removed from catalog', 'info');
   };
 
-  const adminAddBrand = (brand: Omit<Brand, 'id'>) => {
-    setBrandsList((prev) => [{ ...brand, id: 'br-' + Date.now() }, ...prev]);
-    showToast('Brand Added', `${brand.name} registered as authorized partner`, 'success');
+  const adminAddBrand = async (
+    payload: BrandInsertPayload
+  ): Promise<{ success: boolean; message: string; brand?: Brand }> => {
+    const result = await insertBrandApi(payload);
+
+    if (!result.success || !result.brand) {
+      showToast('Brand Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setBrandsList((prev) => [result.brand!, ...prev]);
+    showToast('Brand Added', `${result.brand.name} registered as authorized partner`, 'success');
+    return { success: true, message: result.message, brand: result.brand };
   };
 
   const adminToggleBrandStatus = (id: string) => {
     setBrandsList((prev) =>
       prev.map((b) =>
-        b.id === id ? { ...b, status: b.status === 'Active' ? 'Inactive' : 'Active' } : b
+        b.id === id ? { ...b, status: b.status === 'Active' ? 'Close' : 'Active' } : b
       )
     );
     showToast('Brand Updated', 'Partner status toggled', 'info');

@@ -199,23 +199,39 @@ export const AdminDashboard: React.FC = () => {
   const [activeModule, setActiveModule] = useState<AdminModuleId>('dashboard');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  // Admin Portal Login Gate State
-  const [adminEmail, setAdminEmail] = useState('admin@yjk.in');
-  const [adminPass, setAdminPass] = useState('admin123');
+  // Admin Portal Login Gate State (User enters Email ID & Password)
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPass, setAdminPass] = useState('');
   const [authError, setAuthError] = useState('');
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
 
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const res = signIn(adminEmail, adminPass);
-    if (!res.success) {
-      setAuthError(res.message);
+
+    const trimmedEmail = adminEmail.trim();
+    if (!trimmedEmail || !adminPass) {
+      setAuthError('Please enter both Admin Email and Password.');
       return;
     }
-    if (res.user?.role !== 'admin') {
-      setAuthError(
-        'This account has Customer privileges. Please sign in with admin@yjk.in to access the Admin Console.'
-      );
+
+    setIsAuthenticating(true);
+    try {
+      const res = await signIn(trimmedEmail, adminPass);
+      if (!res.success) {
+        setAuthError(res.message);
+        return;
+      }
+      if (res.user?.role !== 'admin') {
+        signOut();
+        setAuthError(
+          'This account does not have Administrator privileges. Please sign in with an Admin account.'
+        );
+        return;
+      }
+      setAdminPass('');
+    } finally {
+      setIsAuthenticating(false);
     }
   };
 
@@ -248,9 +264,11 @@ export const AdminDashboard: React.FC = () => {
               <input
                 type="email"
                 required
+                disabled={isAuthenticating}
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500"
+                placeholder="Enter admin email address"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500 disabled:opacity-60"
               />
             </div>
             <div>
@@ -258,17 +276,20 @@ export const AdminDashboard: React.FC = () => {
               <input
                 type="password"
                 required
+                disabled={isAuthenticating}
                 value={adminPass}
                 onChange={(e) => setAdminPass(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500"
+                placeholder="Enter admin password"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500 disabled:opacity-60"
               />
             </div>
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+              disabled={isAuthenticating}
+              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              <span>Authenticate & Enter Console</span>
+              <span>{isAuthenticating ? 'Authenticating...' : 'Authenticate & Enter Console'}</span>
             </button>
           </form>
 

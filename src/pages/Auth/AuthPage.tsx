@@ -15,6 +15,16 @@ import {
   EyeOff,
 } from 'lucide-react';
 
+// Hardcoded register parameters passed from frontend to backend controller
+const REGISTER_CONFIG = {
+  company_code: 'YJKT',
+  location_code: 'LOC001',
+  user_status: 'Active',
+  super_admin: 'No',
+  role_id: 'Customer',
+  created_by: 'Customer',
+};
+
 export const AuthPage: React.FC = () => {
   const { signIn, signUp, quickDemoLogin, navigate, routeParams, showToast } = useShop();
 
@@ -23,7 +33,7 @@ export const AuthPage: React.FC = () => {
   );
   const [showPassword, setShowPassword] = useState(false);
 
-  // Sign In fields (Email ID + Password)
+  // Sign In fields
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -34,6 +44,7 @@ export const AuthPage: React.FC = () => {
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [isSigningUp, setIsSigningUp] = useState(false);
 
   // OTP Login fields
   const [otpPhone, setOtpPhone] = useState('+91 98201 54321');
@@ -44,15 +55,9 @@ export const AuthPage: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    const trimmedEmail = loginIdentifier.trim();
-    if (!trimmedEmail || !loginPassword) {
-      setErrorMsg('Please enter both Email ID and Password.');
-      return;
-    }
-
     setIsSigningIn(true);
     try {
-      const res = await signIn(trimmedEmail, loginPassword);
+      const res = await signIn(loginIdentifier, loginPassword);
       if (!res.success) {
         setErrorMsg(res.message);
         return;
@@ -63,36 +68,57 @@ export const AuthPage: React.FC = () => {
       } else {
         navigate(routeParams.redirect || 'home');
       }
-    } catch {
-      setErrorMsg('Unable to sign in right now. Please try again.');
     } finally {
       setIsSigningIn(false);
     }
   };
 
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+
     if (regPassword.length < 6) {
       setErrorMsg('Password must be at least 6 characters.');
       return;
     }
-    const res = signUp({
-      name: regName,
-      email: regEmail,
-      phone: regPhone,
-      password: regPassword,
-    });
-    if (!res.success) {
-      setErrorMsg(res.message);
-      return;
+
+    setIsSigningUp(true);
+    try {
+      const res = await signUp({
+        name: regName,
+        email: regEmail,
+        phone: regPhone,
+        password: regPassword,
+        company_code: REGISTER_CONFIG.company_code,
+        location_code: REGISTER_CONFIG.location_code,
+        user_status: REGISTER_CONFIG.user_status,
+        super_admin: REGISTER_CONFIG.super_admin,
+        role_id: REGISTER_CONFIG.role_id,
+        created_by: REGISTER_CONFIG.created_by,
+      });
+
+      if (!res.success) {
+        setErrorMsg(res.message);
+        return;
+      }
+
+      // Switch to Sign In tab without logging in automatically
+      const registeredEmail = regEmail.trim();
+      setLoginIdentifier(registeredEmail);
+      setLoginPassword('');
+      setRegName('');
+      setRegEmail('');
+      setRegPhone('');
+      setRegPassword('');
+      setErrorMsg('');
+      setMode('signin');
+    } finally {
+      setIsSigningUp(false);
     }
-    navigate(routeParams.redirect || 'home');
   };
 
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otpPhone.trim()) return;
     setOtpSent(true);
     showToast('OTP Sent (Demo)', 'Use verification code 1234 to sign in', 'info');
   };
@@ -100,7 +126,7 @@ export const AuthPage: React.FC = () => {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (otpCode.trim() !== '1234') {
+    if (otpCode !== '1234') {
       setErrorMsg('Invalid OTP. For demo verification please enter 1234.');
       return;
     }
@@ -207,11 +233,10 @@ export const AuthPage: React.FC = () => {
                 setMode('signin');
                 setErrorMsg('');
               }}
-              className={`flex-1 py-2.5 rounded-lg transition-all cursor-pointer ${
-                mode === 'signin'
+              className={`flex-1 py-2.5 rounded-lg transition-all cursor-pointer ${mode === 'signin'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
+                }`}
             >
               Sign In
             </button>
@@ -221,11 +246,10 @@ export const AuthPage: React.FC = () => {
                 setMode('signup');
                 setErrorMsg('');
               }}
-              className={`flex-1 py-2.5 rounded-lg transition-all cursor-pointer ${
-                mode === 'signup'
+              className={`flex-1 py-2.5 rounded-lg transition-all cursor-pointer ${mode === 'signup'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
+                }`}
             >
               Create Account (New User)
             </button>
@@ -235,11 +259,10 @@ export const AuthPage: React.FC = () => {
                 setMode('otp');
                 setErrorMsg('');
               }}
-              className={`flex-1 py-2.5 rounded-lg transition-all cursor-pointer ${
-                mode === 'otp'
+              className={`flex-1 py-2.5 rounded-lg transition-all cursor-pointer ${mode === 'otp'
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-              }`}
+                }`}
             >
               OTP Login
             </button>
@@ -360,10 +383,11 @@ export const AuthPage: React.FC = () => {
                   <input
                     type="text"
                     required
+                    disabled={isSigningUp}
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
                     placeholder="e.g. Priya Sundaram"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -378,10 +402,11 @@ export const AuthPage: React.FC = () => {
                     <input
                       type="email"
                       required
+                      disabled={isSigningUp}
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="name@domain.com"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -395,10 +420,11 @@ export const AuthPage: React.FC = () => {
                     <input
                       type="tel"
                       required
+                      disabled={isSigningUp}
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -413,10 +439,11 @@ export const AuthPage: React.FC = () => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    disabled={isSigningUp}
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="Choose a secure password"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -430,9 +457,10 @@ export const AuthPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isSigningUp}
+                className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Create Account & Continue</span>
+                <span>{isSigningUp ? 'Creating Account...' : 'Create Account & Continue'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>

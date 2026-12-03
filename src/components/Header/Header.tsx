@@ -384,11 +384,10 @@ export const Header: React.FC = () => {
                             navigate(item.link);
                           }
                         }}
-                        className={`py-3 px-2 rounded-lg cursor-pointer transition-colors ${
-                          !item.read
+                        className={`py-3 px-2 rounded-lg cursor-pointer transition-colors ${!item.read
                             ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
                             : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -449,14 +448,22 @@ export const Header: React.FC = () => {
                   onClick={() => setIsAccountOpen(!isAccountOpen)}
                   className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  <img
-                    src={userProfile.avatar}
-                    alt={userProfile.name}
-                    className="w-7 h-7 rounded-full object-cover ring-2 ring-indigo-600/30"
-                  />
+                  {userProfile?.avatar ? (
+                    <img
+                      src={userProfile.avatar}
+                      alt={userProfile.name}
+                      className="w-7 h-7 rounded-full object-cover ring-2 ring-indigo-600/30"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center ring-2 ring-indigo-600/30">
+                      {userProfile?.name?.trim()?.charAt(0)?.toUpperCase() || 'A'}
+                    </div>
+                  )}
+
                   <span className="hidden md:inline text-xs font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                     {userProfile.name.split(' ')[0]}
                   </span>
+
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:inline" />
                 </button>
 
@@ -722,11 +729,10 @@ export const Header: React.FC = () => {
                     setSelectedAddressId(addr.id);
                     setIsLocationModalOpen(false);
                   }}
-                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                    selectedAddressId === addr.id
+                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${selectedAddressId === addr.id
                       ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-900 dark:text-white">

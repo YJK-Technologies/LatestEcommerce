@@ -178,7 +178,7 @@ export interface RegisteredUser extends UserProfile {
   role: 'customer' | 'admin';
   totalOrders: number;
   totalSpent: number;
-  status: 'Active' | 'Blocked';
+  status: 'Active' | 'Close';
 }
 
 export interface ReturnRequest {

@@ -36,7 +36,7 @@ import {
 
 //Services
 import { fetchCategoriesMaster } from '../services/categoryService';
-import { loginUserByEmail } from '../services/authService';
+import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
 
 export interface Toast {
   id: string;
@@ -57,7 +57,7 @@ interface ShopContextType {
   isAdmin: boolean;
   registeredUsers: RegisteredUser[];
   signIn: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
-  signUp: (data: { name: string; email: string; phone: string; password: string }) => { success: boolean; message: string };
+  signUp: (data: RegisterUserPayload) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
   quickDemoLogin: (role: 'customer' | 'admin') => void;
   signOut: () => void;
 
@@ -180,7 +180,7 @@ interface ShopContextType {
   adminDeleteCoupon: (code: string) => void;
   adminAddBanner: (banner: Omit<BannerSlide, 'id'>) => void;
   adminDeleteBanner: (id: string) => void;
-  adminUpdateUserStatus: (userId: string, status: 'Active' | 'Blocked') => void;
+  adminUpdateUserStatus: (userId: string, status: 'Active' | 'Close') => void;
   adminUpdateUserTier: (userId: string, tier: 'Diamond VIP' | 'Gold' | 'Standard') => void;
   adminReviews: Review[];
   adminModerateReview: (id: string, status: 'Approved' | 'Pending' | 'Hidden', reply?: string) => void;
@@ -932,36 +932,25 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message, user: result.user };
   };
 
-  const signUp = (data: { name: string; email: string; phone: string; password: string }) => {
-    const exists = registeredUsers.some((u) => u.email.toLowerCase() === data.email.trim().toLowerCase());
-    if (exists) {
-      showToast('Email Already Registered', 'Please sign in to your existing account', 'error');
-      return { success: false, message: 'An account with this email already exists. Please Sign In.' };
+  const signUp = async (
+    data: RegisterUserPayload
+  ): Promise<{ success: boolean; message: string; user?: RegisteredUser }> => {
+    const result = await registerUserApi(data);
+
+    if (!result.success || !result.user) {
+      showToast('Registration Failed', result.message, 'error');
+      return { success: false, message: result.message };
     }
 
-    const newUser: RegisteredUser = {
-      id: 'usr-' + Date.now(),
-      name: data.name.trim(),
-      email: data.email.trim(),
-      phone: data.phone.trim(),
-      password: data.password,
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
-      memberSince: 'November 2026 (New Member)',
-      tier: 'Standard',
-      role: 'customer',
-      totalOrders: 0,
-      totalSpent: 0,
-      status: 'Active',
-    };
+    setRegisteredUsers((prev) => [result.user!, ...prev]);
 
-    setRegisteredUsers((prev) => [newUser, ...prev]);
-    setAuthUser(newUser);
-    // Apply welcome coupon yjk10 for 1st-time user
-    const welcomeCoupon = couponsList.find((c) => c.code === 'YJK10');
-    if (welcomeCoupon) setAppliedCoupon(welcomeCoupon);
+    showToast(
+      'Account Created!',
+      `Registration successful for ${result.user.email}. Please sign in to continue.`,
+      'success'
+    );
 
-    showToast('Account Created!', `Welcome ${newUser.name}! Welcome coupon YJK10 unlocked.`, 'success');
-    return { success: true, message: 'Account created successfully' };
+    return { success: true, message: result.message, user: result.user };
   };
 
   const quickDemoLogin = (role: 'customer' | 'admin') => {
@@ -1151,7 +1140,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Banner Removed', 'Slide removed from homepage carousel', 'info');
   };
 
-  const adminUpdateUserStatus = (userId: string, status: 'Active' | 'Blocked') => {
+  const adminUpdateUserStatus = (userId: string, status: 'Active' | 'Close') => {
     setRegisteredUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, status } : u))
     );

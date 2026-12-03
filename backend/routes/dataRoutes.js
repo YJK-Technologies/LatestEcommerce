@@ -36,6 +36,7 @@ router.post("/item_add_infoDelete", dataController.item_add_infoDelete);
 router.post("/item_add_infoLoopInsert", dataController.item_add_infoLoopInsert);
 router.post("/item_add_infoLoopUpdate", dataController.item_add_infoLoopUpdate);
 router.post("/item_add_infoLoopDelete", dataController.item_add_infoLoopDelete);
+router.post("/userRegister", dataController.userRegister);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

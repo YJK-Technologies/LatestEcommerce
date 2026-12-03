@@ -119,7 +119,7 @@ const loginWithEmail = async (req, res) => {
       .input("mode", sql.NVarChar, "ELUC")
       .input("user_password", sql.NVarChar, user_password)
       .input("email_id", sql.NVarChar, email_id)
-      .query("EXEC sp_user_info_hdr @mode,'','','','','',@user_password,'','','',@email_id,'','','','','','','','','','','','','','',''");
+      .query("EXEC sp_user_info_hdr_test @mode,'','','','','','',@user_password,'','','',@email_id,'','','','','','','','','','','','','','','',''");
 
     const userRow = result.recordset?.[0];
     if (!userRow) {
@@ -668,27 +668,71 @@ const item_add_infoLoopDelete = async (req, res) => {
 };
 // Code ended by Dinesh Gokul on 02-12-2026
 
+//Code Added By Pavun on 03-12-2026
+const userRegister = async (req, res) => {
+  const { company_code, location_code, user_name, first_name, user_password, user_status, super_admin,
+    email_id, role_id, created_by, phone_number } = req.body;
+
+  let user_img = null;
+
+  if (req.file) {
+    user_img = req.file.buffer;
+  }
+
+  try {
+    pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "I")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("user_name", sql.NVarChar, user_name)
+      .input("first_name", sql.NVarChar, first_name)
+      .input("user_password", sql.NVarChar, user_password)
+      .input("user_status", sql.NVarChar, user_status)
+      .input("email_id", sql.NVarChar, email_id)
+      .input("role_id", sql.NVarChar, role_id)
+      .input("user_img", sql.VarBinary, user_img)
+      .input("super_admin", sql.NVarChar, super_admin)
+      .input("phone_number", sql.NVarChar, phone_number)
+      .input("created_by", sql.NVarChar, created_by)
+      .query(`EXEC sp_user_info_hdr_test @mode,@company_code,@location_code,'',@user_name,@first_name,'',@user_password,@user_status,'','',
+        @email_id,'','',@role_id,@user_img,@super_admin,@phone_number,@created_by,'','','','','','','','',''`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Data inserted successfully",
+      data: result.recordsets?.[0]?.[0] || null
+    });
+  } catch (err) {
+    console.error("Error in item_add_infoLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By Pavun on 03-12-2026
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
   refreshTokenHandler,
   logoutUser,
-  brandsInsert, 
-  brandsUpdate, 
+  brandsInsert,
+  brandsUpdate,
   brandsDelete,
-  brandsLoopInsert, 
-  brandsLoopUpdate, 
+  brandsLoopInsert,
+  brandsLoopUpdate,
   brandsLoopDelete,
-  product_galleryInsert, 
-  product_galleryUpdate, 
+  product_galleryInsert,
+  product_galleryUpdate,
   product_galleryDelete,
-  product_galleryLoopInsert, 
-  product_galleryLoopUpdate, 
+  product_galleryLoopInsert,
+  product_galleryLoopUpdate,
   product_galleryLoopDelete,
-  item_add_infoInsert, 
-  item_add_infoUpdate, 
+  item_add_infoInsert,
+  item_add_infoUpdate,
   item_add_infoDelete,
-  item_add_infoLoopInsert, 
-  item_add_infoLoopUpdate, 
-  item_add_infoLoopDelete
+  item_add_infoLoopInsert,
+  item_add_infoLoopUpdate,
+  item_add_infoLoopDelete,
+  userRegister
 };

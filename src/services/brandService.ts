@@ -28,6 +28,46 @@ export interface BrandInsertApiResponse {
   } | null;
 }
 
+export interface BrandSearchRow {
+  brand_id: string | number;
+  brand_name: string;
+  primary_category: string;
+  origin_country: string;
+  product_count: number;
+  is_featured: boolean | number;
+  brand_status: string;
+  company_code?: string;
+  location_code?: string;
+  created_by?: string;
+  created_date?: string;
+  modified_by?: string;
+  modified_date?: string;
+}
+
+type SearchBrandsApiResponse =
+  | BrandSearchRow[]
+  | {
+      success?: boolean;
+      message?: string;
+      data?: BrandSearchRow[];
+      recordset?: BrandSearchRow[];
+    };
+
+export function mapBrandRow(row: BrandSearchRow): Brand {
+  const statusValue: Brand["status"] =
+    String(row.brand_status).trim().toLowerCase() === "Close" ? "Close" : "Active";
+
+  return {
+    id: String(row.brand_id),
+    name: String(row.brand_name).trim(),
+    category: String(row.primary_category).trim(),
+    origin: String(row.origin_country).trim(),
+    productCount: Number(row.product_count),
+    featured: Boolean(row.is_featured),
+    status: statusValue,
+  };
+}
+
 export async function insertBrandApi(
   payload: BrandInsertPayload
 ): Promise<{ success: boolean; message: string; brand?: Brand }> {
@@ -82,6 +122,90 @@ export async function insertBrandApi(
       success: true,
       message: res.message || "brands inserted successfully",
       brand: createdBrand,
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr.message,
+    };
+  }
+}
+
+export async function searchBrandsApi(params: {
+  brand_name: string;
+  company_code: string;
+  location_code: string;
+}): Promise<Brand[]> {
+  try {
+    const res = await apiRequest<SearchBrandsApiResponse>("/searchBrands", {
+      method: "POST",
+      body: JSON.stringify({
+        brand_name: params.brand_name,
+        company_code: params.company_code.trim(),
+        location_code: params.location_code.trim(),
+      }),
+    });
+
+    const rows: BrandSearchRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows.filter((r) => r && r.brand_id !== undefined).map(mapBrandRow);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in searchBrandsApi:", apiErr.message);
+    return [];
+  }
+}
+
+//Update Functionality
+export type BrandStatus = "Active" | "Close";
+
+export interface BrandUpdatePayload {
+  brand_id: string | number;
+  brand_status: BrandStatus;
+  company_code: string;
+  location_code: string;
+  modified_by: string;
+}
+
+export interface BrandUpdateApiResponse {
+  success: boolean;
+  message?: string;
+}
+
+export async function updateBrandApi(
+  payload: BrandUpdatePayload
+): Promise<{ success: boolean; message: string }> {
+  const body: BrandUpdatePayload = {
+    brand_id: String(payload.brand_id).trim(),
+    brand_status: payload.brand_status,
+    company_code: payload.company_code.trim(),
+    location_code: payload.location_code.trim(),
+    modified_by: payload.modified_by.trim(),
+  };
+
+  try {
+    const res = await apiRequest<BrandUpdateApiResponse>("/brandsUpdate", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+
+    if (!res.success) {
+      return {
+        success: false,
+        message: res.message || "Failed to update brand",
+      };
+    }
+
+    return {
+      success: true,
+      message: res.message || "brands updated successfully",
     };
   } catch (err) {
     const apiErr = err as ApiError;

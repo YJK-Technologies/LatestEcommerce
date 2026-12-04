@@ -1,23 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
-  Product,
-  Category,
-  Subcategory,
-  Brand,
-  CartItem,
-  Address,
-  Order,
-  OrderStatus,
-  Coupon,
-  NotificationItem,
-  UserProfile,
-  RegisteredUser,
-  Review,
-  ReturnRequest,
-  PaymentTransaction,
-  DeliveryCarrier,
-  OfferCampaign,
-  StoreSettings,
+  Product, Category, Subcategory, Brand, CartItem, Address, Order, OrderStatus, Coupon, NotificationItem, UserProfile, RegisteredUser,
+  Review, ReturnRequest, PaymentTransaction, DeliveryCarrier, OfferCampaign, StoreSettings,
 } from '../types';
 import { products as initialProducts } from '../data/products';
 import { heroBanners as initialBanners, BannerSlide } from '../data/banners';
@@ -25,25 +9,17 @@ import { coupons as initialCoupons } from '../data/coupons';
 import { mockOrders as initialOrders } from '../data/mockOrders';
 import { mockNotifications as initialNotifications } from '../data/mockNotifications';
 import {
-  initialBrands,
-  initialRegisteredUsers,
-  initialAdminReviews,
-  initialReturnRequests,
-  initialTransactions,
-  initialCarriers,
-  initialOfferCampaigns,
-  defaultStoreSettings,
+  initialBrands, initialRegisteredUsers, initialAdminReviews, initialReturnRequests, initialTransactions,
+  initialCarriers, initialOfferCampaigns, defaultStoreSettings,
 } from '../data/adminMockData';
 
 //Services
 import { fetchCategoriesMaster } from '../services/categoryService';
 import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
-import { insertBrandApi, BrandInsertPayload } from '../services/brandService';
+import { insertBrandApi, searchBrandsApi, updateBrandApi, BrandInsertPayload, BrandUpdatePayload } from '../services/brandService';
 
 import {
-  RecentSearchItem,
-  fetchUserRecentSearches,
-  insertUserRecentSearch,
+  RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
   deleteUserRecentSearch,
 } from '../services/recentSearchService';
 
@@ -176,6 +152,10 @@ interface ShopContextType {
   toggleCurrency: () => void;
   formatPrice: (amount: number) => string;
 
+  //Brand
+  brandsLoading: boolean;
+  refreshBrands: (companyCode: string, locationCode: string, searchTerm?: string) => Promise<void>;
+
   // Admin Full-Fledged CRUD & Store Operations
   adminAddProduct: (product: Omit<Product, 'id'>) => void;
   adminUpdateProduct: (product: Product) => void;
@@ -187,7 +167,7 @@ interface ShopContextType {
   adminUpdateSubcategory: (subcategory: Subcategory) => void;
   adminDeleteSubcategory: (id: string) => void;
   adminAddBrand: (payload: BrandInsertPayload) => Promise<{ success: boolean; message: string; brand?: Brand }>;
-  adminToggleBrandStatus: (id: string) => void;
+  adminUpdateBrand: (payload: BrandUpdatePayload) => Promise<{ success: boolean; message: string }>;
   adminDeleteBrand: (id: string) => void;
   adminAddCoupon: (coupon: Coupon) => void;
   adminToggleCoupon: (code: string) => void;
@@ -402,14 +382,27 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [subcategoriesList]);
 
-  const [brandsList, setBrandsList] = useState<Brand[]>(() => {
+  // In ShopProvider:
+  const [brandsList, setBrandsList] = useState<Brand[]>([]);
+  const [brandsLoading, setBrandsLoading] = useState<boolean>(false);
+
+  const refreshBrands = async (
+    companyCode: string,
+    locationCode: string,
+    searchTerm = ''
+  ) => {
+    setBrandsLoading(true);
     try {
-      const saved = localStorage.getItem('yjk_brands');
-      return saved ? JSON.parse(saved) : initialBrands;
-    } catch {
-      return initialBrands;
+      const list = await searchBrandsApi({
+        brand_name: searchTerm,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setBrandsList(list);
+    } finally {
+      setBrandsLoading(false);
     }
-  });
+  };
 
   useEffect(() => {
     try {
@@ -1035,7 +1028,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const activeLocationCode =
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'LOC001';
+    'PO001';
 
   const loadRecentSearches = async () => {
     if (!isAuthenticated || !authUser?.id) {
@@ -1229,13 +1222,26 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message, brand: result.brand };
   };
 
-  const adminToggleBrandStatus = (id: string) => {
+  const adminUpdateBrand = async (
+    payload: BrandUpdatePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateBrandApi(payload);
+
+    if (!result.success) {
+      showToast('Brand Update Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
     setBrandsList((prev) =>
       prev.map((b) =>
-        b.id === id ? { ...b, status: b.status === 'Active' ? 'Close' : 'Active' } : b
+        String(b.id) === String(payload.brand_id)
+          ? { ...b, status: payload.brand_status }
+          : b
       )
     );
-    showToast('Brand Updated', 'Partner status toggled', 'info');
+
+    showToast('Brand Updated', `Status changed to ${payload.brand_status}`, 'success');
+    return { success: true, message: result.message };
   };
 
   const adminDeleteBrand = (id: string) => {
@@ -1443,7 +1449,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminUpdateSubcategory,
         adminDeleteSubcategory,
         adminAddBrand,
-        adminToggleBrandStatus,
+        adminUpdateBrand,
         adminDeleteBrand,
         adminAddCoupon,
         adminToggleCoupon,
@@ -1465,6 +1471,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminToggleOfferCampaign,
         storeSettings,
         adminUpdateStoreSettings,
+        refreshBrands,
+        brandsLoading
       }}
     >
       {children}

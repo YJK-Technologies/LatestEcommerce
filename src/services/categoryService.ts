@@ -84,11 +84,17 @@ function toSlug(name: string, code: string): string {
   return base || code.toLowerCase();
 }
 
-export async function fetchCategoriesMaster(companyCode: string): Promise<Category[]> {
+export async function fetchCategoriesMaster(
+  companyCode: string,
+  locationCode: string
+): Promise<Category[]> {
   const rows = await apiRequest<CategoryMasterApiRow[]>("/getCategoriesMaster", {
     method: "POST",
     requiresAuth: false,
-    body: JSON.stringify({ company_code: companyCode }),
+    body: JSON.stringify({
+      company_code: companyCode.trim(),
+      location_code: locationCode.trim(),
+    }),
   });
 
   if (!Array.isArray(rows)) return [];
@@ -147,8 +153,7 @@ export async function fetchAllCategoriesAdmin(
   companyCode: string,
   locationCode: string
 ): Promise<Category[]> {
-  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>(
-    "/categoryGetAll",
+  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>("/categoryGetAll",
     {
       method: "POST",
       requiresAuth: false,

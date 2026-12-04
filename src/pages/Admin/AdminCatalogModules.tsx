@@ -715,7 +715,7 @@ export const AdminCategoriesModule: React.FC = () => {
   const activeLocationCode =
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'LOC001';
+    'PON001';
 
   useEffect(() => {
     const trimmed = search.trim();

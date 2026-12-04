@@ -356,7 +356,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const targetLocationCode =
       (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
       (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-      'LOC001';
+      'PON001';
 
     setCategoriesLoading(true);
     try {

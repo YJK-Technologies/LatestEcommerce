@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Category } from '../../types';
 import { useShop } from '../../context/ShopContext';
 import { ProductCard } from '../../components/Product/ProductCard';
+import { ProductImage } from '../../components/Common/ProductImage';
 import {
   ChevronLeft,
   ChevronRight,
@@ -19,8 +20,6 @@ const DepartmentCategoryCard: React.FC<{
   cat: Category;
   onSelect: (cat: Category) => void;
 }> = ({ cat, onSelect }) => {
-  const [isImgLoaded, setIsImgLoaded] = useState(false);
-
   return (
     <div
       key={cat.id}
@@ -28,20 +27,11 @@ const DepartmentCategoryCard: React.FC<{
       className="group p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/40 hover:shadow-lg transition-all duration-300 text-center cursor-pointer flex flex-col items-center"
     >
       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden mb-2.5 relative bg-slate-100 dark:bg-slate-800 shadow-inner group-hover:scale-105 transition-transform duration-300">
-        {!isImgLoaded && (
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-200 via-slate-300 to-slate-200 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800 animate-pulse backdrop-blur-md" />
-        )}
-        {cat.image && (
-          <img
-            src={cat.image}
-            alt={cat.name}
-            referrerPolicy="no-referrer"
-            onLoad={() => setIsImgLoaded(true)}
-            onError={() => setIsImgLoaded(false)}
-            className={`w-full h-full object-cover transition-all duration-500 ${isImgLoaded ? 'blur-0 opacity-100' : 'blur-md scale-110 opacity-0'
-              }`}
-          />
-        )}
+        <ProductImage
+          src={cat.image}
+          alt={cat.name}
+          className="w-full h-full object-cover"
+        />
       </div>
       <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">
         {cat.name}

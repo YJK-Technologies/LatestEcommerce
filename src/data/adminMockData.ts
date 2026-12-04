@@ -61,7 +61,7 @@ export const initialRegisteredUsers: RegisteredUser[] = [
   {
     id: 'usr-admin',
     name: 'Arjun Malhotra',
-    email: 'admin@aura.in',
+    email: 'admin@yjk.in',
     phone: '+91 98110 88000',
     password: 'admin123',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
@@ -175,7 +175,7 @@ export const initialAdminReviews: Review[] = [
 export const initialReturnRequests: ReturnRequest[] = [
   {
     id: 'ret-101',
-    orderNumber: 'AURA-2026-71204',
+    orderNumber: 'YJK-2026-71204',
     customerName: 'Karan Mehra',
     productTitle: 'Hugo Boss Tailored Italian Virgin Wool Suit - 40R',
     reason: 'Size mismatch — requesting exchange for 42R',
@@ -185,7 +185,7 @@ export const initialReturnRequests: ReturnRequest[] = [
   },
   {
     id: 'ret-102',
-    orderNumber: 'AURA-2026-64109',
+    orderNumber: 'YJK-2026-64109',
     customerName: 'Meera Krishnan',
     productTitle: 'Ray-Ban Wayfarer Classic Polarized Sunglasses',
     reason: 'Ordered tortoiseshell finish by mistake',
@@ -195,7 +195,7 @@ export const initialReturnRequests: ReturnRequest[] = [
   },
   {
     id: 'ret-103',
-    orderNumber: 'AURA-2026-59081',
+    orderNumber: 'YJK-2026-59081',
     customerName: 'Ananya Deshmukh',
     productTitle: 'Bose QuietComfort Ultra Wireless Earbuds',
     reason: 'Left earbud audio imbalance noticed on day 2',
@@ -209,7 +209,7 @@ export const initialTransactions: PaymentTransaction[] = [
   {
     id: 'pay-1',
     txnId: 'TXN_HDFC_9918273',
-    orderNumber: 'AURA-2026-89241',
+    orderNumber: 'YJK-2026-89241',
     customerName: 'Vikramaditya Roy',
     method: 'Credit Card',
     amount: 165600,
@@ -219,7 +219,7 @@ export const initialTransactions: PaymentTransaction[] = [
   {
     id: 'pay-2',
     txnId: 'TXN_UPI_8827190',
-    orderNumber: 'AURA-2026-81093',
+    orderNumber: 'YJK-2026-81093',
     customerName: 'Vikramaditya Roy',
     method: 'UPI',
     amount: 141600,
@@ -229,7 +229,7 @@ export const initialTransactions: PaymentTransaction[] = [
   {
     id: 'pay-3',
     txnId: 'TXN_APAY_7710291',
-    orderNumber: 'AURA-2026-75412',
+    orderNumber: 'YJK-2026-75412',
     customerName: 'Vikramaditya Roy',
     method: 'Credit Card',
     amount: 38330,
@@ -239,7 +239,7 @@ export const initialTransactions: PaymentTransaction[] = [
   {
     id: 'pay-4',
     txnId: 'TXN_ICICI_6629101',
-    orderNumber: 'AURA-2026-69021',
+    orderNumber: 'YJK-2026-69021',
     customerName: 'Vikramaditya Roy',
     method: 'Net Banking',
     amount: 73750,
@@ -249,7 +249,7 @@ export const initialTransactions: PaymentTransaction[] = [
   {
     id: 'pay-5',
     txnId: 'TXN_REF_5519200',
-    orderNumber: 'AURA-2026-59081',
+    orderNumber: 'YJK-2026-59081',
     customerName: 'Ananya Deshmukh',
     method: 'UPI',
     amount: 23999,
@@ -270,7 +270,7 @@ export const initialCarriers: DeliveryCarrier[] = [
   },
   {
     id: 'car-2',
-    name: 'AURA White-Glove Concierge Fleet',
+    name: 'YJK White-Glove Concierge Fleet',
     serviceType: 'Technician Assembly & Armored Transit',
     avgDeliveryDays: '2.0 Days',
     activeShipments: 84,
@@ -333,9 +333,9 @@ export const initialOfferCampaigns: OfferCampaign[] = [
 ];
 
 export const defaultStoreSettings: StoreSettings = {
-  storeName: 'AURA Grand Luxury Commerce',
-  supportEmail: 'concierge@aura.in',
-  supportPhone: '1800-889-AURA',
+  storeName: 'YJK Grand Luxury Commerce',
+  supportEmail: 'concierge@yjk.in',
+  supportPhone: '1800-889-yjk',
   gstRate: 18,
   freeShippingThreshold: 1000,
   enableCod: true,

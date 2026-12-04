@@ -72,6 +72,24 @@ router.post("/compare_itemsDelete", dataController.compare_itemsDelete);
 router.post("/compare_itemsLoopInsert", dataController.compare_itemsLoopInsert);
 router.post("/compare_itemsLoopUpdate", dataController.compare_itemsLoopUpdate);
 router.post("/compare_itemsLoopDelete", dataController.compare_itemsLoopDelete);
+router.post("/getUserRecentSearches", verifyToken, dataController.getUserRecentSearches);
+router.post("/user_recent_searchesInsert", verifyToken, dataController.user_recent_searchesInsert);
+router.post("/user_recent_searchesUpdate", verifyToken, dataController.user_recent_searchesUpdate);
+router.post("/user_recent_searchesDelete", verifyToken, dataController.user_recent_searchesDelete);
+router.post("/subcategoriesInsert", dataController.subcategoriesInsert);
+router.post("/subcategoriesUpdate", dataController.subcategoriesUpdate);
+router.post("/subcategoriesDelete", dataController.subcategoriesDelete);
+router.post("/subcategoriesLoopInsert", dataController.subcategoriesLoopInsert);
+router.post("/subcategoriesLoopUpdate", dataController.subcategoriesLoopUpdate);
+router.post("/subcategoriesLoopDelete", dataController.subcategoriesLoopDelete);
+router.post("/categoryGetAll", dataController.categoryGetAll);
+router.post("/categoryInsert", verifyToken, dataController.categoryInsert);
+router.post("/categoryUpdate", verifyToken, dataController.categoryUpdate);
+router.post("/categoryDelete", verifyToken, dataController.categoryDelete);
+router.post("/userRegister", dataController.userRegister);
+router.post("/getCountry", dataController.getCountry);
+router.post("/searchBrands", dataController.searchBrands);
+router.post("/categorySearch", dataController.categorySearch);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

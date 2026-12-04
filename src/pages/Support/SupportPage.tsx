@@ -34,7 +34,7 @@ export const SupportPage: React.FC = () => {
     {
       id: 'msg-1',
       sender: 'agent',
-      text: `Good day ${userProfile.name.split(' ')[0]}! Welcome to AURA Private Client Concierge. How may I assist your shopping or shipment today?`,
+      text: `Good day ${userProfile.name.split(' ')[0]}! Welcome to YJK Private Client Concierge. How may I assist your shopping or shipment today?`,
       time: 'Just now',
     },
   ]);
@@ -86,11 +86,11 @@ export const SupportPage: React.FC = () => {
         const latestOrder = orders[0];
         reply = `Your latest order #${latestOrder.orderNumber} is currently "${latestOrder.status}" with arrival scheduled for ${latestOrder.estimatedDelivery}. You can view the live airway map under My Orders.`;
       } else if (lower.includes('return') || lower.includes('refund')) {
-        reply = 'AURA offers a complimentary 10-day doorstep return policy. Simply navigate to My Orders, click "Return / Replace" and our courier will inspect and collect the item with instant refund initiation.';
+        reply = 'YJK offers a complimentary 10-day doorstep return policy. Simply navigate to My Orders, click "Return / Replace" and our courier will inspect and collect the item with instant refund initiation.';
       } else if (lower.includes('coupon') || lower.includes('discount')) {
         reply = 'You currently have code FESTIVAL50 active on your account granting up to ₹7,500 instant discount on electronics. Would you like me to guide you to the Offers gallery?';
       } else {
-        reply = `I have logged this under your Diamond VIP client profile. Our direct phone desk is also available toll-free at 1800-889-AURA for urgent inquiries.`;
+        reply = `I have logged this under your Diamond VIP client profile. Our direct phone desk is also available toll-free at 1800-889-YJK for urgent inquiries.`;
       }
 
       setChatMessages((prev) => [
@@ -121,7 +121,7 @@ export const SupportPage: React.FC = () => {
           <Sparkles className="w-4 h-4" /> 24/7 Client Assistance
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white font-display">
-          AURA Help Center & Concierge
+          YJK Help Center & Concierge
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           Instant answers to delivery, authentication, returns, or live consultation with our dedicated customer support team.
@@ -266,11 +266,11 @@ export const SupportPage: React.FC = () => {
             <div className="p-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-indigo-400">
-                  A
+                  Y
                 </div>
                 <div>
                   <div className="text-xs font-bold flex items-center gap-1.5">
-                    AURA Concierge Officer
+                    YJK Concierge Officer
                     <span className="w-2 h-2 rounded-full bg-emerald-400" />
                   </div>
                   <span className="text-[10px] text-slate-300">Active · Average reply &lt; 30s</span>

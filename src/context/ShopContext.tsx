@@ -1,22 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
-  Product,
-  Category,
-  Brand,
-  CartItem,
-  Address,
-  Order,
-  OrderStatus,
-  Coupon,
-  NotificationItem,
-  UserProfile,
-  RegisteredUser,
-  Review,
-  ReturnRequest,
-  PaymentTransaction,
-  DeliveryCarrier,
-  OfferCampaign,
-  StoreSettings,
+  Product, Category, Subcategory, Brand, CartItem, Address, Order, OrderStatus, Coupon, NotificationItem, UserProfile, RegisteredUser,
+  Review, ReturnRequest, PaymentTransaction, DeliveryCarrier, OfferCampaign, StoreSettings,
 } from '../types';
 import { products as initialProducts } from '../data/products';
 import { heroBanners as initialBanners, BannerSlide } from '../data/banners';
@@ -24,19 +9,24 @@ import { coupons as initialCoupons } from '../data/coupons';
 import { mockOrders as initialOrders } from '../data/mockOrders';
 import { mockNotifications as initialNotifications } from '../data/mockNotifications';
 import {
-  initialBrands,
-  initialRegisteredUsers,
-  initialAdminReviews,
-  initialReturnRequests,
-  initialTransactions,
-  initialCarriers,
-  initialOfferCampaigns,
-  defaultStoreSettings,
+  initialRegisteredUsers, initialAdminReviews, initialReturnRequests, initialTransactions,
+  initialCarriers, initialOfferCampaigns, defaultStoreSettings,
 } from '../data/adminMockData';
 
 //Services
-import { fetchCategoriesMaster } from '../services/categoryService';
-import { loginUserByEmail } from '../services/authService';
+import {
+  fetchAllCategoriesAdmin,
+  insertCategoryApi,
+  updateCategoryApi,
+  deleteCategoryApi,
+} from '../services/categoryService';
+import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
+import { insertBrandApi, searchBrandsApi, updateBrandApi, deleteBrandApi, BrandInsertPayload, BrandUpdatePayload, BrandDeletePayload, } from '../services/brandService';
+
+import {
+  RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
+  deleteUserRecentSearch,
+} from '../services/recentSearchService';
 
 export interface Toast {
   id: string;
@@ -57,7 +47,7 @@ interface ShopContextType {
   isAdmin: boolean;
   registeredUsers: RegisteredUser[];
   signIn: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
-  signUp: (data: { name: string; email: string; phone: string; password: string }) => { success: boolean; message: string };
+  signUp: (data: RegisterUserPayload) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
   quickDemoLogin: (role: 'customer' | 'admin') => void;
   signOut: () => void;
 
@@ -66,6 +56,7 @@ interface ShopContextType {
   categoriesList: Category[];
   categoriesLoading: boolean;
   refreshCategories: (companyCode?: string) => Promise<void>;
+  subcategoriesList: Subcategory[];
   brandsList: Brand[];
   bannersList: BannerSlide[];
   recentlyViewed: Product[];
@@ -147,9 +138,10 @@ interface ShopContextType {
   // Search & Global Filters
   searchQuery: string;
   setSearchQuery: (query: string) => void;
-  recentSearches: string[];
-  addRecentSearch: (query: string) => void;
-  clearRecentSearches: () => void;
+  recentSearches: RecentSearchItem[];
+  addRecentSearch: (query: string, category?: string) => Promise<void>;
+  removeRecentSearchItem: (searchId: number) => Promise<void>;
+  clearRecentSearches: () => Promise<void>;
   selectedCategorySlug: string | null;
   setSelectedCategorySlug: (slug: string | null) => void;
 
@@ -165,6 +157,10 @@ interface ShopContextType {
   toggleCurrency: () => void;
   formatPrice: (amount: number) => string;
 
+  //Brand
+  brandsLoading: boolean;
+  refreshBrands: (companyCode: string, locationCode: string, searchTerm?: string) => Promise<void>;
+
   // Admin Full-Fledged CRUD & Store Operations
   adminAddProduct: (product: Omit<Product, 'id'>) => void;
   adminUpdateProduct: (product: Product) => void;
@@ -172,15 +168,18 @@ interface ShopContextType {
   adminAddCategory: (category: Omit<Category, 'id'>) => void;
   adminUpdateCategory: (category: Category) => void;
   adminDeleteCategory: (id: string) => void;
-  adminAddBrand: (brand: Omit<Brand, 'id'>) => void;
-  adminToggleBrandStatus: (id: string) => void;
-  adminDeleteBrand: (id: string) => void;
+  adminAddSubcategory: (subcategory: Omit<Subcategory, 'id'>) => void;
+  adminUpdateSubcategory: (subcategory: Subcategory) => void;
+  adminDeleteSubcategory: (id: string) => void;
+  adminAddBrand: (payload: BrandInsertPayload) => Promise<{ success: boolean; message: string; brand?: Brand }>;
+  adminUpdateBrand: (payload: BrandUpdatePayload) => Promise<{ success: boolean; message: string }>;
+  adminDeleteBrand: (payload: BrandDeletePayload) => Promise<{ success: boolean; message: string }>;
   adminAddCoupon: (coupon: Coupon) => void;
   adminToggleCoupon: (code: string) => void;
   adminDeleteCoupon: (code: string) => void;
   adminAddBanner: (banner: Omit<BannerSlide, 'id'>) => void;
   adminDeleteBanner: (id: string) => void;
-  adminUpdateUserStatus: (userId: string, status: 'Active' | 'Blocked') => void;
+  adminUpdateUserStatus: (userId: string, status: 'Active' | 'Close') => void;
   adminUpdateUserTier: (userId: string, tier: 'Diamond VIP' | 'Gold' | 'Standard') => void;
   adminReviews: Review[];
   adminModerateReview: (id: string, status: 'Approved' | 'Pending' | 'Hidden', reply?: string) => void;
@@ -228,7 +227,7 @@ const DEFAULT_ADDRESSES: Address[] = [
 
 const GUEST_USER_FALLBACK: UserProfile = {
   name: 'Guest Shopper',
-  email: 'guest@aura.in',
+  email: 'guest@yjk.in',
   phone: '',
   avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
   memberSince: 'Visitor',
@@ -255,7 +254,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Registered Users & Authentication
   const [registeredUsers, setRegisteredUsers] = useState<RegisteredUser[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_users_db');
+      const saved = localStorage.getItem('yjk_users_db');
       return saved ? JSON.parse(saved) : initialRegisteredUsers;
     } catch {
       return initialRegisteredUsers;
@@ -264,7 +263,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_users_db', JSON.stringify(registeredUsers));
+      localStorage.setItem('yjk_users_db', JSON.stringify(registeredUsers));
     } catch {
       // ignore
     }
@@ -272,7 +271,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [authUser, setAuthUser] = useState<RegisteredUser | null>(() => {
     try {
-      const savedSession = localStorage.getItem('aura_auth_session');
+      const savedSession = localStorage.getItem('yjk_auth_session');
       if (savedSession === 'null') return null;
       return savedSession ? JSON.parse(savedSession) : null;
     } catch {
@@ -282,7 +281,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_auth_session', JSON.stringify(authUser));
+      localStorage.setItem('yjk_auth_session', JSON.stringify(authUser));
     } catch {
       // ignore
     }
@@ -294,7 +293,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Store Settings
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => {
     try {
-      const saved = localStorage.getItem('aura_store_settings');
+      const saved = localStorage.getItem('yjk_store_settings');
       return saved ? JSON.parse(saved) : defaultStoreSettings;
     } catch {
       return defaultStoreSettings;
@@ -303,7 +302,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_store_settings', JSON.stringify(storeSettings));
+      localStorage.setItem('yjk_store_settings', JSON.stringify(storeSettings));
     } catch {
       // ignore
     }
@@ -312,7 +311,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Products, Categories, Brands, Banners
   const [allProducts, setAllProducts] = useState<Product[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_products');
+      const saved = localStorage.getItem('yjk_products');
       return saved ? JSON.parse(saved) : initialProducts;
     } catch {
       return initialProducts;
@@ -321,7 +320,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_products', JSON.stringify(allProducts));
+      localStorage.setItem('yjk_products', JSON.stringify(allProducts));
     } catch {
       // ignore
     }
@@ -330,7 +329,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   //With Default Localstorage Function
   // const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
   //   try {
-  //     const saved = localStorage.getItem('aura_categories');
+  //     const saved = localStorage.getItem('yjk_categories');
   //     return saved ? JSON.parse(saved) : initialCategories.map((c) => ({ ...c, status: 'Active' }));
   //   } catch {
   //     return initialCategories.map((c) => ({ ...c, status: 'Active' }));
@@ -339,7 +338,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // useEffect(() => {
   //   try {
-  //     localStorage.setItem('aura_categories', JSON.stringify(categoriesList));
+  //     localStorage.setItem('yjk_categories', JSON.stringify(categoriesList));
   //   } catch {
   //     // ignore
   //   }
@@ -354,13 +353,17 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
       (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
       'YJKT';
+    const targetLocationCode =
+      (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+      (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+      'LOC001';
 
     setCategoriesLoading(true);
     try {
-      const apiCategories = await fetchCategoriesMaster(targetCompanyCode);
+      const apiCategories = await fetchAllCategoriesAdmin(targetCompanyCode, targetLocationCode);
       setCategoriesList(apiCategories);
     } catch (err) {
-      console.error('Error fetching categories master:', err);
+      console.error('Error fetching categories:', err);
       setCategoriesList([]);
     } finally {
       setCategoriesLoading(false);
@@ -371,18 +374,48 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshCategories();
   }, []);
 
-  const [brandsList, setBrandsList] = useState<Brand[]>(() => {
+  const [subcategoriesList, setSubcategoriesList] = useState<Subcategory[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_brands');
-      return saved ? JSON.parse(saved) : initialBrands;
+      const saved = localStorage.getItem('aura_subcategories');
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return initialBrands;
+      return [];
     }
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_brands', JSON.stringify(brandsList));
+      localStorage.setItem('aura_subcategories', JSON.stringify(subcategoriesList));
+    } catch {
+      // ignore
+    }
+  }, [subcategoriesList]);
+
+  // In ShopProvider:
+  const [brandsList, setBrandsList] = useState<Brand[]>([]);
+  const [brandsLoading, setBrandsLoading] = useState<boolean>(false);
+
+  const refreshBrands = async (
+    companyCode: string,
+    locationCode: string,
+    searchTerm = ''
+  ) => {
+    setBrandsLoading(true);
+    try {
+      const list = await searchBrandsApi({
+        brand_name: searchTerm,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setBrandsList(list);
+    } finally {
+      setBrandsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('yjk_brands', JSON.stringify(brandsList));
     } catch {
       // ignore
     }
@@ -390,7 +423,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [bannersList, setBannersList] = useState<BannerSlide[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_banners');
+      const saved = localStorage.getItem('yjk_banners');
       return saved ? JSON.parse(saved) : initialBanners;
     } catch {
       return initialBanners;
@@ -399,7 +432,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_banners', JSON.stringify(bannersList));
+      localStorage.setItem('yjk_banners', JSON.stringify(bannersList));
     } catch {
       // ignore
     }
@@ -418,7 +451,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Cart
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_cart');
+      const saved = localStorage.getItem('yjk_cart');
       return saved ? JSON.parse(saved) : [
         { product: initialProducts[0], quantity: 1, selectedColor: 'Natural Titanium', selectedStorage: '256GB' },
       ];
@@ -431,7 +464,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_cart', JSON.stringify(cart));
+      localStorage.setItem('yjk_cart', JSON.stringify(cart));
     } catch {
       // ignore
     }
@@ -559,7 +592,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Wishlist
   const [wishlist, setWishlist] = useState<Product[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_wishlist');
+      const saved = localStorage.getItem('yjk_wishlist');
       return saved ? JSON.parse(saved) : [initialProducts[1], initialProducts[7]];
     } catch {
       return [];
@@ -568,7 +601,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_wishlist', JSON.stringify(wishlist));
+      localStorage.setItem('yjk_wishlist', JSON.stringify(wishlist));
     } catch {
       // ignore
     }
@@ -621,7 +654,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Addresses
   const [addresses, setAddresses] = useState<Address[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_addresses');
+      const saved = localStorage.getItem('yjk_addresses');
       return saved ? JSON.parse(saved) : DEFAULT_ADDRESSES;
     } catch {
       return DEFAULT_ADDRESSES;
@@ -630,7 +663,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_addresses', JSON.stringify(addresses));
+      localStorage.setItem('yjk_addresses', JSON.stringify(addresses));
     } catch {
       // ignore
     }
@@ -673,7 +706,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Orders & Transactions
   const [orders, setOrders] = useState<Order[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_orders');
+      const saved = localStorage.getItem('yjk_orders');
       return saved ? JSON.parse(saved) : initialOrders;
     } catch {
       return initialOrders;
@@ -682,7 +715,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_orders', JSON.stringify(orders));
+      localStorage.setItem('yjk_orders', JSON.stringify(orders));
     } catch {
       // ignore
     }
@@ -699,7 +732,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const deliveryAddress =
       addresses.find((a) => a.id === selectedAddressId) || addresses[0] || DEFAULT_ADDRESSES[0];
 
-    const orderNumber = `AURA-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+    const orderNumber = `YJK-2026-${Math.floor(10000 + Math.random() * 90000)}`;
     const isCod = paymentMethod.toLowerCase().includes('cash');
 
     const newOrder: Order = {
@@ -731,7 +764,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           status: 'Confirmed & Payment Verified',
           date: 'Immediate',
           completed: true,
-          description: 'Order verified by AURA security engine.',
+          description: 'Order verified by YJK security engine.',
         },
         {
           status: 'Packing at Hub',
@@ -885,7 +918,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Notifications
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     try {
-      const saved = localStorage.getItem('aura_notifications');
+      const saved = localStorage.getItem('yjk_notifications');
       return saved ? JSON.parse(saved) : initialNotifications;
     } catch {
       return initialNotifications;
@@ -932,36 +965,25 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message, user: result.user };
   };
 
-  const signUp = (data: { name: string; email: string; phone: string; password: string }) => {
-    const exists = registeredUsers.some((u) => u.email.toLowerCase() === data.email.trim().toLowerCase());
-    if (exists) {
-      showToast('Email Already Registered', 'Please sign in to your existing account', 'error');
-      return { success: false, message: 'An account with this email already exists. Please Sign In.' };
+  const signUp = async (
+    data: RegisterUserPayload
+  ): Promise<{ success: boolean; message: string; user?: RegisteredUser }> => {
+    const result = await registerUserApi(data);
+
+    if (!result.success || !result.user) {
+      showToast('Registration Failed', result.message, 'error');
+      return { success: false, message: result.message };
     }
 
-    const newUser: RegisteredUser = {
-      id: 'usr-' + Date.now(),
-      name: data.name.trim(),
-      email: data.email.trim(),
-      phone: data.phone.trim(),
-      password: data.password,
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
-      memberSince: 'November 2026 (New Member)',
-      tier: 'Standard',
-      role: 'customer',
-      totalOrders: 0,
-      totalSpent: 0,
-      status: 'Active',
-    };
+    setRegisteredUsers((prev) => [result.user!, ...prev]);
 
-    setRegisteredUsers((prev) => [newUser, ...prev]);
-    setAuthUser(newUser);
-    // Apply welcome coupon AURA10 for 1st-time user
-    const welcomeCoupon = couponsList.find((c) => c.code === 'AURA10');
-    if (welcomeCoupon) setAppliedCoupon(welcomeCoupon);
+    showToast(
+      'Account Created!',
+      `Registration successful for ${result.user.email}. Please sign in to continue.`,
+      'success'
+    );
 
-    showToast('Account Created!', `Welcome ${newUser.name}! Welcome coupon AURA10 unlocked.`, 'success');
-    return { success: true, message: 'Account created successfully' };
+    return { success: true, message: result.message, user: result.user };
   };
 
   const quickDemoLogin = (role: 'customer' | 'admin') => {
@@ -981,7 +1003,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = () => {
     setAuthUser(null);
-    showToast('Signed Out', 'You have safely logged out of your AURA session', 'info');
+    showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
     if (activeRoute === 'admin' || activeRoute === 'account') {
       navigate('auth');
     }
@@ -1003,25 +1025,98 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Search & Global Filters
+  // Search & Global Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [recentSearches, setRecentSearches] = useState<string[]>([
-    'iPhone 16 Pro',
-    'Herman Miller Aeron',
-    'Sony WH-1000XM5',
-    'Tissot PRX',
-    'Breville Barista',
-  ]);
+  const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>([]);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
 
-  const addRecentSearch = (query: string) => {
-    if (!query.trim()) return;
-    setRecentSearches((prev) => {
-      const filtered = prev.filter((q) => q.toLowerCase() !== query.toLowerCase());
-      return [query, ...filtered].slice(0, 8);
-    });
+  const activeCompanyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const activeLocationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
+  const loadRecentSearches = async () => {
+    if (!isAuthenticated || !authUser?.id) {
+      setRecentSearches([]);
+      return;
+    }
+    try {
+      const rows = await fetchUserRecentSearches({
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      setRecentSearches(rows);
+    } catch (err) {
+      console.error('Failed to load recent searches:', err);
+      setRecentSearches([]);
+    }
   };
 
-  const clearRecentSearches = () => setRecentSearches([]);
+  useEffect(() => {
+    loadRecentSearches();
+  }, [isAuthenticated, authUser?.id]);
+
+  const addRecentSearch = async (query: string, category = 'All') => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    // Only signed-in users' search records are saved in the database
+    if (!isAuthenticated || !authUser?.id) return;
+
+    try {
+      await insertUserRecentSearch({
+        user_id: authUser.id,
+        search_query: trimmed,
+        search_category: category,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser.id,
+      });
+      await loadRecentSearches();
+    } catch (err) {
+      console.error('Failed to save recent search:', err);
+    }
+  };
+
+  const removeRecentSearchItem = async (searchId: number) => {
+    if (!isAuthenticated || !authUser?.id) return;
+    try {
+      await deleteUserRecentSearch({
+        search_id: searchId,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      setRecentSearches((prev) => prev.filter((item) => item.search_id !== searchId));
+    } catch (err) {
+      console.error('Failed to delete recent search:', err);
+    }
+  };
+
+  const clearRecentSearches = async () => {
+    if (!isAuthenticated || !authUser?.id || recentSearches.length === 0) {
+      setRecentSearches([]);
+      return;
+    }
+    try {
+      await Promise.all(
+        recentSearches.map((item) =>
+          deleteUserRecentSearch({
+            search_id: item.search_id,
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+          })
+        )
+      );
+      setRecentSearches([]);
+    } catch (err) {
+      console.error('Failed to clear recent searches:', err);
+    }
+  };
 
   // Toasts
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -1089,39 +1184,130 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Product Removed', 'Removed item from store inventory', 'info');
   };
 
-  const adminAddCategory = (cat: Omit<Category, 'id'>) => {
-    const newCat: Category = { ...cat, id: 'cat-' + Date.now(), status: 'Active' };
-    setCategoriesList((prev) => [newCat, ...prev]);
-    showToast('Department Added', `${cat.name} added to storefront navigation`, 'success');
+  const adminAddCategory = async (cat: Omit<Category, 'id'>) => {
+    try {
+      await insertCategoryApi({
+        Item_Category_Name: cat.name,
+        Item_Category_Description: cat.description || '',
+        Item_Category_Image: cat.image || '',
+        Is_Active: 1,
+        Display_Order: cat.displayOrder ?? 1,
+        product_count: cat.productCount ?? 0,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser?.id || 'admin',
+      });
+      await refreshCategories();
+      showToast('Department Added', `${cat.name} saved to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting category:', err);
+      showToast('Insert Failed', (err as Error).message || 'Could not save category', 'error');
+    }
   };
 
-  const adminUpdateCategory = (cat: Category) => {
-    setCategoriesList((prev) => prev.map((c) => (c.id === cat.id ? cat : c)));
-    showToast('Department Updated', `${cat.name} details saved`, 'success');
+  const adminUpdateCategory = async (cat: Category) => {
+    try {
+      await updateCategoryApi({
+        Item_Category_Code: cat.id,
+        Item_Category_Name: cat.name,
+        Item_Category_Description: cat.description || '',
+        Item_Category_Image: cat.image || '',
+        Is_Active: cat.status === 'Hidden' ? 0 : 1,
+        Display_Order: cat.displayOrder ?? 1,
+        product_count: cat.productCount ?? 0,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await refreshCategories();
+      showToast('Department Updated', `${cat.name} updated in database`, 'success');
+    } catch (err) {
+      console.error('Error updating category:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update category', 'error');
+    }
   };
 
-  const adminDeleteCategory = (id: string) => {
-    setCategoriesList((prev) => prev.filter((c) => c.id !== id));
-    showToast('Department Deleted', 'Category removed from catalog', 'info');
+  const adminDeleteCategory = async (id: string) => {
+    try {
+      await deleteCategoryApi({
+        Item_Category_Code: id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      await refreshCategories();
+      showToast('Department Deleted', 'Category removed from database', 'info');
+    } catch (err) {
+      console.error('Error deleting category:', err);
+      showToast('Delete Failed', (err as Error).message || 'Could not delete category', 'error');
+    }
   };
 
-  const adminAddBrand = (brand: Omit<Brand, 'id'>) => {
-    setBrandsList((prev) => [{ ...brand, id: 'br-' + Date.now() }, ...prev]);
-    showToast('Brand Added', `${brand.name} registered as authorized partner`, 'success');
+  const adminAddSubcategory = (sub: Omit<Subcategory, 'id'>) => {
+    const newSub: Subcategory = { ...sub, id: 'sub-' + Date.now() };
+    setSubcategoriesList((prev) => [newSub, ...prev]);
+    showToast('Subcategory Added', `${sub.name} added under ${sub.categoryName}`, 'success');
   };
 
-  const adminToggleBrandStatus = (id: string) => {
+  const adminUpdateSubcategory = (sub: Subcategory) => {
+    setSubcategoriesList((prev) => prev.map((s) => (s.id === sub.id ? sub : s)));
+    showToast('Subcategory Updated', `${sub.name} details saved`, 'success');
+  };
+
+  const adminDeleteSubcategory = (id: string) => {
+    setSubcategoriesList((prev) => prev.filter((s) => s.id !== id));
+    showToast('Subcategory Deleted', 'Subcategory removed from catalog', 'info');
+  };
+
+  const adminAddBrand = async (
+    payload: BrandInsertPayload
+  ): Promise<{ success: boolean; message: string; brand?: Brand }> => {
+    const result = await insertBrandApi(payload);
+
+    if (!result.success || !result.brand) {
+      showToast('Brand Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setBrandsList((prev) => [result.brand!, ...prev]);
+    showToast('Brand Added', `${result.brand.name} registered as authorized partner`, 'success');
+    return { success: true, message: result.message, brand: result.brand };
+  };
+
+  const adminUpdateBrand = async (
+    payload: BrandUpdatePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateBrandApi(payload);
+
+    if (!result.success) {
+      showToast('Brand Update Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
     setBrandsList((prev) =>
       prev.map((b) =>
-        b.id === id ? { ...b, status: b.status === 'Active' ? 'Inactive' : 'Active' } : b
+        String(b.id) === String(payload.brand_id)
+          ? { ...b, status: payload.brand_status }
+          : b
       )
     );
-    showToast('Brand Updated', 'Partner status toggled', 'info');
+
+    showToast('Brand Updated', `Status changed to ${payload.brand_status}`, 'success');
+    return { success: true, message: result.message };
   };
 
-  const adminDeleteBrand = (id: string) => {
-    setBrandsList((prev) => prev.filter((b) => b.id !== id));
+  const adminDeleteBrand = async (
+    payload: BrandDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteBrandApi(payload);
+
+    if (!result.success) {
+      showToast('Brand Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setBrandsList((prev) => prev.filter((b) => String(b.id) !== String(payload.brand_id)));
     showToast('Brand Removed', 'Removed from brand directory', 'info');
+    return { success: true, message: result.message };
   };
 
   const adminAddCoupon = (coupon: Coupon) => {
@@ -1151,7 +1337,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Banner Removed', 'Slide removed from homepage carousel', 'info');
   };
 
-  const adminUpdateUserStatus = (userId: string, status: 'Active' | 'Blocked') => {
+  const adminUpdateUserStatus = (userId: string, status: 'Active' | 'Close') => {
     setRegisteredUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, status } : u))
     );
@@ -1245,6 +1431,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         categoriesList,
         categoriesLoading,
         refreshCategories,
+        subcategoriesList,
         brandsList,
         bannersList,
         recentlyViewed,
@@ -1301,6 +1488,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSearchQuery,
         recentSearches,
         addRecentSearch,
+        removeRecentSearchItem,
         clearRecentSearches,
         selectedCategorySlug,
         setSelectedCategorySlug,
@@ -1318,8 +1506,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminAddCategory,
         adminUpdateCategory,
         adminDeleteCategory,
+        adminAddSubcategory,
+        adminUpdateSubcategory,
+        adminDeleteSubcategory,
         adminAddBrand,
-        adminToggleBrandStatus,
+        adminUpdateBrand,
         adminDeleteBrand,
         adminAddCoupon,
         adminToggleCoupon,
@@ -1341,6 +1532,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminToggleOfferCampaign,
         storeSettings,
         adminUpdateStoreSettings,
+        refreshBrands,
+        brandsLoading
       }}
     >
       {children}

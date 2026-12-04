@@ -21,7 +21,7 @@ export const faqs: FAQItem[] = [
   {
     id: 'faq-3',
     category: 'Returns & Refunds',
-    question: 'What is AURA’s return and replacement policy?',
+    question: 'What is YJK’s return and replacement policy?',
     answer: 'We provide a hassle-free 10-day return or exchange policy for fashion, luxury items, and eligible electronics. High-value electronics and watches include doorstep technician pickup and instant refund initiation upon collection.',
   },
   {
@@ -33,7 +33,7 @@ export const faqs: FAQItem[] = [
   {
     id: 'faq-5',
     category: 'Payments & Offers',
-    question: 'What payment methods does AURA support?',
+    question: 'What payment methods does YJK support?',
     answer: 'We support all major payment instruments: Instant UPI (Google Pay, PhonePe, Paytm), Credit and Debit Cards (Visa, MasterCard, Amex, RuPay), Net Banking across 50+ banks, EMI on credit cards, and Cash on Delivery (COD).',
   },
   {
@@ -46,6 +46,6 @@ export const faqs: FAQItem[] = [
     id: 'faq-7',
     category: 'Authenticity & Warranty',
     question: 'Are all products 100% genuine and covered by manufacturer warranty?',
-    answer: 'Yes. Every brand on AURA is direct-sourced from authorized brand houses or direct manufacturers. All electronics, luxury watches, and appliances carry official manufacturer warranties and digital tax invoices.',
+    answer: 'Yes. Every brand on YJK is direct-sourced from authorized brand houses or direct manufacturers. All electronics, luxury watches, and appliances carry official manufacturer warranties and digital tax invoices.',
   },
 ];

@@ -46,6 +46,7 @@ export const Header: React.FC = () => {
     setSearchQuery,
     recentSearches,
     addRecentSearch,
+    removeRecentSearchItem,
     clearRecentSearches,
     theme,
     toggleTheme,
@@ -89,7 +90,7 @@ export const Header: React.FC = () => {
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!searchQuery.trim()) return;
-    addRecentSearch(searchQuery.trim());
+    addRecentSearch(searchQuery.trim(), selectedSearchCat);
     setIsSearchFocused(false);
     navigate('products', { q: searchQuery.trim(), cat: selectedSearchCat });
   };
@@ -155,11 +156,11 @@ export const Header: React.FC = () => {
               className="flex items-center gap-2 group cursor-pointer text-left"
             >
               <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:scale-105 transition-transform">
-                A
+                Y
               </div>
               <div>
                 <span className="text-2xl font-extrabold tracking-tight font-display bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-slate-200 bg-clip-text text-transparent">
-                  AURA
+                  YJK
                 </span>
                 <span className="block text-[9px] uppercase tracking-widest font-semibold text-indigo-800 dark:text-indigo-400 -mt-1">
                   Grand Luxury
@@ -236,32 +237,54 @@ export const Header: React.FC = () => {
             {/* Predictive Autocomplete Dropdown */}
             {isSearchFocused && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                {recentSearches.length > 0 && (
+                {isAuthenticated && recentSearches.length > 0 && (
                   <div className="mb-4">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
                       <span className="flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5" /> Recent Searches
                       </span>
                       <button
+                        type="button"
                         onClick={clearRecentSearches}
                         className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-[11px] normal-case cursor-pointer"
                       >
-                        Clear
+                        Clear All
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {recentSearches.map((term, i) => (
-                        <button
-                          key={i}
-                          onClick={() => {
-                            setSearchQuery(term);
-                            setIsSearchFocused(false);
-                            navigate('products', { q: term });
-                          }}
-                          className="px-2.5 py-1 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg cursor-pointer transition-colors"
+                      {recentSearches.map((item) => (
+                        <div
+                          key={item.search_id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg transition-colors"
                         >
-                          {term}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery(item.search_query);
+                              setIsSearchFocused(false);
+                              navigate('products', {
+                                q: item.search_query,
+                                ...(item.search_category && item.search_category !== 'All'
+                                  ? { cat: item.search_category }
+                                  : {}),
+                              });
+                            }}
+                            className="cursor-pointer"
+                          >
+                            {item.search_query}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeRecentSearchItem(item.search_id);
+                            }}
+                            className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                            aria-label={`Remove ${item.search_query}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -384,11 +407,10 @@ export const Header: React.FC = () => {
                             navigate(item.link);
                           }
                         }}
-                        className={`py-3 px-2 rounded-lg cursor-pointer transition-colors ${
-                          !item.read
+                        className={`py-3 px-2 rounded-lg cursor-pointer transition-colors ${!item.read
                             ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
                             : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -449,14 +471,22 @@ export const Header: React.FC = () => {
                   onClick={() => setIsAccountOpen(!isAccountOpen)}
                   className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  <img
-                    src={userProfile.avatar}
-                    alt={userProfile.name}
-                    className="w-7 h-7 rounded-full object-cover ring-2 ring-indigo-600/30"
-                  />
+                  {userProfile?.avatar ? (
+                    <img
+                      src={userProfile.avatar}
+                      alt={userProfile.name}
+                      className="w-7 h-7 rounded-full object-cover ring-2 ring-indigo-600/30"
+                    />
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center ring-2 ring-indigo-600/30">
+                      {userProfile?.name?.trim()?.charAt(0)?.toUpperCase() || 'A'}
+                    </div>
+                  )}
+
                   <span className="hidden md:inline text-xs font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                     {userProfile.name.split(' ')[0]}
                   </span>
+
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:inline" />
                 </button>
 
@@ -626,7 +656,7 @@ export const Header: React.FC = () => {
             <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">
-                  AURA Department Directory
+                  YJK Department Directory
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Browse over {visibleCategoriesCount} luxury curated departments and premium international brand boutiques.
@@ -722,11 +752,10 @@ export const Header: React.FC = () => {
                     setSelectedAddressId(addr.id);
                     setIsLocationModalOpen(false);
                   }}
-                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                    selectedAddressId === addr.id
+                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${selectedAddressId === addr.id
                       ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-900 dark:text-white">

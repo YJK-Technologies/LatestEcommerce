@@ -127,7 +127,7 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   },
   categories: {
     title: 'Department & Category Hierarchy',
-    subtitle: 'Manage all 28+ storefront departments, subcategories, and visibility.',
+    subtitle: 'Manage all 28+ storefront categories, subcategories, and visibility.',
   },
   subcategories: {
     title: 'Subcategory Management',

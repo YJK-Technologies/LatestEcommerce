@@ -1,5 +1,6 @@
 //AdminCatalogModules.tsx
 import React, { useState, useEffect } from 'react';
+import { searchCategoriesAdmin } from '../../services/categoryService';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
@@ -697,12 +698,57 @@ export const AdminProductsModule: React.FC = () => {
 export const AdminCategoriesModule: React.FC = () => {
   const {
     categoriesList,
+    storeSettings,
     adminAddCategory,
     adminUpdateCategory,
     adminDeleteCategory,
   } = useShop();
 
   const [search, setSearch] = useState('');
+  const [filtered, setFiltered] = useState<Category[]>(categoriesList);
+  const [isSearching, setIsSearching] = useState(false);
+
+  const activeCompanyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const activeLocationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'LOC001';
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setFiltered(categoriesList);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSearching(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchCategoriesAdmin({
+          searchName: trimmed,
+          companyCode: activeCompanyCode,
+          locationCode: activeLocationCode,
+        });
+        if (!cancelled) setFiltered(results);
+      } catch (err) {
+        console.error('Error searching categories:', err);
+        if (!cancelled) setFiltered([]);
+      } finally {
+        if (!cancelled) setIsSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, categoriesList, activeCompanyCode, activeLocationCode]);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<Category | null>(null);
 
@@ -726,10 +772,6 @@ export const AdminCategoriesModule: React.FC = () => {
     reader.readAsDataURL(file);
     e.target.value = '';
   };
-
-  const filtered = categoriesList.filter((c) =>
-    c.name.toLowerCase().includes(search.trim().toLowerCase())
-  );
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -768,7 +810,7 @@ export const AdminCategoriesModule: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter departments..."
+            placeholder="Filter categories..."
             className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
           />
         </div>
@@ -777,7 +819,7 @@ export const AdminCategoriesModule: React.FC = () => {
           className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Department</span>
+          <span>Add Category</span>
         </button>
       </div>
 

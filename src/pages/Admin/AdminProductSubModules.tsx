@@ -33,7 +33,11 @@ export const AdminProductGalleryTab: React.FC = () => {
     adminDeleteProductGallery,
     adminSearchProductGallery,
     authUser,
+    showToast,
   } = useShop();
+
+  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
 
   const [sortOrder, setSortOrder] = useState<number>(1);
   const [galleryId, setGalleryId] = useState<number | null>(null);
@@ -45,9 +49,34 @@ export const AdminProductGalleryTab: React.FC = () => {
   const [productFilter, setProductFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
+  const [selectedProductId, setSelectedProductId] = useState('');
   const [imageData, setImageData] = useState('');
   const [editIndex, setEditIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadItems = async () => {
+      setIsLoadingItems(true);
+      try {
+        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setItemOptions(items);
+        if (items.length > 0) {
+          setSelectedProductId((prev) => prev || items[0].item_code);
+        }
+      } catch (err: any) {
+        if (active) {
+          showToast?.(err.message || 'Failed to load products', 'error');
+        }
+      } finally {
+        if (active) setIsLoadingItems(false);
+      }
+    };
+    loadItems();
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
 
   const fetchGallery = useCallback(
     async (selectedProdId: string) => {
@@ -75,11 +104,14 @@ export const AdminProductGalleryTab: React.FC = () => {
     fetchGallery(productFilter);
   }, [productFilter, fetchGallery]);
 
-  const productTitleMap = useMemo(() => {
+  const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
-    allProducts.forEach((p) => map.set(String(p.id), p.title));
+    itemOptions.forEach((item) => map.set(item.item_code, item.label));
+    allProducts.forEach((p) => {
+      if (!map.has(String(p.id))) map.set(String(p.id), p.title);
+    });
     return map;
-  }, [allProducts]);
+  }, [itemOptions, allProducts]);
 
   const tableRows = useMemo(() => {
     const sorted = [...galleryRows].sort(
@@ -88,28 +120,28 @@ export const AdminProductGalleryTab: React.FC = () => {
 
     return sorted
       .filter(
-        (r) => productFilter === 'All' || String(r.product_id) === String(productFilter)
+        (r) => productFilter === 'All' || String(r.product_id).trim() === String(productFilter)
       )
       .map((r, idx) => {
-        const prodIdStr = String(r.product_id);
+        const prodIdStr = String(r.product_id).trim();
         const computedSort = Number(r.sort_order) || idx + 1;
         const rowKey = `${prodIdStr}-${r.gallery_id}-${idx}`;
         return {
           rowKey,
           galleryId: r.gallery_id,
           productId: prodIdStr,
-          productTitle: productTitleMap.get(prodIdStr) || prodIdStr,
+          productTitle: itemLabelMap.get(prodIdStr) || prodIdStr,
           imageUrl: r.image_url,
           sortOrder: computedSort,
           index: idx,
           raw: r,
         };
       });
-  }, [galleryRows, productFilter, productTitleMap]);
+  }, [galleryRows, productFilter, itemLabelMap]);
 
   const totalImagesCount = useMemo(() => {
     if (productFilter === 'All') return galleryRows.length;
-    return galleryRows.filter((r) => String(r.product_id) === String(productFilter)).length;
+    return galleryRows.filter((r) => String(r.product_id).trim() === String(productFilter)).length;
   }, [galleryRows, productFilter]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -125,9 +157,9 @@ export const AdminProductGalleryTab: React.FC = () => {
 
   const openAdd = () => {
     const targetProdId =
-      productFilter !== 'All' ? productFilter : allProducts[0]?.id || '';
+      productFilter !== 'All' ? productFilter : itemOptions[0]?.item_code || '';
     const existingCount = galleryRows.filter(
-      (r) => String(r.product_id) === String(targetProdId)
+      (r) => String(r.product_id).trim() === String(targetProdId)
     ).length;
 
     setSelectedProductId(String(targetProdId));
@@ -149,10 +181,7 @@ export const AdminProductGalleryTab: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!imageData || isSaving) return;
-
-    const prod = allProducts.find((p) => String(p.id) === String(selectedProductId));
-    if (!prod) return;
+    if (!selectedProductId || !imageData || isSaving) return;
 
     setIsSaving(true);
     try {
@@ -178,7 +207,7 @@ export const AdminProductGalleryTab: React.FC = () => {
       }
 
       const existingCount = galleryRows.filter(
-        (r) => String(r.product_id) === String(selectedProductId)
+        (r) => String(r.product_id).trim() === String(selectedProductId)
       ).length;
 
       const res = await adminAddProductGallery({
@@ -229,13 +258,13 @@ export const AdminProductGalleryTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          disabled={isLoadingGallery || isSaving}
+          disabled={isLoadingGallery || isLoadingItems || isSaving}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
           <option value="All">All Products ({totalImagesCount} images)</option>
-          {allProducts.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
+          {itemOptions.map((item) => (
+            <option key={item.item_code} value={item.item_code}>
+              {item.label}
             </option>
           ))}
         </select>
@@ -345,25 +374,32 @@ export const AdminProductGalleryTab: React.FC = () => {
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={editIndex !== null || isSaving}
+                  required
+                  disabled={editIndex !== null || isLoadingItems || isSaving}
                   value={selectedProductId}
                   onChange={(e) => {
                     const nextId = e.target.value;
                     setSelectedProductId(nextId);
                     if (editIndex === null) {
                       const existingCount = galleryRows.filter(
-                        (r) => String(r.product_id) === String(nextId)
+                        (r) => String(r.product_id).trim() === String(nextId)
                       ).length;
                       setSortOrder(existingCount + 1);
                     }
                   }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
-                  {allProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
+                  {isLoadingItems ? (
+                    <option value="">Loading items...</option>
+                  ) : itemOptions.length === 0 ? (
+                    <option value="">No items found</option>
+                  ) : (
+                    itemOptions.map((item) => (
+                      <option key={item.item_code} value={item.item_code}>
+                        {item.label}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -448,13 +484,17 @@ export const AdminProductHighlightsTab: React.FC = () => {
     adminDeleteProductHighlight,
     adminSearchProductHighlights,
     authUser,
+    showToast,
   } = useShop();
+
+  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
 
   const [productFilter, setProductFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
+  const [selectedProductId, setSelectedProductId] = useState('');
   const [highlightSummary, setHighlightSummary] = useState('');
   const [highlightText, setHighlightText] = useState('');
   const [sortOrder, setSortOrder] = useState<number>(1);
@@ -464,6 +504,31 @@ export const AdminProductHighlightsTab: React.FC = () => {
   const [isLoadingHighlights, setIsLoadingHighlights] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadItems = async () => {
+      setIsLoadingItems(true);
+      try {
+        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setItemOptions(items);
+        if (items.length > 0) {
+          setSelectedProductId((prev) => prev || items[0].item_code);
+        }
+      } catch (err: any) {
+        if (active) {
+          showToast?.(err.message || 'Failed to load products', 'error');
+        }
+      } finally {
+        if (active) setIsLoadingItems(false);
+      }
+    };
+    loadItems();
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
 
   const fetchHighlights = useCallback(
     async (queryText: string) => {
@@ -494,11 +559,14 @@ export const AdminProductHighlightsTab: React.FC = () => {
     return () => clearTimeout(timer);
   }, [search, fetchHighlights]);
 
-  const productTitleMap = useMemo(() => {
+  const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
-    allProducts.forEach((p) => map.set(String(p.id), p.title));
+    itemOptions.forEach((item) => map.set(item.item_code, item.label));
+    allProducts.forEach((p) => {
+      if (!map.has(String(p.id))) map.set(String(p.id), p.title);
+    });
     return map;
-  }, [allProducts]);
+  }, [itemOptions, allProducts]);
 
   const rows = useMemo(() => {
     const sorted = [...highlightRows].sort(
@@ -507,12 +575,12 @@ export const AdminProductHighlightsTab: React.FC = () => {
 
     return sorted
       .filter((r) => {
-        if (productFilter !== 'All' && String(r.product_id) !== String(productFilter)) {
+        if (productFilter !== 'All' && String(r.product_id).trim() !== String(productFilter)) {
           return false;
         }
         if (search.trim()) {
           const q = search.toLowerCase();
-          const prodTitle = (productTitleMap.get(String(r.product_id)) || '').toLowerCase();
+          const prodTitle = (itemLabelMap.get(String(r.product_id).trim()) || '').toLowerCase();
           return (
             (r.highlight_text || '').toLowerCase().includes(q) ||
             (r.highlight_summary || '').toLowerCase().includes(q) ||
@@ -522,24 +590,24 @@ export const AdminProductHighlightsTab: React.FC = () => {
         return true;
       })
       .map((r, idx) => {
-        const prodIdStr = String(r.product_id);
+        const prodIdStr = String(r.product_id).trim();
         return {
           rowKey: `${prodIdStr}-${r.highlight_id}-${idx}`,
           highlightId: r.highlight_id,
           productId: prodIdStr,
-          productTitle: productTitleMap.get(prodIdStr) || prodIdStr,
+          productTitle: itemLabelMap.get(prodIdStr) || prodIdStr,
           summary: r.highlight_summary || '',
           text: r.highlight_text || '',
           sortOrder: Number(r.sort_order) || idx + 1,
         };
       });
-  }, [highlightRows, productFilter, search, productTitleMap]);
+  }, [highlightRows, productFilter, search, itemLabelMap]);
 
   const openAdd = () => {
     const targetProdId =
-      productFilter !== 'All' ? productFilter : allProducts[0]?.id || '';
+      productFilter !== 'All' ? productFilter : itemOptions[0]?.item_code || '';
     const existingCount = highlightRows.filter(
-      (r) => String(r.product_id) === String(targetProdId)
+      (r) => String(r.product_id).trim() === String(targetProdId)
     ).length;
 
     setSelectedProductId(String(targetProdId));
@@ -561,7 +629,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!highlightText.trim() || isSaving) return;
+    if (!selectedProductId || !highlightText.trim() || isSaving) return;
 
     const cleanSummary = highlightSummary.trim();
     const cleanText = highlightText.trim();
@@ -644,13 +712,14 @@ export const AdminProductHighlightsTab: React.FC = () => {
           </div>
           <select
             value={productFilter}
+            disabled={isLoadingHighlights || isLoadingItems || isSaving}
             onChange={(e) => setProductFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs"
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs disabled:opacity-60"
           >
             <option value="All">All Products ({highlightRows.length})</option>
-            {allProducts.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
+            {itemOptions.map((item) => (
+              <option key={item.item_code} value={item.item_code}>
+                {item.label}
               </option>
             ))}
           </select>
@@ -754,25 +823,32 @@ export const AdminProductHighlightsTab: React.FC = () => {
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={editingHighlightId !== null || isSaving}
+                  required
+                  disabled={editingHighlightId !== null || isLoadingItems || isSaving}
                   value={selectedProductId}
                   onChange={(e) => {
                     const nextId = e.target.value;
                     setSelectedProductId(nextId);
                     if (editingHighlightId === null) {
                       const count = highlightRows.filter(
-                        (r) => String(r.product_id) === String(nextId)
+                        (r) => String(r.product_id).trim() === String(nextId)
                       ).length;
                       setSortOrder(count + 1);
                     }
                   }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
-                  {allProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
+                  {isLoadingItems ? (
+                    <option value="">Loading items...</option>
+                  ) : itemOptions.length === 0 ? (
+                    <option value="">No items found</option>
+                  ) : (
+                    itemOptions.map((item) => (
+                      <option key={item.item_code} value={item.item_code}>
+                        {item.label}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -1267,12 +1343,16 @@ export const AdminProductColorsTab: React.FC = () => {
     adminDeleteProductColor,
     adminSearchProductColors,
     authUser,
+    showToast,
   } = useShop();
+
+  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
 
   const [productFilter, setProductFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
+  const [selectedProductId, setSelectedProductId] = useState('');
   const [colorName, setColorName] = useState('');
   const [colorHex, setColorHex] = useState('#1e293b');
   const [sortOrder, setSortOrder] = useState<number>(1);
@@ -1282,6 +1362,31 @@ export const AdminProductColorsTab: React.FC = () => {
   const [isLoadingColors, setIsLoadingColors] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadItems = async () => {
+      setIsLoadingItems(true);
+      try {
+        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setItemOptions(items);
+        if (items.length > 0) {
+          setSelectedProductId((prev) => prev || items[0].item_code);
+        }
+      } catch (err: any) {
+        if (active) {
+          showToast?.(err.message || 'Failed to load products', 'error');
+        }
+      } finally {
+        if (active) setIsLoadingItems(false);
+      }
+    };
+    loadItems();
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
 
   const fetchColors = useCallback(
     async (selectedProdId: string) => {
@@ -1309,11 +1414,14 @@ export const AdminProductColorsTab: React.FC = () => {
     fetchColors(productFilter);
   }, [productFilter, fetchColors]);
 
-  const productTitleMap = useMemo(() => {
+  const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
-    allProducts.forEach((p) => map.set(String(p.id), p.title));
+    itemOptions.forEach((item) => map.set(item.item_code, item.label));
+    allProducts.forEach((p) => {
+      if (!map.has(String(p.id))) map.set(String(p.id), p.title);
+    });
     return map;
-  }, [allProducts]);
+  }, [itemOptions, allProducts]);
 
   const rows = useMemo(() => {
     const sorted = [...colorRows].sort(
@@ -1322,27 +1430,27 @@ export const AdminProductColorsTab: React.FC = () => {
 
     return sorted
       .filter(
-        (r) => productFilter === 'All' || String(r.product_id) === String(productFilter)
+        (r) => productFilter === 'All' || String(r.product_id).trim() === String(productFilter)
       )
       .map((r, idx) => {
-        const prodIdStr = String(r.product_id);
+        const prodIdStr = String(r.product_id).trim();
         return {
           rowKey: `${prodIdStr}-${r.color_id}-${idx}`,
           colorId: r.color_id,
           productId: prodIdStr,
-          productTitle: productTitleMap.get(prodIdStr) || prodIdStr,
+          productTitle: itemLabelMap.get(prodIdStr) || prodIdStr,
           name: r.color_name,
           hex: r.color_hex,
           sortOrder: Number(r.sort_order) || idx + 1,
         };
       });
-  }, [colorRows, productFilter, productTitleMap]);
+  }, [colorRows, productFilter, itemLabelMap]);
 
   const openAdd = () => {
     const targetProdId =
-      productFilter !== 'All' ? productFilter : allProducts[0]?.id || '';
+      productFilter !== 'All' ? productFilter : itemOptions[0]?.item_code || '';
     const existingCount = colorRows.filter(
-      (r) => String(r.product_id) === String(targetProdId)
+      (r) => String(r.product_id).trim() === String(targetProdId)
     ).length;
 
     setSelectedProductId(String(targetProdId));
@@ -1364,7 +1472,7 @@ export const AdminProductColorsTab: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!colorName.trim() || isSaving) return;
+    if (!selectedProductId || !colorName.trim() || isSaving) return;
 
     const cleanName = colorName.trim();
     const cleanHex = colorHex.trim() || '#1e293b';
@@ -1437,13 +1545,13 @@ export const AdminProductColorsTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          disabled={isLoadingColors || isSaving}
+          disabled={isLoadingColors || isLoadingItems || isSaving}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
           <option value="All">All Products ({colorRows.length} colors)</option>
-          {allProducts.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
+          {itemOptions.map((item) => (
+            <option key={item.item_code} value={item.item_code}>
+              {item.label}
             </option>
           ))}
         </select>
@@ -1554,25 +1662,32 @@ export const AdminProductColorsTab: React.FC = () => {
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={editingColorId !== null || isSaving}
+                  required
+                  disabled={editingColorId !== null || isLoadingItems || isSaving}
                   value={selectedProductId}
                   onChange={(e) => {
                     const nextId = e.target.value;
                     setSelectedProductId(nextId);
                     if (editingColorId === null) {
                       const count = colorRows.filter(
-                        (r) => String(r.product_id) === String(nextId)
+                        (r) => String(r.product_id).trim() === String(nextId)
                       ).length;
                       setSortOrder(count + 1);
                     }
                   }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
-                  {allProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
+                  {isLoadingItems ? (
+                    <option value="">Loading items...</option>
+                  ) : itemOptions.length === 0 ? (
+                    <option value="">No items found</option>
+                  ) : (
+                    itemOptions.map((item) => (
+                      <option key={item.item_code} value={item.item_code}>
+                        {item.label}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -1659,7 +1774,11 @@ export const AdminProductMeasurementsTab: React.FC = () => {
     adminDeleteProductVariant,
     adminSearchProductVariants,
     authUser,
+    showToast,
   } = useShop();
+
+  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
 
   const [measurementTypes, setMeasurementTypes] = useState<AttributeOption[]>([]);
   const [isLoadingTypes, setIsLoadingTypes] = useState(false);
@@ -1667,7 +1786,7 @@ export const AdminProductMeasurementsTab: React.FC = () => {
   const [productFilter, setProductFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
+  const [selectedProductId, setSelectedProductId] = useState('');
   const [measureType, setMeasureType] = useState<string>('');
   const [measureValue, setMeasureValue] = useState('');
   const [caption, setCaption] = useState('');
@@ -1678,6 +1797,31 @@ export const AdminProductMeasurementsTab: React.FC = () => {
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadItems = async () => {
+      setIsLoadingItems(true);
+      try {
+        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setItemOptions(items);
+        if (items.length > 0) {
+          setSelectedProductId((prev) => prev || items[0].item_code);
+        }
+      } catch (err: any) {
+        if (active) {
+          showToast?.(err.message || 'Failed to load products', 'error');
+        }
+      } finally {
+        if (active) setIsLoadingItems(false);
+      }
+    };
+    loadItems();
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
 
   useEffect(() => {
     let active = true;
@@ -1726,11 +1870,14 @@ export const AdminProductMeasurementsTab: React.FC = () => {
     fetchVariants(productFilter);
   }, [productFilter, fetchVariants]);
 
-  const productTitleMap = useMemo(() => {
+  const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
-    allProducts.forEach((p) => map.set(String(p.id), p.title));
+    itemOptions.forEach((item) => map.set(item.item_code, item.label));
+    allProducts.forEach((p) => {
+      if (!map.has(String(p.id))) map.set(String(p.id), p.title);
+    });
     return map;
-  }, [allProducts]);
+  }, [itemOptions, allProducts]);
 
   const typeLabelMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -1745,16 +1892,16 @@ export const AdminProductMeasurementsTab: React.FC = () => {
 
     return sorted
       .filter(
-        (r) => productFilter === 'All' || String(r.product_id) === String(productFilter)
+        (r) => productFilter === 'All' || String(r.product_id).trim() === String(productFilter)
       )
       .map((r, idx) => {
-        const prodIdStr = String(r.product_id);
+        const prodIdStr = String(r.product_id).trim();
         const rawType = String(r.variant_type || '').trim();
         return {
           rowKey: `${prodIdStr}-${r.variant_id}-${idx}`,
           variantId: r.variant_id,
           productId: prodIdStr,
-          productTitle: productTitleMap.get(prodIdStr) || prodIdStr,
+          productTitle: itemLabelMap.get(prodIdStr) || prodIdStr,
           type: rawType,
           label: typeLabelMap.get(rawType) || rawType || '—',
           value: r.variant_value || '',
@@ -1762,13 +1909,13 @@ export const AdminProductMeasurementsTab: React.FC = () => {
           sortOrder: Number(r.sort_order) || idx + 1,
         };
       });
-  }, [variantRows, productFilter, productTitleMap, typeLabelMap]);
+  }, [variantRows, productFilter, itemLabelMap, typeLabelMap]);
 
   const openAdd = () => {
     const targetProdId =
-      productFilter !== 'All' ? productFilter : allProducts[0]?.id || '';
+      productFilter !== 'All' ? productFilter : itemOptions[0]?.item_code || '';
     const existingCount = variantRows.filter(
-      (r) => String(r.product_id) === String(targetProdId)
+      (r) => String(r.product_id).trim() === String(targetProdId)
     ).length;
 
     setSelectedProductId(String(targetProdId));
@@ -1792,7 +1939,7 @@ export const AdminProductMeasurementsTab: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!measureValue.trim() || !measureType.trim() || isSaving) return;
+    if (!selectedProductId || !measureValue.trim() || !measureType.trim() || isSaving) return;
 
     const cleanType = measureType.trim();
     const cleanValue = measureValue.trim();
@@ -1862,13 +2009,13 @@ export const AdminProductMeasurementsTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          disabled={isLoadingVariants || isSaving}
+          disabled={isLoadingVariants || isLoadingItems || isSaving}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
           <option value="All">All Products ({variantRows.length} measurements)</option>
-          {allProducts.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
+          {itemOptions.map((item) => (
+            <option key={item.item_code} value={item.item_code}>
+              {item.label}
             </option>
           ))}
         </select>
@@ -1979,25 +2126,32 @@ export const AdminProductMeasurementsTab: React.FC = () => {
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={editingVariantId !== null || isSaving}
+                  required
+                  disabled={editingVariantId !== null || isLoadingItems || isSaving}
                   value={selectedProductId}
                   onChange={(e) => {
                     const nextId = e.target.value;
                     setSelectedProductId(nextId);
                     if (editingVariantId === null) {
                       const count = variantRows.filter(
-                        (r) => String(r.product_id) === String(nextId)
+                        (r) => String(r.product_id).trim() === String(nextId)
                       ).length;
                       setSortOrder(count + 1);
                     }
                   }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
-                  {allProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
+                  {isLoadingItems ? (
+                    <option value="">Loading items...</option>
+                  ) : itemOptions.length === 0 ? (
+                    <option value="">No items found</option>
+                  ) : (
+                    itemOptions.map((item) => (
+                      <option key={item.item_code} value={item.item_code}>
+                        {item.label}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 

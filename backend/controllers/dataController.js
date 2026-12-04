@@ -1793,6 +1793,138 @@ const subcategoriesLoopDelete = async (req, res) => {
 
 // Code ended by SakthiGanesh J on 03-12-2026
 
+// Code added by Dinesh Gokul on 03-12-2026
+// Helper: Convert Base64 Data URL from frontend upload to Buffer for SQL VARBINARY(MAX)
+function toImageBuffer(imageInput) {
+  if (!imageInput || typeof imageInput !== "string") return null;
+  const trimmed = imageInput.trim();
+  if (!trimmed) return null;
+  const base64Data = trimmed.includes(",") ? trimmed.split(",")[1] : trimmed;
+  return Buffer.from(base64Data, "base64");
+}
+
+const categoryInsert = async (req, res) => {
+  const {
+    Item_Category_Name,
+    Item_Category_Description,
+    Item_Category_Image,
+    Is_Active,
+    Display_Order,
+    product_count,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("Item_Category_Name", sql.NVarChar, Item_Category_Name)
+      .input("Item_Category_Description", sql.NVarChar, Item_Category_Description || "")
+      .input("Item_Category_Image", sql.VarBinary(sql.MAX), toImageBuffer(Item_Category_Image))
+      .input("Is_Active", sql.Bit, Is_Active ?? 1)
+      .input("Display_Order", sql.Int, Number(Display_Order) || 1)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("product_count", sql.Int, Number(product_count) || 0)
+      .input("created_by", sql.NVarChar, created_by)
+      .query(`EXEC sp_Item_Category_Master_test @mode, '', '', @Item_Category_Name, @Item_Category_Description, @Item_Category_Image, '', '', @Is_Active, 0, 0, @Display_Order, 1, '', 'WEB', 0, '', @company_code, @location_code, @product_count, '', @created_by, '', '', ''`);
+
+    res.status(200).json({ success: true, message: "category inserted successfully" });
+  } catch (err) {
+    console.error("Error during category insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const categoryUpdate = async (req, res) => {
+  const {
+    Item_Category_Code,
+    Item_Category_Name,
+    Item_Category_Description,
+    Item_Category_Image,
+    Is_Active,
+    Display_Order,
+    product_count,
+    Keyfield,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const resolvedKeyfield = Keyfield || `${String(Item_Category_Code || "").trim()}_${String(company_code || "").trim()}`;
+
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("Item_Category_Code", sql.NVarChar, Item_Category_Code || "")
+      .input("Item_Category_Name", sql.NVarChar, Item_Category_Name)
+      .input("Item_Category_Description", sql.NVarChar, Item_Category_Description || "")
+      .input("Item_Category_Image", sql.VarBinary(sql.MAX), toImageBuffer(Item_Category_Image))
+      .input("Is_Active", sql.Bit, Is_Active ?? 1)
+      .input("Display_Order", sql.Int, Number(Display_Order) || 1)
+      .input("Keyfield", sql.NVarChar, resolvedKeyfield)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("product_count", sql.Int, Number(product_count) || 0)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .query(`EXEC sp_Item_Category_Master_test @mode, '', @Item_Category_Code, @Item_Category_Name, @Item_Category_Description, @Item_Category_Image, '', '', @Is_Active, 0, 0, @Display_Order, 1, '', 'WEB', 0, @Keyfield, @company_code, @location_code, @product_count, '', '', '', @modified_by, ''`);
+
+    res.status(200).json({ success: true, message: "category updated successfully" });
+  } catch (err) {
+    console.error("Error during category update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const categoryDelete = async (req, res) => {
+  const { Item_Category_Code, Keyfield, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const resolvedKeyfield = Keyfield || `${String(Item_Category_Code || "").trim()}_${String(company_code || "").trim()}`;
+
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("Keyfield", sql.NVarChar, resolvedKeyfield)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Item_Category_Master_test @mode, '', '', '', '', NULL, '', '', 0, 0, 0, 0, 0, '', '', 0, @Keyfield, @company_code, @location_code, 0, '', '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "category deleted successfully" });
+  } catch (err) {
+    console.error("Error during category delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const categoryGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC sp_Item_Category_Master_test @mode, '', '', '', '', NULL, '', '', 0, 0, 0, 0, 0, '', '', 0, '', @company_code, @location_code, 0, '', '', '', '', ''`);
+
+    const rows = (result.recordset || []).filter((r) => {
+      const matchCompany = !company_code || String(r.company_code || "").trim() === String(company_code).trim();
+      const matchLocation = !location_code || String(r.location_code || "").trim() === String(location_code).trim();
+      return matchCompany && matchLocation;
+    });
+
+    res.status(200).json({ success: true, data: rows });
+  } catch (err) {
+    console.error("Error during categoryGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+// Code ended by Dinesh Gokul on 03-12-2026
+
 //Code Added By Pavun on 03-12-2026
 const userRegister = async (req, res) => {
   const { company_code, location_code, user_name, first_name, user_password, user_status, super_admin,
@@ -1946,6 +2078,10 @@ module.exports = {
   subcategoriesLoopInsert, 
   subcategoriesLoopUpdate, 
   subcategoriesLoopDelete,
+  categoryInsert,
+  categoryUpdate,
+  categoryDelete,
+  categoryGetAll,
   getCountry,
   searchBrands
 

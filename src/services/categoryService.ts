@@ -133,3 +133,100 @@ export async function insertSubcategory(
     body: JSON.stringify(body),
   });
 }
+
+export interface CategoryFullApiRow extends CategoryMasterApiRow {
+  Item_Category_Description?: string;
+  Is_Active?: boolean | number;
+  Display_Order?: number;
+  product_count?: number;
+  category_slug?: string;
+  Keyfield?: string;
+}
+
+export async function fetchAllCategoriesAdmin(
+  companyCode: string,
+  locationCode: string
+): Promise<Category[]> {
+  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>(
+    "/categoryGetAll",
+    {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: companyCode,
+        location_code: locationCode,
+      }),
+    }
+  );
+
+  const rows = res?.data || [];
+  return rows
+    .sort((a, b) => (Number(a.Display_Order) || 0) - (Number(b.Display_Order) || 0))
+    .map((row, index) => {
+      const code = row.Item_Category_Code?.trim() || `CAT-${index + 1}`;
+      const name = row.Item_Category_Name?.trim() || code;
+      const isActive = row.Is_Active === true || row.Is_Active === 1;
+
+      return {
+        id: code,
+        name,
+        slug: row.category_slug?.trim() || toSlug(name, code),
+        description: row.Item_Category_Description?.trim() || "",
+        displayOrder: Number(row.Display_Order) || 1,
+        iconName: "Tag",
+        image: bufferToImageSrc(row.Item_Category_Image),
+        subcategories: [],
+        productCount: Number(row.product_count) || 0,
+        status: isActive ? "Active" : "Hidden",
+      };
+    });
+}
+
+export async function insertCategoryApi(payload: {
+  Item_Category_Name: string;
+  Item_Category_Description: string;
+  Item_Category_Image: string;
+  Is_Active: number;
+  Display_Order: number;
+  product_count: number;
+  company_code: string;
+  location_code: string;
+  created_by: string;
+}): Promise<void> {
+  await apiRequest("/categoryInsert", {
+    method: "POST",
+    requiresAuth: true,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateCategoryApi(payload: {
+  Item_Category_Code: string;
+  Item_Category_Name: string;
+  Item_Category_Description: string;
+  Item_Category_Image: string;
+  Is_Active: number;
+  Display_Order: number;
+  product_count: number;
+  company_code: string;
+  location_code: string;
+  modified_by: string;
+}): Promise<void> {
+  await apiRequest("/categoryUpdate", {
+    method: "POST",
+    requiresAuth: true,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCategoryApi(payload: {
+  Item_Category_Code: string;
+  company_code: string;
+  location_code: string;
+}): Promise<void> {
+  await apiRequest("/categoryDelete", {
+    method: "POST",
+    requiresAuth: true,
+    body: JSON.stringify(payload),
+  });
+}

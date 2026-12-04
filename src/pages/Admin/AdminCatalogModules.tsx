@@ -441,7 +441,7 @@ export const AdminProductsModule: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="font-semibold block mb-1">Department / Category</label>
+                      <label className="font-semibold block mb-1">Category</label>
                       <select
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}

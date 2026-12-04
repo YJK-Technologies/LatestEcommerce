@@ -1,6 +1,5 @@
-//categoryService.ts
-import { Category } from "../types";
-import { apiRequest } from "./apiClient";
+import { Category, Subcategory } from "../types";
+import { apiRequest, ApiError } from "./apiClient";
 
 export interface CategoryMasterApiRow {
   Item_Category_Code: string;
@@ -24,9 +23,49 @@ export interface SubcategoryInsertPayload {
   created_date?: string;
 }
 
+export interface SubcategoryUpdatePayload {
+  subcategory_id: string | number;
+  category_id: string;
+  subcategory_name: string;
+  subcategory_description?: string;
+  Display_Order: number;
+  subcategory_status: "Active" | "Close";
+  company_code: string;
+  location_code: string;
+  modified_by: string;
+}
+
+export interface SubcategoryDeletePayload {
+  subcategory_id: string | number;
+  company_code: string;
+  location_code: string;
+}
+
+export interface SubcategorySearchParams {
+  category_id: string;
+  subcategory_name: string;
+  company_code: string;
+  location_code: string;
+}
+
 export interface SubcategoryApiResponse {
   success?: boolean;
   message?: string;
+  data?: SubcategorySearchRow | SubcategorySearchRow[] | null;
+}
+
+export interface SubcategorySearchRow {
+  subcategory_id?: string | number;
+  category_id?: string | number;
+  subcategory_name?: string;
+  subcategory_description?: string;
+  description?: string;
+  Display_Order?: number;
+  display_order?: number;
+  Is_Active?: boolean | number;
+  is_active?: boolean | number;
+  subcategory_status?: string;
+  status?: string;
 }
 
 export function bufferToImageSrc(
@@ -84,11 +123,54 @@ function toSlug(name: string, code: string): string {
   return base || code.toLowerCase();
 }
 
-export async function fetchCategoriesMaster(companyCode: string): Promise<Category[]> {
+export function mapSubcategoryRow(
+  row: SubcategorySearchRow,
+  index: number,
+  categories: Category[] = []
+): Subcategory {
+  const catId = String(row.category_id ?? "").trim();
+  const matchedCat = categories.find((c) => String(c.id) === catId);
+
+  const rawStatus = String(row.subcategory_status ?? row.status ?? "").trim().toLowerCase();
+  const rawActive =
+    row.Is_Active !== undefined
+      ? row.Is_Active
+      : row.is_active !== undefined
+        ? row.is_active
+        : undefined;
+
+  const isClosed =
+    rawStatus === "close" ||
+    rawStatus === "inactive" ||
+    rawActive === false ||
+    rawActive === 0 ||
+    String(rawActive).trim() === "0";
+
+  const displayOrderVal = Number(row.Display_Order ?? row.display_order ?? index + 1) || 1;
+  const subName = String(row.subcategory_name ?? "").trim();
+
+  return {
+    id: String(row.subcategory_id ?? `sub-${index + 1}`),
+    name: subName,
+    categoryId: catId,
+    categoryName: matchedCat?.name || catId || "Uncategorized",
+    description: String(row.subcategory_description ?? row.description ?? "").trim(),
+    displayOrder: displayOrderVal,
+    status: isClosed ? "Close" : "Active",
+  };
+}
+
+export async function fetchCategoriesMaster(
+  companyCode: string,
+  locationCode: string
+): Promise<Category[]> {
   const rows = await apiRequest<CategoryMasterApiRow[]>("/getCategoriesMaster", {
     method: "POST",
     requiresAuth: false,
-    body: JSON.stringify({ company_code: companyCode }),
+    body: JSON.stringify({
+      company_code: companyCode.trim(),
+      location_code: locationCode.trim(),
+    }),
   });
 
   if (!Array.isArray(rows)) return [];
@@ -111,27 +193,185 @@ export async function fetchCategoriesMaster(companyCode: string): Promise<Catego
 }
 
 export async function insertSubcategory(
-  payload: SubcategoryInsertPayload
-): Promise<SubcategoryApiResponse> {
+  payload: SubcategoryInsertPayload,
+  categories: Category[] = []
+): Promise<{ success: boolean; message: string; subcategory?: Subcategory }> {
   const cleanName = payload.subcategory_name.trim();
+  const displayOrder = Number(payload.Display_Order ?? 1);
+  const isActive = payload.Is_Active ?? 1;
+
   const body = {
     subcategory_id: payload.subcategory_id ?? null,
-    category_id: payload.category_id,
+    category_id: payload.category_id.trim(),
     subcategory_name: cleanName,
     subcategory_slug: payload.subcategory_slug?.trim() || toSlug(cleanName, payload.category_id),
-    Display_Order: Number(payload.Display_Order ?? 1),
-    Is_Active: payload.Is_Active || 1,
-    company_code: payload.company_code,
-    location_code: payload.location_code,
-    created_by: payload.created_by,
+    Display_Order: displayOrder,
+    Is_Active: isActive,
+    company_code: payload.company_code.trim(),
+    location_code: payload.location_code.trim(),
+    created_by: payload.created_by.trim(),
     created_date: payload.created_date || new Date().toISOString(),
   };
 
-  return apiRequest<SubcategoryApiResponse>("/subcategoriesInsert", {
-    method: "POST",
-    requiresAuth: false,
-    body: JSON.stringify(body),
-  });
+  try {
+    const res = await apiRequest<SubcategoryApiResponse>("/subcategoriesInsert", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify(body),
+    });
+
+    if (res && res.success === false) {
+      return {
+        success: false,
+        message: res.message || "Failed to insert subcategory",
+      };
+    }
+
+    const rawData = Array.isArray(res?.data) ? res.data[0] : res?.data;
+    const matchedCat = categories.find((c) => String(c.id) === String(body.category_id));
+
+    const createdSubcategory: Subcategory = rawData
+      ? mapSubcategoryRow(rawData, 0, categories)
+      : {
+          id: `sub-${Date.now()}`,
+          name: cleanName,
+          categoryId: body.category_id,
+          categoryName: matchedCat?.name || body.category_id || "Uncategorized",
+          description: "",
+          displayOrder,
+          status: isActive === 1 ? "Active" : "Close",
+        };
+
+    return {
+      success: true,
+      message: res?.message || "Subcategory inserted successfully",
+      subcategory: createdSubcategory,
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr?.message || "Could not save subcategory to server",
+    };
+  }
+}
+
+export async function updateSubcategoryApi(
+  payload: SubcategoryUpdatePayload
+): Promise<{ success: boolean; message: string }> {
+  const body = {
+    subcategory_id: String(payload.subcategory_id).trim(),
+    category_id: payload.category_id.trim(),
+    subcategory_name: payload.subcategory_name.trim(),
+    subcategory_description: (payload.subcategory_description || "").trim(),
+    Display_Order: Number(payload.Display_Order ?? 1),
+    Is_Active: payload.subcategory_status === "Active" ? 1 : 0,
+    subcategory_status: payload.subcategory_status,
+    company_code: payload.company_code.trim(),
+    location_code: payload.location_code.trim(),
+    modified_by: payload.modified_by.trim(),
+  };
+
+  try {
+    const res = await apiRequest<SubcategoryApiResponse>("/subcategoriesUpdate", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify(body),
+    });
+
+    if (res && res.success === false) {
+      return {
+        success: false,
+        message: res.message || "Failed to update subcategory",
+      };
+    }
+
+    return {
+      success: true,
+      message: res?.message || "Subcategory updated successfully",
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr?.message || "Failed to update subcategory",
+    };
+  }
+}
+
+export async function deleteSubcategoryApi(
+  payload: SubcategoryDeletePayload
+): Promise<{ success: boolean; message: string }> {
+  const body = {
+    subcategory_id: String(payload.subcategory_id).trim(),
+    company_code: payload.company_code.trim(),
+    location_code: payload.location_code.trim(),
+  };
+
+  try {
+    const res = await apiRequest<SubcategoryApiResponse>("/subcategoriesDelete", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify(body),
+    });
+
+    if (res && res.success === false) {
+      return {
+        success: false,
+        message: res.message || "Failed to delete subcategory",
+      };
+    }
+
+    return {
+      success: true,
+      message: res?.message || "Subcategory deleted successfully",
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr?.message || "Failed to delete subcategory",
+    };
+  }
+}
+
+export async function searchSubcategoriesApi(
+  params: SubcategorySearchParams,
+  categories: Category[] = []
+): Promise<Subcategory[]> {
+  try {
+    const res = await apiRequest<
+      SubcategorySearchRow[] | string | { data?: SubcategorySearchRow[]; recordset?: SubcategorySearchRow[] }
+    >("/searchSubcategories", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        category_id: params.category_id.trim(),
+        subcategory_name: params.subcategory_name.trim(),
+        company_code: params.company_code.trim(),
+        location_code: params.location_code.trim(),
+      }),
+    });
+
+    if (typeof res === "string") return [];
+
+    const rows: SubcategorySearchRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((r) => r && (r.subcategory_id !== undefined || r.subcategory_name))
+      .map((row, idx) => mapSubcategoryRow(row, idx, categories));
+  } catch (err) {
+    const apiErr = err as ApiError;
+    if (apiErr?.status === 404) return [];
+    console.error("Error in searchSubcategoriesApi:", apiErr?.message || err);
+    return [];
+  }
 }
 
 export interface CategoryFullApiRow extends CategoryMasterApiRow {
@@ -147,17 +387,14 @@ export async function fetchAllCategoriesAdmin(
   companyCode: string,
   locationCode: string
 ): Promise<Category[]> {
-  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>(
-    "/categoryGetAll",
-    {
-      method: "POST",
-      requiresAuth: false,
-      body: JSON.stringify({
-        company_code: companyCode,
-        location_code: locationCode,
-      }),
-    }
-  );
+  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>("/categoryGetAll", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify({
+      company_code: companyCode,
+      location_code: locationCode,
+    }),
+  });
 
   const rows = res?.data || [];
   return rows

@@ -170,12 +170,24 @@ export async function loginUserByEmail(
   }
 }
 
-export async function logoutUserApi(): Promise<void> {
+//Logout Functionality
+export interface LogoutUserPayload {
+  email_id?: string;
+  company_code?: string;
+  user_code?: string;
+}
+
+export async function logoutUserApi(payload: LogoutUserPayload = {}): Promise<void> {
   try {
     await apiRequest("/logoutUser", {
       method: "POST",
-      requiresAuth: false,
+      requiresAuth: true,
       skipRefreshOn401: true,
+      body: JSON.stringify({
+        email_id: payload.email_id?.trim() || "",
+        company_code: payload.company_code?.trim() || "",
+        user_code: payload.user_code?.trim() || "",
+      }),
     });
   } finally {
     clearSessionTokens();

@@ -126,9 +126,47 @@ const refreshTokenHandler = async (req, res) => {
   }
 };
 
-const logoutUser = (req, res) => {
-  res.clearCookie("yjk_refresh_token", { path: "/" });
-  return res.status(200).json({ success: true, message: "Logged out" });
+const logoutUser = async (req, res) => {
+  const jwtUser = req.user || {};
+  const email_id = String(jwtUser.email_id || req.body?.email_id || "").trim();
+  const company_code = String(jwtUser.company_code || req.body?.company_code || "").trim();
+  const modified_by = String(jwtUser.user_code || req.body?.user_code || email_id).trim();
+
+  if (!email_id || !company_code) {
+    return res.status(400).json({
+      success: false,
+      message: "Email ID and company code are required for logout",
+    });
+  }
+
+  try {
+    const pool = await connection.connectToDatabase();
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "ELO")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("email_id", sql.NVarChar, email_id)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .query("EXEC sp_user_info_hdr_test @mode,@company_code,'','','','','','','','','',@email_id,'','','','','','',@modified_by,@modified_by,'','','','','','','',''");
+
+    res.clearCookie("yjk_refresh_token", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Logged out successfully",
+    });
+  } catch (err) {
+    console.error("logoutUser Error:", err);
+    const msg = err?.originalError?.info?.message || err.message || "Internal Server Error";
+    return res.status(500).json({
+      success: false,
+      message: msg,
+    });
+  }
 };
 
 // Code added by Dinesh Gokul on 02-12-2026
@@ -2030,6 +2068,33 @@ const categorySearch = async (req, res) => {
 };
 //Code ended By Dinesh Gokul on 04-12-2026
 
+//Code Added By pavun on 04-12-2026
+const searchSubcategories = async (req, res) => {
+  const { category_id, subcategory_name, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("category_id", sql.NVarChar, category_id)
+      .input("subcategory_name", sql.NVarChar, subcategory_name)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_subcategories @mode, 0, @category_id, @subcategory_name, '', 0, 0, @company_code, @location_code, '', '', '', ''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during subcategories insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By pavun on 04-12-2026
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
@@ -2106,6 +2171,7 @@ module.exports = {
   categoryGetAll,
   getCountry,
   searchBrands,
-  categorySearch
+  categorySearch,
+  searchSubcategories
 
 };

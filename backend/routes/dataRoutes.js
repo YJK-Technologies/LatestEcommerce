@@ -90,6 +90,7 @@ router.post("/userRegister", dataController.userRegister);
 router.post("/getCountry", dataController.getCountry);
 router.post("/searchBrands", dataController.searchBrands);
 router.post("/categorySearch", dataController.categorySearch);
+router.post("/searchSubcategories", dataController.searchSubcategories);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

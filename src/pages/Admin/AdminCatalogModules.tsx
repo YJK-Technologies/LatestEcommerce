@@ -28,7 +28,6 @@ import {
   AdminProductColorsTab,
   AdminProductMeasurementsTab,
 } from './AdminProductSubModules';
-import { insertSubcategory } from '../../services/categoryService';
 import { fetchCountriesMaster, CountryOption } from '../../services/attributeMasterService';
 
 const PRODUCTS_PER_PAGE = 10;
@@ -1101,6 +1100,8 @@ export const AdminSubcategoriesModule: React.FC = () => {
   const {
     authUser,
     subcategoriesList,
+    subcategoriesLoading,
+    refreshSubcategories,
     categoriesList,
     adminAddSubcategory,
     adminUpdateSubcategory,
@@ -1112,6 +1113,9 @@ export const AdminSubcategoriesModule: React.FC = () => {
   const [catFilter, setCatFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditingSaving, setIsEditingSaving] = useState(false);
+  const [updatingSubId, setUpdatingSubId] = useState<string | null>(null);
+  const [deletingSubId, setDeletingSubId] = useState<string | null>(null);
   const [editingSub, setEditingSub] = useState<Subcategory | null>(null);
 
   const [name, setName] = useState('');
@@ -1119,17 +1123,41 @@ export const AdminSubcategoriesModule: React.FC = () => {
   const [description, setDescription] = useState('');
   const [displayOrder, setDisplayOrder] = useState(1);
 
-  const filtered = subcategoriesList.filter((s) => {
-    if (catFilter !== 'All' && s.categoryId !== catFilter) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        s.name.toLowerCase().includes(q) ||
-        s.categoryName.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const triggerSearch = async (nextSearch = search, nextCat = catFilter) => {
+    await refreshSubcategories({
+      category_id: nextCat === 'All' ? '' : nextCat,
+      subcategory_name: nextSearch.trim(),
+      company_code: INSERT_CONFIG.company_code,
+      location_code: INSERT_CONFIG.location_code,
+    });
+  };
+
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+    const timer = setTimeout(() => {
+      triggerSearch(search, catFilter);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [search, catFilter, categoriesList]);
+
+  const totalPages = Math.max(1, Math.ceil(subcategoriesList.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PRODUCTS_PER_PAGE;
+  const paginatedSubcategories = subcategoriesList.slice(
+    startIndex,
+    startIndex + PRODUCTS_PER_PAGE
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      triggerSearch(search, catFilter);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [search, catFilter, categoriesList]);
 
   const handleOpenAdd = () => {
     setCategoryId(categoriesList[0]?.id || '');
@@ -1149,49 +1177,117 @@ export const AdminSubcategoriesModule: React.FC = () => {
 
     setIsSaving(true);
     try {
-      await insertSubcategory({
-        subcategory_id: null,
-        category_id: parentCat?.id || '',
-        subcategory_name: cleanName,
-        Display_Order: Number(orderNum),
-        Is_Active: 1,
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
-        created_by: authUser?.id || '',
-      });
-
-      adminAddSubcategory({
-        name: cleanName,
-        categoryId: parentCat?.id || '',
-        categoryName: parentCat?.name || 'Uncategorized',
-        description: description.trim(),
-        displayOrder: orderNum,
-        status: 'Active',
-      });
-
-      showToast?.('Subcategory Created', `${cleanName} saved to database`, 'success');
-      setIsAddOpen(false);
-    } catch (err: any) {
-      console.error('Subcategory insert failed:', err);
-      showToast?.(
-        'Insert Failed',
-        err?.message || 'Could not save subcategory to server',
-        'error'
+      const res = await adminAddSubcategory(
+        {
+          subcategory_id: null,
+          category_id: parentCat?.id || '',
+          subcategory_name: cleanName,
+          Display_Order: orderNum,
+          Is_Active: 1,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          created_by: authUser?.id || '',
+        },
+        {
+          categoryName: parentCat?.name || 'Uncategorized',
+          description: description.trim(),
+        }
       );
+
+      if (res.success) {
+        setIsAddOpen(false);
+        setName('');
+        setDescription('');
+        await triggerSearch(search, catFilter);
+      }
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleEditSave = (e: React.FormEvent) => {
+  const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingSub) return;
+    if (!editingSub || !editingSub.name.trim() || isEditingSaving) return;
+
     const parentCat = categoriesList.find((c) => c.id === editingSub.categoryId);
-    adminUpdateSubcategory({
-      ...editingSub,
-      categoryName: parentCat?.name || editingSub.categoryName,
-    });
-    setEditingSub(null);
+    const nextStatus: 'Active' | 'Close' =
+      editingSub.status === 'Active' ? 'Active' : 'Close';
+
+    setIsEditingSaving(true);
+    try {
+      const res = await adminUpdateSubcategory(
+        {
+          subcategory_id: editingSub.id,
+          category_id: editingSub.categoryId,
+          subcategory_name: editingSub.name.trim(),
+          subcategory_description: (editingSub.description || '').trim(),
+          Display_Order: Number(editingSub.displayOrder) || 1,
+          subcategory_status: nextStatus,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: authUser?.id || '',
+        },
+        {
+          ...editingSub,
+          categoryName: parentCat?.name || editingSub.categoryName,
+        }
+      );
+
+      if (res.success) {
+        setEditingSub(null);
+        await triggerSearch(search, catFilter);
+      }
+    } finally {
+      setIsEditingSaving(false);
+    }
+  };
+
+  const handleToggleSubStatus = async (sub: Subcategory) => {
+    if (updatingSubId === sub.id) return;
+    const nextStatus: 'Active' | 'Close' = sub.status === 'Active' ? 'Close' : 'Active';
+
+    setUpdatingSubId(sub.id);
+    try {
+      const res = await adminUpdateSubcategory(
+        {
+          subcategory_id: sub.id,
+          category_id: sub.categoryId,
+          subcategory_name: sub.name,
+          subcategory_description: sub.description || '',
+          Display_Order: Number(sub.displayOrder) || 1,
+          subcategory_status: nextStatus,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: authUser?.id || '',
+        },
+        sub
+      );
+
+      if (res.success) {
+        await triggerSearch(search, catFilter);
+      }
+    } finally {
+      setUpdatingSubId(null);
+    }
+  };
+
+  const handleDeleteSub = async (sub: Subcategory) => {
+    if (deletingSubId === sub.id) return;
+
+    setDeletingSubId(sub.id);
+    try {
+      const res = await adminDeleteSubcategory({
+        subcategory_id: sub.id,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+
+      if (res.success) {
+        await triggerSearch(search, catFilter);
+      }
+    } finally {
+      setDeletingSubId(null);
+    }
   };
 
   return (
@@ -1240,21 +1336,26 @@ export const AdminSubcategoriesModule: React.FC = () => {
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3 px-4">Subcategory Name</th>
                 <th className="py-3 px-4">Parent Category</th>
-                <th className="py-3 px-4">Description</th>
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.length === 0 ? (
+              {subcategoriesLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
+                  <td colSpan={5} className="py-8 px-4 text-center text-slate-500">
+                    Loading subcategories...
+                  </td>
+                </tr>
+              ) : paginatedSubcategories.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
                     No subcategories found. Click &quot;Add Subcategory&quot; to create one.
                   </td>
                 </tr>
               ) : (
-                filtered.map((sub) => (
+                paginatedSubcategories.map((sub) => (
                   <tr key={sub.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                       {sub.name}
@@ -1264,15 +1365,12 @@ export const AdminSubcategoriesModule: React.FC = () => {
                         {sub.categoryName}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-500 max-w-xs truncate">
-                      {sub.description || '—'}
-                    </td>
                     <td className="py-3 px-4 tabular-nums font-semibold">{sub.displayOrder}</td>
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${sub.status === 'Active'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                            : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
                           }`}
                       >
                         {sub.status}
@@ -1280,27 +1378,31 @@ export const AdminSubcategoriesModule: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 text-right space-x-2">
                       <button
+                        type="button"
                         onClick={() => setEditingSub(sub)}
                         className="text-indigo-600 font-semibold hover:underline cursor-pointer"
                       >
                         Edit
                       </button>
                       <button
-                        onClick={() =>
-                          adminUpdateSubcategory({
-                            ...sub,
-                            status: sub.status === 'Active' ? 'Inactive' : 'Active',
-                          })
-                        }
-                        className="text-slate-600 dark:text-slate-300 font-semibold hover:underline cursor-pointer"
+                        type="button"
+                        disabled={updatingSubId === sub.id}
+                        onClick={() => handleToggleSubStatus(sub)}
+                        className="text-slate-600 dark:text-slate-300 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
                       >
-                        {sub.status === 'Active' ? 'Deactivate' : 'Activate'}
+                        {updatingSubId === sub.id
+                          ? 'Updating...'
+                          : sub.status === 'Active'
+                            ? 'Close'
+                            : 'Activate'}
                       </button>
                       <button
-                        onClick={() => adminDeleteSubcategory(sub.id)}
-                        className="text-rose-600 font-semibold hover:underline cursor-pointer"
+                        type="button"
+                        disabled={deletingSubId === sub.id}
+                        onClick={() => handleDeleteSub(sub)}
+                        className="text-rose-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
                       >
-                        Delete
+                        {deletingSubId === sub.id ? 'Removing...' : 'Delete'}
                       </button>
                     </td>
                   </tr>
@@ -1309,6 +1411,49 @@ export const AdminSubcategoriesModule: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer (10 rows per page) */}
+        {subcategoriesList.length > 0 && (
+          <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 text-xs text-slate-500">
+            <div>
+              Showing{' '}
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                {startIndex + 1}–{Math.min(startIndex + PRODUCTS_PER_PAGE, subcategoriesList.length)}
+              </span>{' '}
+              of{' '}
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                {subcategoriesList.length}
+              </span>{' '}
+              subcategories
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                {safePage} <span className="font-normal text-slate-400">/</span> {totalPages}
+              </span>
+
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add Subcategory Modal */}
@@ -1356,16 +1501,6 @@ export const AdminSubcategoriesModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Description</label>
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Short description..."
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                />
-              </div>
-              <div>
                 <label className="font-semibold block mb-1">Display Order</label>
                 <input
                   type="number"
@@ -1405,7 +1540,11 @@ export const AdminSubcategoriesModule: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Edit Subcategory
               </h3>
-              <button onClick={() => setEditingSub(null)} className="p-1 text-slate-400 cursor-pointer">
+              <button
+                onClick={() => setEditingSub(null)}
+                disabled={isEditingSaving}
+                className="p-1 text-slate-400 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1435,15 +1574,6 @@ export const AdminSubcategoriesModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Description</label>
-                <input
-                  type="text"
-                  value={editingSub.description || ''}
-                  onChange={(e) => setEditingSub({ ...editingSub, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                />
-              </div>
-              <div>
                 <label className="font-semibold block mb-1">Display Order</label>
                 <input
                   type="number"
@@ -1458,16 +1588,18 @@ export const AdminSubcategoriesModule: React.FC = () => {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isEditingSaving}
                   onClick={() => setEditingSub(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isEditingSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  Save Changes
+                  {isEditingSaving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

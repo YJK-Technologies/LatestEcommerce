@@ -48,7 +48,7 @@ export interface Subcategory {
   categoryName: string;
   description?: string;
   displayOrder: number;
-  status: 'Active' | 'Inactive';
+  status: 'Active' | 'Close';
 }
 
 export interface Brand {

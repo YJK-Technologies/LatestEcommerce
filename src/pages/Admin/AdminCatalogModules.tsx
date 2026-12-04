@@ -1,42 +1,31 @@
 //AdminCatalogModules.tsx
 import React, { useState, useEffect } from 'react';
 import { searchCategoriesAdmin } from '../../services/categoryService';
+import { apiRequest } from '../../services/apiClient';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
+import { Plus, Search, Download, Edit, Trash2, Eye, X, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, } from 'lucide-react';
+import { AdminProductGalleryTab, AdminProductHighlightsTab, AdminProductSpecsTab,
+  AdminProductColorsTab, AdminProductMeasurementsTab, } from './AdminProductSubModules';
 import {
-  Plus,
-  Search,
-  Download,
-  Edit,
-  Trash2,
-  Eye,
-  X,
-  AlertTriangle,
-  CheckCircle2,
-  Layers,
-  Award,
-  Boxes,
-  ChevronLeft,
-  ChevronRight,
-  Upload,
-} from 'lucide-react';
-import {
-  AdminProductGalleryTab,
-  AdminProductHighlightsTab,
-  AdminProductSpecsTab,
-  AdminProductColorsTab,
-  AdminProductMeasurementsTab,
-} from './AdminProductSubModules';
-import { insertSubcategory } from '../../services/categoryService';
-import { fetchCountriesMaster, CountryOption } from '../../services/attributeMasterService';
+  fetchCountriesMaster,
+  fetchStatusMaster,
+  fetchUomMaster,
+  fetchOurBrandMaster,
+  fetchItemGroupMaster,
+  CountryOption,
+  AttributeOption,
+} from '../../services/attributeMasterService';
+import { INSERT_CONFIG } from '../../config/insertConfig';
 
 const PRODUCTS_PER_PAGE = 10;
-const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PON001', };
+
 
 export const AdminProductsModule: React.FC = () => {
   const {
     allProducts,
+    refreshProducts,
     categoriesList,
     brandsList,
     adminAddProduct,
@@ -67,19 +56,233 @@ export const AdminProductsModule: React.FC = () => {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
 
-  const [newTitle, setNewTitle] = useState('');
-  const [newBrand, setNewBrand] = useState('Apple');
-  const [newCategory, setNewCategory] = useState(categoriesList[0]?.name || 'Mobiles & Tablets');
-  const [newSubcategory, setNewSubcategory] = useState('Flagships');
-  const [newPrice, setNewPrice] = useState(49990);
-  const [newOriginalPrice, setNewOriginalPrice] = useState(59990);
-  const [newStock, setNewStock] = useState(18);
-  const [newImage, setNewImage] = useState(
-    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80'
-  );
-  const [newDesc, setNewDesc] = useState(
-    'Flagship edition crafted with aerospace-grade materials and international warranty.'
-  );
+  const INITIAL_PRODUCT_FORM = {
+    title: '',
+    itemWeight: 0,
+    baseUom: '',
+    secondaryUom: '',
+    shortName: '',
+    salesRateExTax: 0,
+    salesRateIncTax: 0,
+    purchasePrice: 0,
+    price: 0,
+    originalPrice: 0,
+    discount: 0,
+    localPurchaseTaxType: '',
+    otherPurchaseTaxType: '',
+    localSalesTaxType: '',
+    otherSalesTaxType: '',
+    hsnCode: '',
+    registerBrand: '',
+    ourBrand: '',
+    status: '',
+    itemGroupCode: '',
+    image: '',
+    // Additional fields (tbl_item_add_info & existing popup)
+    brand: '',
+    category: '',
+    subcategory: '',
+    stockCount: 0,
+    inStock: true,
+    isBestSeller: false,
+    isNewArrival: false,
+    isLimitedOffer: false,
+    freeDelivery: false,
+    deliveryEstimate: '',
+    tagName: '',
+    description: '',
+  };
+
+  const [newProd, setNewProd] = useState(INITIAL_PRODUCT_FORM);
+
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [uomOptions, setUomOptions] = useState<AttributeOption[]>([]);
+  const [ourBrandOptions, setOurBrandOptions] = useState<AttributeOption[]>([]);
+  const [itemGroupOptions, setItemGroupOptions] = useState<AttributeOption[]>([]);
+  const [productAttrsLoading, setProductAttrsLoading] = useState(false);
+  const [productAttrsLoaded, setProductAttrsLoaded] = useState(false);
+
+  type DropdownOption = { value: string; label: string };
+
+  const [productCategoryOptions, setProductCategoryOptions] = useState<DropdownOption[]>([]);
+  const [productSubcategoryOptions, setProductSubcategoryOptions] = useState<DropdownOption[]>([]);
+  const [productBrandOptions, setProductBrandOptions] = useState<DropdownOption[]>([]);
+  const [localPurchaseTaxOptions, setLocalPurchaseTaxOptions] = useState<DropdownOption[]>([]);
+  const [otherPurchaseTaxOptions, setOtherPurchaseTaxOptions] = useState<DropdownOption[]>([]);
+  const [localSalesTaxOptions, setLocalSalesTaxOptions] = useState<DropdownOption[]>([]);
+  const [otherSalesTaxOptions, setOtherSalesTaxOptions] = useState<DropdownOption[]>([]);
+
+  const extractRows = (res: unknown): Record<string, unknown>[] => {
+    if (Array.isArray(res)) return res as Record<string, unknown>[];
+    if (res && typeof res === 'object') {
+      const obj = res as { data?: unknown; recordset?: unknown };
+      if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
+      if (Array.isArray(obj.recordset)) return obj.recordset as Record<string, unknown>[];
+    }
+    return [];
+  };
+
+  const fetchCategoriesCodeName = async (): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest('/getCategoriesCodeName', {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => ({
+          value: String(r.Item_Category_Code ?? r.category_code ?? '').trim(),
+          label: String(r.Item_Category_Name ?? r.category_name ?? r.Item_Category_Code ?? '').trim(),
+        }))
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error('Error in fetchCategoriesCodeName:', err);
+      return [];
+    }
+  };
+
+  const fetchSubCategoriesCodeName = async (): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest('/getSubCategoriesCodeName', {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => ({
+          value: String(r.subcategory_id ?? r.Subcategory_Code ?? '').trim(),
+          label: String(r.subcategory_name ?? r.Subcategory_Name ?? r.subcategory_id ?? '').trim(),
+        }))
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error('Error in fetchSubCategoriesCodeName:', err);
+      return [];
+    }
+  };
+
+  const fetchBrandNameOptions = async (): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest('/getBrandName', {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => ({
+          value: String(r.brand_id ?? r.brand_name ?? '').trim(),
+          label: String(r.brand_name ?? r.brand_id ?? '').trim(),
+        }))
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error('Error in fetchBrandNameOptions:', err);
+      return [];
+    }
+  };
+
+  const fetchTaxOptions = async (endpoint: string): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => {
+          const val = String(
+            r.tax_type ?? r.tax_name_details ?? r.tax_name ?? Object.values(r)[0] ?? ''
+          ).trim();
+          const lbl = String(
+            r.tax_name_details ?? r.tax_name ?? r.tax_type ?? Object.values(r)[0] ?? ''
+          ).trim();
+          return { value: val, label: lbl || val };
+        })
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error(`Error in ${endpoint}:`, err);
+      return [];
+    }
+  };
+
+  // Load attribute dropdowns ONLY when the user opens the Product tab
+  useEffect(() => {
+    if (activeTab !== 'product' || productAttrsLoaded) return;
+
+    let active = true;
+    const loadProductAttributes = async () => {
+      setProductAttrsLoading(true);
+      try {
+        const [
+          statuses,
+          uoms,
+          ourBrands,
+          itemGroups,
+          categories,
+          subcategories,
+          brands,
+          localPurTax,
+          otherPurTax,
+          localSalesTax,
+          otherSalesTax,
+        ] = await Promise.all([
+          fetchStatusMaster(INSERT_CONFIG.company_code),
+          fetchUomMaster(INSERT_CONFIG.company_code),
+          fetchOurBrandMaster(INSERT_CONFIG.company_code),
+          fetchItemGroupMaster(INSERT_CONFIG.company_code),
+          fetchCategoriesCodeName(),
+          fetchSubCategoriesCodeName(),
+          fetchBrandNameOptions(),
+          fetchTaxOptions('/gettaxitempur'),
+          fetchTaxOptions('/getotherpurtax'),
+          fetchTaxOptions('/gettaxitemsales'),
+          fetchTaxOptions('/getothersalestax'),
+        ]);
+        if (!active) return;
+        setStatusOptions(statuses);
+        setUomOptions(uoms);
+        setOurBrandOptions(ourBrands);
+        setItemGroupOptions(itemGroups);
+        setProductCategoryOptions(categories);
+        setProductSubcategoryOptions(subcategories);
+        setProductBrandOptions(brands);
+        setLocalPurchaseTaxOptions(localPurTax);
+        setOtherPurchaseTaxOptions(otherPurTax);
+        setLocalSalesTaxOptions(localSalesTax);
+        setOtherSalesTaxOptions(otherSalesTax);
+        setProductAttrsLoaded(true);
+      } finally {
+        if (active) setProductAttrsLoading(false);
+      }
+    };
+
+    loadProductAttributes();
+    refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
+    return () => {
+      active = false;
+    };
+  }, [activeTab, productAttrsLoaded]);
+
+  const handleProductImageChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onLoaded: (base64: string) => void
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        onLoaded(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const filtered = allProducts.filter((p) => {
     if (catFilter !== 'All' && p.category !== catFilter) return false;
@@ -107,43 +310,56 @@ export const AdminProductsModule: React.FC = () => {
 
   const handleCreateProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
-    const orig = Math.max(Number(newOriginalPrice), Number(newPrice));
+    if (!newProd.title.trim()) return;
+    const sellingPrice = Number(newProd.price) || 0;
+    const mrp = Math.max(Number(newProd.originalPrice) || 0, sellingPrice);
+    const calcDiscount =
+      Number(newProd.discount) > 0
+        ? Number(newProd.discount)
+        : mrp > 0
+          ? Math.round(((mrp - sellingPrice) / mrp) * 100)
+          : 0;
+
     adminAddProduct({
-      title: newTitle.trim(),
-      brand: newBrand,
-      category: newCategory,
-      subcategory: newSubcategory || 'Premium Collection',
-      price: Number(newPrice),
-      originalPrice: orig,
-      discount: orig > 0 ? Math.round(((orig - Number(newPrice)) / orig) * 100) : 0,
+      ...newProd,
+      title: newProd.title.trim(),
+      price: sellingPrice,
+      originalPrice: mrp,
+      discount: calcDiscount,
       rating: 4.8,
-      reviewsCount: 1,
-      inStock: Number(newStock) > 0,
-      stockCount: Number(newStock),
-      isNewArrival: true,
-      freeDelivery: true,
-      deliveryEstimate: 'Tomorrow by 1:00 PM',
-      image: newImage,
-      gallery: [newImage],
-      description: newDesc,
-      highlights: ['Certified Authentic', 'Official International Warranty', 'Insured Priority Dispatch'],
-      specs: { Origin: 'Global Atelier', Warranty: '1 Year Official' },
-      tags: ['Luxury', 'New Arrival', newBrand],
+      reviewsCount: 0,
+      inStock: newProd.inStock && Number(newProd.stockCount) > 0,
+      stockCount: Number(newProd.stockCount) || 0,
+      gallery: newProd.image ? [newProd.image] : [],
+      highlights: [],
+      specs: {},
+      tags: newProd.tagName
+        ? newProd.tagName.split(',').map((t) => t.trim()).filter(Boolean)
+        : [],
     });
     setIsAddOpen(false);
-    setNewTitle('');
+    setNewProd(INITIAL_PRODUCT_FORM);
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
-    const orig = Math.max(editingProduct.originalPrice, editingProduct.price);
+    const sellingPrice = Number(editingProduct.price) || 0;
+    const mrp = Math.max(Number(editingProduct.originalPrice) || 0, sellingPrice);
     adminUpdateProduct({
       ...editingProduct,
-      originalPrice: orig,
-      discount: orig > 0 ? Math.round(((orig - editingProduct.price) / orig) * 100) : 0,
-      inStock: editingProduct.stockCount > 0,
+      price: sellingPrice,
+      originalPrice: mrp,
+      discount:
+        Number(editingProduct.discount) > 0
+          ? Number(editingProduct.discount)
+          : mrp > 0
+            ? Math.round(((mrp - sellingPrice) / mrp) * 100)
+            : 0,
+      inStock: editingProduct.inStock && Number(editingProduct.stockCount) > 0,
+      tags: editingProduct.tagName
+        ? editingProduct.tagName.split(',').map((t) => t.trim()).filter(Boolean)
+        : editingProduct.tags,
     });
     setEditingProduct(null);
   };
@@ -404,122 +620,529 @@ export const AdminProductsModule: React.FC = () => {
           {/* Add Product Modal */}
           {isAddOpen && (
             <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     Add New Catalog Product
                   </h3>
-                  <button onClick={() => setIsAddOpen(false)} className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddOpen(false)}
+                    className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <form onSubmit={handleCreateProduct} className="space-y-3 text-xs">
-                  <div>
-                    <label className="font-semibold block mb-1">Product Title</label>
-                    <input
-                      type="text"
-                      required
-                      value={newTitle}
-                      onChange={(e) => setNewTitle(e.target.value)}
-                      placeholder="e.g. Sony Bravia XR OLED 65-inch 4K TV"
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
+
+                <form onSubmit={handleCreateProduct} className="space-y-4 text-xs">
+                  {/* Row 1: Name, Category, Subcategory, Brand */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={newProd.title}
+                        onChange={(e) => setNewProd({ ...newProd, title: e.target.value })}
+                        placeholder="Product name"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Category</label>
+                      <select
+                        disabled={productAttrsLoading}
+                        value={newProd.category}
+                        onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Category'}
+                        </option>
+                        {productCategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Subcategory</label>
+                      <select
+                        disabled={productAttrsLoading}
+                        value={newProd.subcategory}
+                        onChange={(e) => setNewProd({ ...newProd, subcategory: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Subcategory'}
+                        </option>
+                        {productSubcategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <div>
                       <label className="font-semibold block mb-1">Brand</label>
                       <select
-                        value={newBrand}
-                        onChange={(e) => setNewBrand(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        disabled={productAttrsLoading}
+                        value={newProd.brand}
+                        onChange={(e) => setNewProd({ ...newProd, brand: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        {brandsList.map((b) => (
-                          <option key={b.id} value={b.name}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="font-semibold block mb-1">Department / Category</label>
-                      <select
-                        value={newCategory}
-                        onChange={(e) => setNewCategory(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                      >
-                        {categoriesList.map((c) => (
-                          <option key={c.id} value={c.name}>
-                            {c.name}
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Brand'}
+                        </option>
+                        {productBrandOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
                           </option>
                         ))}
                       </select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
+
+                  {/* Row 2: Short Name, Weight, Base UOM, Secondary UOM */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">Selling Price (₹)</label>
+                      <label className="font-semibold block mb-1">Short Name</label>
                       <input
-                        type="number"
-                        required
-                        min={1}
-                        value={newPrice}
-                        onChange={(e) => setNewPrice(Number(e.target.value))}
+                        type="text"
+                        value={newProd.shortName}
+                        onChange={(e) => setNewProd({ ...newProd, shortName: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold block mb-1">MRP (₹)</label>
+                      <label className="font-semibold block mb-1">Weight</label>
                       <input
                         type="number"
-                        required
-                        min={1}
-                        value={newOriginalPrice}
-                        onChange={(e) => setNewOriginalPrice(Number(e.target.value))}
+                        step="any"
+                        min={0}
+                        value={newProd.itemWeight}
+                        onChange={(e) => setNewProd({ ...newProd, itemWeight: Number(e.target.value) })}
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Base UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.baseUom}
+                     onChange={(e) => setNewProd({ ...newProd, baseUom: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Base UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Secondary UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.secondaryUom}
+                     onChange={(e) => setNewProd({ ...newProd, secondaryUom: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Secondary UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 3: Without Tax, With Tax, Purchase Price, Sales Price */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Without Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={newProd.salesRateExTax}
+                        onChange={(e) => setNewProd({ ...newProd, salesRateExTax: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">With Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={newProd.salesRateIncTax}
+                        onChange={(e) => setNewProd({ ...newProd, salesRateIncTax: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Purchase Price *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={newProd.purchasePrice}
+                        onChange={(e) => setNewProd({ ...newProd, purchasePrice: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Sales Price (₹) *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={newProd.price}
+                        onChange={(e) => setNewProd({ ...newProd, price: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 4: MRP Price, Discount %, HSN Code, Status */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">MRP Price (₹) *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={newProd.originalPrice}
+                        onChange={(e) => setNewProd({ ...newProd, originalPrice: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Discount %</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={newProd.discount}
+                        onChange={(e) => setNewProd({ ...newProd, discount: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">HSN Code *</label>
+                      <input
+                        type="text"
+                        required
+                        value={newProd.hsnCode}
+                        onChange={(e) => setNewProd({ ...newProd, hsnCode: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Status *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.status}
+                     onChange={(e) => setNewProd({ ...newProd, status: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Status'}
+                     </option>
+                     {statusOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 5: All 4 Tax Types */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Local Purchase Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={newProd.localPurchaseTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, localPurchaseTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Purchase Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={newProd.otherPurchaseTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, otherPurchaseTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Local Sales Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={newProd.localSalesTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, localSalesTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Sales Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={newProd.otherSalesTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, otherSalesTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Row 6: Register Brand, Our Brand, Item Group Code, Initial Stock */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                   <label className="font-semibold block mb-1">Register Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.registerBrand}
+                     onChange={(e) => setNewProd({ ...newProd, registerBrand: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Register Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Our Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.ourBrand}
+                     onChange={(e) => setNewProd({ ...newProd, ourBrand: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Our Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Item Group Code *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.itemGroupCode}
+                     onChange={(e) => setNewProd({ ...newProd, itemGroupCode: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Item Group'}
+                     </option>
+                     {itemGroupOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
                     <div>
                       <label className="font-semibold block mb-1">Initial Stock</label>
                       <input
                         type="number"
-                        required
                         min={0}
-                        value={newStock}
-                        onChange={(e) => setNewStock(Number(e.target.value))}
+                        value={newProd.stockCount}
+                        onChange={(e) => setNewProd({ ...newProd, stockCount: Number(e.target.value) })}
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+
+                  {/* Row 7: Delivery Estimate, Tag Name */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">Subcategory</label>
+                      <label className="font-semibold block mb-1">Delivery Estimate</label>
                       <input
                         type="text"
-                        value={newSubcategory}
-                        onChange={(e) => setNewSubcategory(e.target.value)}
+                        value={newProd.deliveryEstimate}
+                        onChange={(e) => setNewProd({ ...newProd, deliveryEstimate: e.target.value })}
+                        placeholder="e.g. Tomorrow by 1:00 PM"
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold block mb-1">Image URL</label>
+                      <label className="font-semibold block mb-1">Tag Name</label>
                       <input
-                        type="url"
-                        required
-                        value={newImage}
-                        onChange={(e) => setNewImage(e.target.value)}
+                        type="text"
+                        value={newProd.tagName}
+                        onChange={(e) => setNewProd({ ...newProd, tagName: e.target.value })}
+                        placeholder="e.g. Featured, Festive"
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                   </div>
+
+                  {/* Row 8: Flags (tbl_item_add_info) */}
+                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.inStock}
+                        onChange={(e) => setNewProd({ ...newProd, inStock: e.target.checked })}
+                      />
+                      <span>In Stock</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.isBestSeller}
+                        onChange={(e) => setNewProd({ ...newProd, isBestSeller: e.target.checked })}
+                      />
+                      <span>Best Seller</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.isNewArrival}
+                        onChange={(e) => setNewProd({ ...newProd, isNewArrival: e.target.checked })}
+                      />
+                      <span>New Arrival</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.isLimitedOffer}
+                        onChange={(e) => setNewProd({ ...newProd, isLimitedOffer: e.target.checked })}
+                      />
+                      <span>Limited Offer</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.freeDelivery}
+                        onChange={(e) => setNewProd({ ...newProd, freeDelivery: e.target.checked })}
+                      />
+                      <span>Free Delivery</span>
+                    </label>
+                  </div>
+
+                  {/* Row 9: Description */}
                   <div>
                     <label className="font-semibold block mb-1">Description</label>
                     <textarea
                       rows={2}
-                      value={newDesc}
-                      onChange={(e) => setNewDesc(e.target.value)}
+                      value={newProd.description}
+                      onChange={(e) => setNewProd({ ...newProd, description: e.target.value })}
+                      placeholder="Enter product description..."
                       className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                     />
                   </div>
+
+                  {/* Row 10: Direct Image Upload */}
+                  <div>
+                    <label className="font-semibold block mb-1">Product Image</label>
+                    {newProd.image ? (
+                      <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <img
+                          src={newProd.image}
+                          alt="Product preview"
+                          className="w-full h-full object-cover block"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setNewProd({ ...newProd, image: '' })}
+                          title="Remove image"
+                          className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 cursor-pointer transition-colors">
+                        <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                          Click to upload image
+                        </span>
+                        <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WEBP</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleProductImageChange(e, (base64) =>
+                              setNewProd((prev) => ({ ...prev, image: base64 }))
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+
                   <div className="flex gap-3 pt-2">
                     <button
                       type="button"
@@ -543,31 +1166,227 @@ export const AdminProductsModule: React.FC = () => {
           {/* Edit Product Modal */}
           {editingProduct && (
             <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Edit SKU: {editingProduct.id}
+                    Edit Product: {editingProduct.id}
                   </h3>
-                  <button onClick={() => setEditingProduct(null)} className="p-1 text-slate-400 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setEditingProduct(null)}
+                    className="p-1 text-slate-400 cursor-pointer"
+                  >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
-                  <div>
-                    <label className="font-semibold block mb-1">Title</label>
-                    <input
-                      type="text"
-                      required
-                      value={editingProduct.title}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, title: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-3">
+
+                <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+                  {/* Row 1: Name, Category, Subcategory, Brand */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">Price (₹)</label>
+                      <label className="font-semibold block mb-1">Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editingProduct.title}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, title: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Category</label>
+                      <select
+                        disabled={productAttrsLoading}
+                        value={editingProduct.category}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, category: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Category'}
+                        </option>
+                        {productCategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Subcategory</label>
+                      <select
+                        disabled={productAttrsLoading}
+                        value={editingProduct.subcategory}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, subcategory: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Subcategory'}
+                        </option>
+                        {productSubcategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Brand</label>
+                      <select
+                        disabled={productAttrsLoading}
+                        value={editingProduct.brand}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, brand: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Brand'}
+                        </option>
+                        {productBrandOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Row 2: Short Name, Weight, Base UOM, Secondary UOM */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Short Name</label>
+                      <input
+                        type="text"
+                        value={editingProduct.shortName || ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, shortName: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Weight</label>
                       <input
                         type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.itemWeight ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            itemWeight: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Base UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.baseUom || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, baseUom: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Base UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Secondary UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.secondaryUom || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, secondaryUom: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Secondary UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 3: Without Tax, With Tax, Purchase Price, Sales Price */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Without Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.salesRateExTax ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            salesRateExTax: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">With Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.salesRateIncTax ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            salesRateIncTax: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Purchase Price *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={editingProduct.purchasePrice ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            purchasePrice: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Sales Price (₹) *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
                         required
                         value={editingProduct.price}
                         onChange={(e) =>
@@ -576,10 +1395,16 @@ export const AdminProductsModule: React.FC = () => {
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
+                  </div>
+
+                  {/* Row 4: MRP Price, Discount %, HSN Code, Status */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">MRP (₹)</label>
+                      <label className="font-semibold block mb-1">MRP Price (₹) *</label>
                       <input
                         type="number"
+                        step="any"
+                        min={0}
                         required
                         value={editingProduct.originalPrice}
                         onChange={(e) =>
@@ -592,35 +1417,377 @@ export const AdminProductsModule: React.FC = () => {
                       />
                     </div>
                     <div>
+                      <label className="font-semibold block mb-1">Discount %</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.discount ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            discount: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">HSN Code *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editingProduct.hsnCode || ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, hsnCode: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Status *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.status || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, status: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Status'}
+                     </option>
+                     {statusOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 5: All 4 Tax Types */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Local Purchase Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={editingProduct.localPurchaseTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            localPurchaseTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Purchase Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={editingProduct.otherPurchaseTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            otherPurchaseTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Local Sales Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={editingProduct.localSalesTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            localSalesTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Sales Tax Type *</label>
+                      <select
+                        required
+                        disabled={productAttrsLoading}
+                        value={editingProduct.otherSalesTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            otherSalesTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                      >
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Row 6: Register Brand, Our Brand, Item Group Code, Stock Count */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                   <label className="font-semibold block mb-1">Register Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.registerBrand || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, registerBrand: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Register Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Our Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.ourBrand || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, ourBrand: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Our Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Item Group Code *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.itemGroupCode || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, itemGroupCode: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Item Group'}
+                     </option>
+                     {itemGroupOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                    <div>
                       <label className="font-semibold block mb-1">Stock Count</label>
                       <input
                         type="number"
-                        required
                         min={0}
                         value={editingProduct.stockCount}
                         onChange={(e) =>
-                          setEditingProduct({ ...editingProduct, stockCount: Number(e.target.value) })
+                          setEditingProduct({
+                            ...editingProduct,
+                            stockCount: Number(e.target.value),
+                          })
                         }
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                   </div>
+
+                  {/* Row 7: Delivery Estimate, Tag Name */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Delivery Estimate</label>
+                      <input
+                        type="text"
+                        value={editingProduct.deliveryEstimate || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            deliveryEstimate: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Tag Name</label>
+                      <input
+                        type="text"
+                        value={editingProduct.tagName ?? (editingProduct.tags || []).join(', ')}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, tagName: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 8: Flags */}
+                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingProduct.inStock}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, inStock: e.target.checked })
+                        }
+                      />
+                      <span>In Stock</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.isBestSeller)}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, isBestSeller: e.target.checked })
+                        }
+                      />
+                      <span>Best Seller</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.isNewArrival)}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, isNewArrival: e.target.checked })
+                        }
+                      />
+                      <span>New Arrival</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.isLimitedOffer)}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            isLimitedOffer: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>Limited Offer</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.freeDelivery)}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, freeDelivery: e.target.checked })
+                        }
+                      />
+                      <span>Free Delivery</span>
+                    </label>
+                  </div>
+
+                  {/* Row 9: Description */}
                   <div>
-                    <label className="font-semibold block mb-1">Category</label>
-                    <select
-                      value={editingProduct.category}
+                    <label className="font-semibold block mb-1">Description</label>
+                    <textarea
+                      rows={2}
+                      value={editingProduct.description || ''}
                       onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, category: e.target.value })
+                        setEditingProduct({ ...editingProduct, description: e.target.value })
                       }
                       className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                    >
-                      {categoriesList.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
+
+                  {/* Row 10: Direct Image Upload + X Remove */}
+                  <div>
+                    <label className="font-semibold block mb-1">Product Image</label>
+                    {editingProduct.image ? (
+                      <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <img
+                          src={editingProduct.image}
+                          alt={editingProduct.title}
+                          className="w-full h-full object-cover block"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEditingProduct({ ...editingProduct, image: '' })}
+                          title="Remove existing image"
+                          className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 cursor-pointer transition-colors">
+                        <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                          Click to upload new image
+                        </span>
+                        <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WEBP</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleProductImageChange(e, (base64) =>
+                              setEditingProduct({ ...editingProduct, image: base64 })
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+
                   <div className="flex gap-3 pt-2">
                     <button
                       type="button"
@@ -715,7 +1882,7 @@ export const AdminCategoriesModule: React.FC = () => {
   const activeLocationCode =
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'LOC001';
+    'PON001';
 
   useEffect(() => {
     const trimmed = search.trim();
@@ -1101,6 +2268,8 @@ export const AdminSubcategoriesModule: React.FC = () => {
   const {
     authUser,
     subcategoriesList,
+    subcategoriesLoading,
+    refreshSubcategories,
     categoriesList,
     adminAddSubcategory,
     adminUpdateSubcategory,
@@ -1112,6 +2281,9 @@ export const AdminSubcategoriesModule: React.FC = () => {
   const [catFilter, setCatFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditingSaving, setIsEditingSaving] = useState(false);
+  const [updatingSubId, setUpdatingSubId] = useState<string | null>(null);
+  const [deletingSubId, setDeletingSubId] = useState<string | null>(null);
   const [editingSub, setEditingSub] = useState<Subcategory | null>(null);
 
   const [name, setName] = useState('');
@@ -1119,17 +2291,41 @@ export const AdminSubcategoriesModule: React.FC = () => {
   const [description, setDescription] = useState('');
   const [displayOrder, setDisplayOrder] = useState(1);
 
-  const filtered = subcategoriesList.filter((s) => {
-    if (catFilter !== 'All' && s.categoryId !== catFilter) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        s.name.toLowerCase().includes(q) ||
-        s.categoryName.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const triggerSearch = async (nextSearch = search, nextCat = catFilter) => {
+    await refreshSubcategories({
+      category_id: nextCat === 'All' ? '' : nextCat,
+      subcategory_name: nextSearch.trim(),
+      company_code: INSERT_CONFIG.company_code,
+      location_code: INSERT_CONFIG.location_code,
+    });
+  };
+
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+    const timer = setTimeout(() => {
+      triggerSearch(search, catFilter);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [search, catFilter, categoriesList]);
+
+  const totalPages = Math.max(1, Math.ceil(subcategoriesList.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PRODUCTS_PER_PAGE;
+  const paginatedSubcategories = subcategoriesList.slice(
+    startIndex,
+    startIndex + PRODUCTS_PER_PAGE
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      triggerSearch(search, catFilter);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [search, catFilter, categoriesList]);
 
   const handleOpenAdd = () => {
     setCategoryId(categoriesList[0]?.id || '');
@@ -1149,49 +2345,117 @@ export const AdminSubcategoriesModule: React.FC = () => {
 
     setIsSaving(true);
     try {
-      await insertSubcategory({
-        subcategory_id: null,
-        category_id: parentCat?.id || '',
-        subcategory_name: cleanName,
-        Display_Order: Number(orderNum),
-        Is_Active: 1,
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
-        created_by: authUser?.id || '',
-      });
-
-      adminAddSubcategory({
-        name: cleanName,
-        categoryId: parentCat?.id || '',
-        categoryName: parentCat?.name || 'Uncategorized',
-        description: description.trim(),
-        displayOrder: orderNum,
-        status: 'Active',
-      });
-
-      showToast?.('Subcategory Created', `${cleanName} saved to database`, 'success');
-      setIsAddOpen(false);
-    } catch (err: any) {
-      console.error('Subcategory insert failed:', err);
-      showToast?.(
-        'Insert Failed',
-        err?.message || 'Could not save subcategory to server',
-        'error'
+      const res = await adminAddSubcategory(
+        {
+          subcategory_id: null,
+          category_id: parentCat?.id || '',
+          subcategory_name: cleanName,
+          Display_Order: orderNum,
+          Is_Active: 1,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          created_by: authUser?.id || '',
+        },
+        {
+          categoryName: parentCat?.name || 'Uncategorized',
+          description: description.trim(),
+        }
       );
+
+      if (res.success) {
+        setIsAddOpen(false);
+        setName('');
+        setDescription('');
+        await triggerSearch(search, catFilter);
+      }
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleEditSave = (e: React.FormEvent) => {
+  const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingSub) return;
+    if (!editingSub || !editingSub.name.trim() || isEditingSaving) return;
+
     const parentCat = categoriesList.find((c) => c.id === editingSub.categoryId);
-    adminUpdateSubcategory({
-      ...editingSub,
-      categoryName: parentCat?.name || editingSub.categoryName,
-    });
-    setEditingSub(null);
+    const nextStatus: 'Active' | 'Close' =
+      editingSub.status === 'Active' ? 'Active' : 'Close';
+
+    setIsEditingSaving(true);
+    try {
+      const res = await adminUpdateSubcategory(
+        {
+          subcategory_id: editingSub.id,
+          category_id: editingSub.categoryId,
+          subcategory_name: editingSub.name.trim(),
+          subcategory_description: (editingSub.description || '').trim(),
+          Display_Order: Number(editingSub.displayOrder) || 1,
+          subcategory_status: nextStatus,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: authUser?.id || '',
+        },
+        {
+          ...editingSub,
+          categoryName: parentCat?.name || editingSub.categoryName,
+        }
+      );
+
+      if (res.success) {
+        setEditingSub(null);
+        await triggerSearch(search, catFilter);
+      }
+    } finally {
+      setIsEditingSaving(false);
+    }
+  };
+
+  const handleToggleSubStatus = async (sub: Subcategory) => {
+    if (updatingSubId === sub.id) return;
+    const nextStatus: 'Active' | 'Close' = sub.status === 'Active' ? 'Close' : 'Active';
+
+    setUpdatingSubId(sub.id);
+    try {
+      const res = await adminUpdateSubcategory(
+        {
+          subcategory_id: sub.id,
+          category_id: sub.categoryId,
+          subcategory_name: sub.name,
+          subcategory_description: sub.description || '',
+          Display_Order: Number(sub.displayOrder) || 1,
+          subcategory_status: nextStatus,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: authUser?.id || '',
+        },
+        sub
+      );
+
+      if (res.success) {
+        await triggerSearch(search, catFilter);
+      }
+    } finally {
+      setUpdatingSubId(null);
+    }
+  };
+
+  const handleDeleteSub = async (sub: Subcategory) => {
+    if (deletingSubId === sub.id) return;
+
+    setDeletingSubId(sub.id);
+    try {
+      const res = await adminDeleteSubcategory({
+        subcategory_id: sub.id,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+
+      if (res.success) {
+        await triggerSearch(search, catFilter);
+      }
+    } finally {
+      setDeletingSubId(null);
+    }
   };
 
   return (
@@ -1240,21 +2504,26 @@ export const AdminSubcategoriesModule: React.FC = () => {
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3 px-4">Subcategory Name</th>
                 <th className="py-3 px-4">Parent Category</th>
-                <th className="py-3 px-4">Description</th>
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.length === 0 ? (
+              {subcategoriesLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
+                  <td colSpan={5} className="py-8 px-4 text-center text-slate-500">
+                    Loading subcategories...
+                  </td>
+                </tr>
+              ) : paginatedSubcategories.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
                     No subcategories found. Click &quot;Add Subcategory&quot; to create one.
                   </td>
                 </tr>
               ) : (
-                filtered.map((sub) => (
+                paginatedSubcategories.map((sub) => (
                   <tr key={sub.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                       {sub.name}
@@ -1264,15 +2533,12 @@ export const AdminSubcategoriesModule: React.FC = () => {
                         {sub.categoryName}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-slate-500 max-w-xs truncate">
-                      {sub.description || '—'}
-                    </td>
                     <td className="py-3 px-4 tabular-nums font-semibold">{sub.displayOrder}</td>
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${sub.status === 'Active'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                            : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
                           }`}
                       >
                         {sub.status}
@@ -1280,27 +2546,31 @@ export const AdminSubcategoriesModule: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 text-right space-x-2">
                       <button
+                        type="button"
                         onClick={() => setEditingSub(sub)}
                         className="text-indigo-600 font-semibold hover:underline cursor-pointer"
                       >
                         Edit
                       </button>
                       <button
-                        onClick={() =>
-                          adminUpdateSubcategory({
-                            ...sub,
-                            status: sub.status === 'Active' ? 'Inactive' : 'Active',
-                          })
-                        }
-                        className="text-slate-600 dark:text-slate-300 font-semibold hover:underline cursor-pointer"
+                        type="button"
+                        disabled={updatingSubId === sub.id}
+                        onClick={() => handleToggleSubStatus(sub)}
+                        className="text-slate-600 dark:text-slate-300 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
                       >
-                        {sub.status === 'Active' ? 'Deactivate' : 'Activate'}
+                        {updatingSubId === sub.id
+                          ? 'Updating...'
+                          : sub.status === 'Active'
+                            ? 'Close'
+                            : 'Activate'}
                       </button>
                       <button
-                        onClick={() => adminDeleteSubcategory(sub.id)}
-                        className="text-rose-600 font-semibold hover:underline cursor-pointer"
+                        type="button"
+                        disabled={deletingSubId === sub.id}
+                        onClick={() => handleDeleteSub(sub)}
+                        className="text-rose-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
                       >
-                        Delete
+                        {deletingSubId === sub.id ? 'Removing...' : 'Delete'}
                       </button>
                     </td>
                   </tr>
@@ -1309,6 +2579,49 @@ export const AdminSubcategoriesModule: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer (10 rows per page) */}
+        {subcategoriesList.length > 0 && (
+          <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 text-xs text-slate-500">
+            <div>
+              Showing{' '}
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                {startIndex + 1}–{Math.min(startIndex + PRODUCTS_PER_PAGE, subcategoriesList.length)}
+              </span>{' '}
+              of{' '}
+              <span className="font-semibold text-slate-700 dark:text-slate-300">
+                {subcategoriesList.length}
+              </span>{' '}
+              subcategories
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                aria-label="Previous page"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                {safePage} <span className="font-normal text-slate-400">/</span> {totalPages}
+              </span>
+
+              <button
+                type="button"
+                aria-label="Next page"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add Subcategory Modal */}
@@ -1356,16 +2669,6 @@ export const AdminSubcategoriesModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Description</label>
-                <input
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Short description..."
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                />
-              </div>
-              <div>
                 <label className="font-semibold block mb-1">Display Order</label>
                 <input
                   type="number"
@@ -1405,7 +2708,11 @@ export const AdminSubcategoriesModule: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Edit Subcategory
               </h3>
-              <button onClick={() => setEditingSub(null)} className="p-1 text-slate-400 cursor-pointer">
+              <button
+                onClick={() => setEditingSub(null)}
+                disabled={isEditingSaving}
+                className="p-1 text-slate-400 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1435,15 +2742,6 @@ export const AdminSubcategoriesModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Description</label>
-                <input
-                  type="text"
-                  value={editingSub.description || ''}
-                  onChange={(e) => setEditingSub({ ...editingSub, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                />
-              </div>
-              <div>
                 <label className="font-semibold block mb-1">Display Order</label>
                 <input
                   type="number"
@@ -1458,16 +2756,18 @@ export const AdminSubcategoriesModule: React.FC = () => {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isEditingSaving}
                   onClick={() => setEditingSub(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isEditingSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  Save Changes
+                  {isEditingSaving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

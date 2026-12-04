@@ -4,6 +4,7 @@ import { ProductImage } from '../../components/Common/ProductImage';
 import {
   AdminProductsModule,
   AdminCategoriesModule,
+  AdminSubcategoriesModule,
   AdminBrandsModule,
   AdminInventoryModule,
 } from './AdminCatalogModules';
@@ -26,6 +27,7 @@ import {
   LayoutDashboard,
   Package,
   Layers,
+  ListTree,
   Award,
   Boxes,
   ShoppingBag,
@@ -57,6 +59,7 @@ type AdminModuleId =
   | 'dashboard'
   | 'products'
   | 'categories'
+  | 'subcategories'
   | 'brands'
   | 'inventory'
   | 'orders'
@@ -86,6 +89,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     items: [
       { id: 'products', label: 'Products', icon: Package },
       { id: 'categories', label: 'Categories', icon: Layers },
+      { id: 'subcategories', label: 'Subcategories', icon: ListTree },
       { id: 'brands', label: 'Brands', icon: Award },
       { id: 'inventory', label: 'Inventory', icon: Boxes },
     ],
@@ -124,7 +128,11 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   },
   categories: {
     title: 'Department & Category Hierarchy',
-    subtitle: 'Manage all 28+ storefront departments, subcategories, and visibility.',
+    subtitle: 'Manage all 28+ storefront categories, subcategories, and visibility.',
+  },
+  subcategories: {
+    title: 'Subcategory Management',
+    subtitle: 'Create, organize, and assign subcategories under parent departments.',
   },
   brands: {
     title: 'Authorized Brand Partners',
@@ -199,23 +207,39 @@ export const AdminDashboard: React.FC = () => {
   const [activeModule, setActiveModule] = useState<AdminModuleId>('dashboard');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  // Admin Portal Login Gate State
-  const [adminEmail, setAdminEmail] = useState('admin@aura.in');
-  const [adminPass, setAdminPass] = useState('admin123');
+  // Admin Portal Login Gate State (User enters Email ID & Password)
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPass, setAdminPass] = useState('');
   const [authError, setAuthError] = useState('');
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
 
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const res = signIn(adminEmail, adminPass);
-    if (!res.success) {
-      setAuthError(res.message);
+
+    const trimmedEmail = adminEmail.trim();
+    if (!trimmedEmail || !adminPass) {
+      setAuthError('Please enter both Admin Email and Password.');
       return;
     }
-    if (res.user?.role !== 'admin') {
-      setAuthError(
-        'This account has Customer privileges. Please sign in with admin@aura.in to access the Admin Console.'
-      );
+
+    setIsAuthenticating(true);
+    try {
+      const res = await signIn(trimmedEmail, adminPass);
+      if (!res.success) {
+        setAuthError(res.message);
+        return;
+      }
+      if (res.user?.role !== 'admin') {
+        signOut();
+        setAuthError(
+          'This account does not have Administrator privileges. Please sign in with an Admin account.'
+        );
+        return;
+      }
+      setAdminPass('');
+    } finally {
+      setIsAuthenticating(false);
     }
   };
 
@@ -228,7 +252,7 @@ export const AdminDashboard: React.FC = () => {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400">
-              AURA Enterprise Operations
+              YJK Enterprise Operations
             </span>
             <h1 className="text-xl font-bold font-display">Admin Console Access</h1>
             <p className="text-xs text-slate-400">
@@ -248,9 +272,11 @@ export const AdminDashboard: React.FC = () => {
               <input
                 type="email"
                 required
+                disabled={isAuthenticating}
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500"
+                placeholder="Enter admin email address"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500 disabled:opacity-60"
               />
             </div>
             <div>
@@ -258,17 +284,20 @@ export const AdminDashboard: React.FC = () => {
               <input
                 type="password"
                 required
+                disabled={isAuthenticating}
                 value={adminPass}
                 onChange={(e) => setAdminPass(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500"
+                placeholder="Enter admin password"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500 disabled:opacity-60"
               />
             </div>
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+              disabled={isAuthenticating}
+              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              <span>Authenticate & Enter Console</span>
+              <span>{isAuthenticating ? 'Authenticating...' : 'Authenticate & Enter Console'}</span>
             </button>
           </form>
 
@@ -551,6 +580,8 @@ export const AdminDashboard: React.FC = () => {
         return <AdminProductsModule />;
       case 'categories':
         return <AdminCategoriesModule />;
+      case 'subcategories':
+        return <AdminSubcategoriesModule />;
       case 'brands':
         return <AdminBrandsModule />;
       case 'inventory':
@@ -587,11 +618,11 @@ export const AdminDashboard: React.FC = () => {
       <div className="h-16 px-5 border-b border-slate-800 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-black flex items-center justify-center text-sm">
-            A
+            Y
           </div>
           <div>
             <div className="text-sm font-black tracking-wide text-white leading-none">
-              AURA ADMIN
+              YJK ADMIN
             </div>
             <span className="text-[10px] text-indigo-400 font-semibold">Enterprise Console</span>
           </div>

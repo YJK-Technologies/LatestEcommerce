@@ -117,7 +117,7 @@ export const AdminReviewsModule: React.FC = () => {
               {rev.adminReply && (
                 <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-xs">
                   <span className="font-bold text-indigo-700 dark:text-indigo-300">
-                    Official AURA Reply:
+                    Official YJK Reply:
                   </span>{' '}
                   <span className="text-slate-700 dark:text-slate-300">{rev.adminReply}</span>
                 </div>
@@ -130,7 +130,7 @@ export const AdminReviewsModule: React.FC = () => {
                   onChange={(e) =>
                     setReplyDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))
                   }
-                  placeholder="Write an official AURA Concierge response..."
+                  placeholder="Write an official YJK Concierge response..."
                   className="flex-1 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
                 />
                 <button
@@ -438,7 +438,7 @@ export const AdminReportsModule: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `aura_${reportType}_report_${dateRange}.csv`;
+    a.download = `yjk_${reportType}_report_${dateRange}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('Report Downloaded', `${reportType.toUpperCase()} CSV exported`, 'success');

@@ -35,7 +35,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
           <div className="w-12 h-12 mb-2 rounded-full bg-slate-200/80 dark:bg-slate-700/80 flex items-center justify-center text-slate-700 dark:text-slate-300">
             <ShoppingBag className="w-6 h-6" />
           </div>
-          <span className="text-xs font-medium line-clamp-1">{alt || category || 'AURA Luxury'}</span>
+          <span className="text-xs font-medium line-clamp-1">{alt || category || 'YJK Luxury'}</span>
           <span className="text-[10px] text-slate-400 mt-0.5">Authentic Item</span>
         </div>
       ) : (

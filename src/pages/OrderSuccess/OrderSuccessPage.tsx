@@ -152,7 +152,7 @@ export const OrderSuccessPage: React.FC = () => {
           onClick={() => navigate('home')}
           className="w-full text-center text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline block pt-2 cursor-pointer"
         >
-          Return to AURA Home Store
+          Return to YJK Home Store
         </button>
       </div>
     </div>

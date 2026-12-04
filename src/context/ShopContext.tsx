@@ -19,10 +19,33 @@ import {
   insertCategoryApi,
   updateCategoryApi,
   deleteCategoryApi,
+  searchSubcategoriesApi,
+  insertSubcategory,
+  updateSubcategoryApi,
+  deleteSubcategoryApi,
+  SubcategorySearchParams,
+  SubcategoryInsertPayload,
+  SubcategoryUpdatePayload,
+  SubcategoryDeletePayload,
 } from '../services/categoryService';
-import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
+import {
+  loginUserByEmail,
+  registerUserApi,
+  logoutUserApi,
+  RegisterUserPayload,
+} from '../services/authService';
 import { insertBrandApi, searchBrandsApi, updateBrandApi, deleteBrandApi, BrandInsertPayload, BrandUpdatePayload, BrandDeletePayload, } from '../services/brandService';
-
+import {
+  insertProductGalleryApi,
+  updateProductGalleryApi,
+  deleteProductGalleryApi,
+  searchProductGalleryApi,
+  ProductGalleryInsertPayload,
+  ProductGalleryUpdatePayload,
+  ProductGalleryDeletePayload,
+  ProductGallerySearchPayload,
+  ProductGalleryRow,
+} from '../services/productGalleryService';
 import {
   RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
   deleteUserRecentSearch,
@@ -49,7 +72,7 @@ interface ShopContextType {
   signIn: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
   signUp: (data: RegisterUserPayload) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
   quickDemoLogin: (role: 'customer' | 'admin') => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 
   // Products & Categories & Banners (Shared between Storefront & Admin)
   allProducts: Product[];
@@ -157,28 +180,39 @@ interface ShopContextType {
   toggleCurrency: () => void;
   formatPrice: (amount: number) => string;
 
-  //Brand
-  brandsLoading: boolean;
-  refreshBrands: (companyCode: string, locationCode: string, searchTerm?: string) => Promise<void>;
-
   // Admin Full-Fledged CRUD & Store Operations
   adminAddProduct: (product: Omit<Product, 'id'>) => void;
   adminUpdateProduct: (product: Product) => void;
   adminDeleteProduct: (productId: string) => void;
+
+  //category
   adminAddCategory: (category: Omit<Category, 'id'>) => void;
   adminUpdateCategory: (category: Category) => void;
   adminDeleteCategory: (id: string) => void;
-  adminAddSubcategory: (subcategory: Omit<Subcategory, 'id'>) => void;
-  adminUpdateSubcategory: (subcategory: Subcategory) => void;
-  adminDeleteSubcategory: (id: string) => void;
+
+  //subcategory
+  subcategoriesLoading: boolean;
+  refreshSubcategories: (params: SubcategorySearchParams) => Promise<void>;
+  adminAddSubcategory: (payload: SubcategoryInsertPayload, displayMeta?: { categoryName?: string; description?: string }) => Promise<{ success: boolean; message: string; subcategory?: Subcategory }>;
+  adminUpdateSubcategory: (payload: SubcategoryUpdatePayload, displaySubcategory?: Subcategory) => Promise<{ success: boolean; message: string }>;
+  adminDeleteSubcategory: (payload: SubcategoryDeletePayload) => Promise<{ success: boolean; message: string }>;
+
+  //brand
   adminAddBrand: (payload: BrandInsertPayload) => Promise<{ success: boolean; message: string; brand?: Brand }>;
   adminUpdateBrand: (payload: BrandUpdatePayload) => Promise<{ success: boolean; message: string }>;
   adminDeleteBrand: (payload: BrandDeletePayload) => Promise<{ success: boolean; message: string }>;
+  brandsLoading: boolean;
+  refreshBrands: (companyCode: string, locationCode: string, searchTerm?: string) => Promise<void>;
+
+  //coupon
   adminAddCoupon: (coupon: Coupon) => void;
   adminToggleCoupon: (code: string) => void;
   adminDeleteCoupon: (code: string) => void;
+
+  //banner
   adminAddBanner: (banner: Omit<BannerSlide, 'id'>) => void;
   adminDeleteBanner: (id: string) => void;
+
   adminUpdateUserStatus: (userId: string, status: 'Active' | 'Close') => void;
   adminUpdateUserTier: (userId: string, tier: 'Diamond VIP' | 'Gold' | 'Standard') => void;
   adminReviews: Review[];
@@ -194,6 +228,12 @@ interface ShopContextType {
   adminToggleOfferCampaign: (id: string) => void;
   storeSettings: StoreSettings;
   adminUpdateStoreSettings: (settings: StoreSettings) => void;
+
+  //product gallery
+  adminAddProductGallery: (payload: ProductGalleryInsertPayload) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
+  adminUpdateProductGallery: (payload: ProductGalleryUpdatePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
+  adminDeleteProductGallery: (payload: ProductGalleryDeletePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductGallery: (payload: ProductGallerySearchPayload, options?: { silent?: boolean }) => Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }>;
 }
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
@@ -356,7 +396,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const targetLocationCode =
       (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
       (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-      'LOC001';
+      'PON001';
 
     setCategoriesLoading(true);
     try {
@@ -1001,11 +1041,24 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     navigate(role === 'admin' ? 'admin' : 'home');
   };
 
-  const signOut = () => {
-    setAuthUser(null);
-    showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
-    if (activeRoute === 'admin' || activeRoute === 'account') {
-      navigate('auth');
+  const signOut = async () => {
+    const currentUser = authUser;
+
+    try {
+      await logoutUserApi({
+        email_id: currentUser?.email || '',
+        company_code: activeCompanyCode,
+        user_code: currentUser?.id || '',
+      });
+    } catch (err) {
+      console.error('Logout API error:', err);
+    } finally {
+      setAuthUser(null);
+      setRecentSearches([]);
+      showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
+      if (activeRoute === 'admin' || activeRoute === 'account') {
+        navigate('auth');
+      }
     }
   };
 
@@ -1242,20 +1295,100 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const adminAddSubcategory = (sub: Omit<Subcategory, 'id'>) => {
-    const newSub: Subcategory = { ...sub, id: 'sub-' + Date.now() };
-    setSubcategoriesList((prev) => [newSub, ...prev]);
-    showToast('Subcategory Added', `${sub.name} added under ${sub.categoryName}`, 'success');
+  //Subcategory
+  const [subcategoriesLoading, setSubcategoriesLoading] = useState<boolean>(false);
+
+  const refreshSubcategories = async (params: SubcategorySearchParams) => {
+    setSubcategoriesLoading(true);
+    try {
+      const list = await searchSubcategoriesApi(params, categoriesList);
+      setSubcategoriesList(list);
+    } finally {
+      setSubcategoriesLoading(false);
+    }
   };
 
-  const adminUpdateSubcategory = (sub: Subcategory) => {
-    setSubcategoriesList((prev) => prev.map((s) => (s.id === sub.id ? sub : s)));
-    showToast('Subcategory Updated', `${sub.name} details saved`, 'success');
+  const adminUpdateSubcategory = async (
+    payload: SubcategoryUpdatePayload,
+    displaySubcategory?: Subcategory
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateSubcategoryApi(payload);
+
+    if (!result.success) {
+      showToast('Subcategory Update Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setSubcategoriesList((prev) =>
+      prev.map((s) =>
+        String(s.id) === String(payload.subcategory_id)
+          ? {
+            ...s,
+            name: payload.subcategory_name,
+            categoryId: payload.category_id,
+            categoryName: displaySubcategory?.categoryName || s.categoryName,
+            description: payload.subcategory_description ?? s.description,
+            displayOrder: payload.Display_Order,
+            status: payload.subcategory_status === 'Active' ? 'Active' : 'Close',
+          }
+          : s
+      )
+    );
+
+    showToast('Subcategory Updated', `${payload.subcategory_name} details saved`, 'success');
+    return { success: true, message: result.message };
   };
 
-  const adminDeleteSubcategory = (id: string) => {
-    setSubcategoriesList((prev) => prev.filter((s) => s.id !== id));
+  const adminDeleteSubcategory = async (
+    payload: SubcategoryDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteSubcategoryApi(payload);
+
+    if (!result.success) {
+      showToast('Subcategory Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setSubcategoriesList((prev) =>
+      prev.filter((s) => String(s.id) !== String(payload.subcategory_id))
+    );
     showToast('Subcategory Deleted', 'Subcategory removed from catalog', 'info');
+    return { success: true, message: result.message };
+  };
+
+  const adminAddSubcategory = async (
+    payload: SubcategoryInsertPayload,
+    displayMeta?: { categoryName?: string; description?: string }
+  ): Promise<{ success: boolean; message: string; subcategory?: Subcategory }> => {
+    const result = await insertSubcategory(payload, categoriesList);
+
+    if (!result.success || !result.subcategory) {
+      showToast('Subcategory Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    const matchedCat = categoriesList.find(
+      (c) => String(c.id) === String(result.subcategory!.categoryId)
+    );
+
+    const finalSubcategory: Subcategory = {
+      ...result.subcategory,
+      categoryName:
+        displayMeta?.categoryName || matchedCat?.name || result.subcategory.categoryName,
+      description:
+        displayMeta?.description !== undefined
+          ? displayMeta.description
+          : result.subcategory.description,
+    };
+
+    setSubcategoriesList((prev) => [finalSubcategory, ...prev]);
+    showToast(
+      'Subcategory Added',
+      `${finalSubcategory.name} added under ${finalSubcategory.categoryName}`,
+      'success'
+    );
+
+    return { success: true, message: result.message, subcategory: finalSubcategory };
   };
 
   const adminAddBrand = async (
@@ -1413,6 +1546,119 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Settings Saved', 'Global commerce configuration updated', 'success');
   };
 
+  //product gallery
+  const adminAddProductGallery = async (
+    payload: ProductGalleryInsertPayload
+  ): Promise<{ success: boolean; message: string; imageUrl?: string }> => {
+    const result = await insertProductGalleryApi(payload);
+
+    if (!result.success || !result.imageUrl) {
+      showToast('Gallery Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setAllProducts((prev) =>
+      prev.map((prod) => {
+        if (String(prod.id) !== String(payload.product_id)) return prod;
+        const nextGallery = [...(prod.gallery || [])];
+        const targetIdx = Math.max(0, Number(payload.sort_order || 1) - 1);
+        if (targetIdx < nextGallery.length) {
+          nextGallery.splice(targetIdx, 0, result.imageUrl!);
+        } else {
+          nextGallery.push(result.imageUrl!);
+        }
+        return { ...prod, gallery: nextGallery };
+      })
+    );
+
+    showToast('Gallery Updated', result.message, 'success');
+    return { success: true, message: result.message, imageUrl: result.imageUrl };
+  };
+
+  // In ShopProvider:
+  const adminUpdateProductGallery = async (
+    payload: ProductGalleryUpdatePayload & { product_id: string; index: number }
+  ): Promise<{ success: boolean; message: string; imageUrl?: string }> => {
+    const result = await updateProductGalleryApi(payload);
+
+    if (!result.success || !result.imageUrl) {
+      showToast('Gallery Update Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setAllProducts((prev) =>
+      prev.map((prod) => {
+        if (String(prod.id) !== String(payload.product_id)) return prod;
+        const nextGallery = [...(prod.gallery || [])];
+        if (payload.index >= 0 && payload.index < nextGallery.length) {
+          nextGallery[payload.index] = result.imageUrl!;
+        } else {
+          nextGallery.push(result.imageUrl!);
+        }
+        return { ...prod, gallery: nextGallery };
+      })
+    );
+
+    showToast('Gallery Updated', result.message, 'success');
+    return { success: true, message: result.message, imageUrl: result.imageUrl };
+  };
+
+  const adminDeleteProductGallery = async (
+    payload: ProductGalleryDeletePayload & { product_id: string; index: number }
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductGalleryApi({
+      gallery_id: payload.gallery_id,
+      company_code: payload.company_code,
+      location_code: payload.location_code,
+    });
+
+    if (!result.success) {
+      showToast('Gallery Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setAllProducts((prev) =>
+      prev.map((prod) => {
+        if (String(prod.id) !== String(payload.product_id)) return prod;
+        const nextGallery = (prod.gallery || []).filter((_, i) => i !== payload.index);
+        return { ...prod, gallery: nextGallery };
+      })
+    );
+
+    showToast('Gallery Deleted', result.message, 'success');
+    return { success: true, message: result.message };
+  };
+
+  const adminSearchProductGallery = async (
+    payload: ProductGallerySearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }> => {
+    const result = await searchProductGalleryApi(payload);
+
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Gallery Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    const targetProductId = String(payload.product_id || '').trim();
+    if (targetProductId && result.rows.length > 0) {
+      const sortedUrls = [...result.rows]
+        .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+        .map((r) => r.image_url)
+        .filter(Boolean);
+
+      setAllProducts((prev) =>
+        prev.map((prod) =>
+          String(prod.id) === targetProductId ? { ...prod, gallery: sortedUrls } : prod
+        )
+      );
+    }
+
+    return result;
+  };
+
   return (
     <ShopContext.Provider
       value={{
@@ -1506,6 +1752,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminAddCategory,
         adminUpdateCategory,
         adminDeleteCategory,
+        subcategoriesLoading,
+        refreshSubcategories,
         adminAddSubcategory,
         adminUpdateSubcategory,
         adminDeleteSubcategory,
@@ -1533,7 +1781,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         storeSettings,
         adminUpdateStoreSettings,
         refreshBrands,
-        brandsLoading
+        brandsLoading,
+        adminAddProductGallery,
+        adminUpdateProductGallery,
+        adminDeleteProductGallery,
+        adminSearchProductGallery
       }}
     >
       {children}

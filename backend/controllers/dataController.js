@@ -29,7 +29,7 @@ function issueTokens(res, payload) {
 }
 
 const getCategoriesMaster = async (req, res) => {
-  const { company_code } = req.body;
+  const { company_code, location_code } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
@@ -37,7 +37,8 @@ const getCategoriesMaster = async (req, res) => {
       .request()
       .input("mode", sql.NVarChar, "ICF")
       .input("company_code", sql.NVarChar, company_code)
-      .query(`EXEC sp_Item_Category_Master_test @mode,'','','','   ','','','',0,0,0,0,'','','','','',@company_code,0,'','','','',''`);
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Item_Category_Master_test @mode,'','','','','','','',0,0,0,0,'','','','','',@company_code,@location_code,0,'','','','',''`);
 
     if (result.recordset.length > 0) {
       return res.status(200).json(result.recordset);
@@ -125,9 +126,47 @@ const refreshTokenHandler = async (req, res) => {
   }
 };
 
-const logoutUser = (req, res) => {
-  res.clearCookie("yjk_refresh_token", { path: "/" });
-  return res.status(200).json({ success: true, message: "Logged out" });
+const logoutUser = async (req, res) => {
+  const jwtUser = req.user || {};
+  const email_id = String(jwtUser.email_id || req.body?.email_id || "").trim();
+  const company_code = String(jwtUser.company_code || req.body?.company_code || "").trim();
+  const modified_by = String(jwtUser.user_code || req.body?.user_code || email_id).trim();
+
+  if (!email_id || !company_code) {
+    return res.status(400).json({
+      success: false,
+      message: "Email ID and company code are required for logout",
+    });
+  }
+
+  try {
+    const pool = await connection.connectToDatabase();
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "ELO")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("email_id", sql.NVarChar, email_id)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .query("EXEC sp_user_info_hdr_test @mode,@company_code,'','','','','','','','','',@email_id,'','','','','','',@modified_by,@modified_by,'','','','','','','',''");
+
+    res.clearCookie("yjk_refresh_token", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Logged out successfully",
+    });
+  } catch (err) {
+    console.error("logoutUser Error:", err);
+    const msg = err?.originalError?.info?.message || err.message || "Internal Server Error";
+    return res.status(500).json({
+      success: false,
+      message: msg,
+    });
+  }
 };
 
 // Code added by Dinesh Gokul on 02-12-2026
@@ -306,20 +345,18 @@ const product_galleryInsert = async (req, res) => {
 };
 
 const product_galleryUpdate = async (req, res) => {
-  const { gallery_id, product_id, image_url, sort_order, company_code, location_code, modified_by } = req.body;
+  const { gallery_id, image_url, company_code, location_code, modified_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "U")
       .input("gallery_id", sql.Int, gallery_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("image_url", sql.NVarChar, image_url)
-      .input("sort_order", sql.Int, sort_order)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
-      .query(`EXEC sp_product_gallery @mode, @gallery_id, @product_id, @image_url, @sort_order, @company_code, @location_code, '', '', @modified_by, ''`);
+      .query(`EXEC sp_product_gallery @mode, @gallery_id, '', @image_url, 0, @company_code, @location_code, '', '', @modified_by, ''`);
 
     res.status(200).json({ success: true, message: "product gallery updated successfully" });
   } catch (err) {
@@ -329,17 +366,16 @@ const product_galleryUpdate = async (req, res) => {
 };
 
 const product_galleryDelete = async (req, res) => {
-  const { gallery_id, product_id, company_code, location_code } = req.body;
+  const { gallery_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("gallery_id", sql.Int, gallery_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_product_gallery @mode, @gallery_id, @product_id, '', 0, @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_product_gallery @mode, @gallery_id, '', '', 0, @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "product gallery deleted successfully" });
   } catch (err) {
@@ -618,13 +654,12 @@ const item_add_infoLoopDelete = async (req, res) => {
 // Code ended by Dinesh Gokul on 02-12-2026
 // Code added by SakthiGanesh J on 03-12-2026
 const product_highlightsInsert = async (req, res) => {
-  const { highlight_id, product_id, highlight_summary, highlight_text, sort_order, company_code, location_code, created_by, created_date } = req.body;
+  const { product_id, highlight_summary, highlight_text, sort_order, company_code, location_code, created_by, created_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("highlight_id", sql.Int, highlight_id)
       .input("product_id", sql.NVarChar, product_id)
       .input("highlight_summary", sql.NVarChar, highlight_summary)
       .input("highlight_text", sql.NVarChar, highlight_text)
@@ -633,7 +668,7 @@ const product_highlightsInsert = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, @location_code, 
+      .query(`EXEC sp_product_highlights @mode, 0, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, @location_code, 
       @created_by, @created_date, '', ''`);
 
     res.status(200).json({ success: true, message: "product highlights inserted successfully" });
@@ -782,7 +817,7 @@ const product_specificationsInsert = async (req, res) => {
       .input("product_id", sql.NVarChar, product_id)
       .input("spec_key", sql.NVarChar, spec_key)
       .input("spec_value", sql.NVarChar, spec_value)
-      .input("sort_order", sql.NVarChar, sort_order)
+      .input("sort_order", sql.Int, sort_order)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
@@ -807,7 +842,7 @@ const product_specificationsUpdate = async (req, res) => {
       .input("product_id", sql.NVarChar, product_id)
       .input("spec_key", sql.NVarChar, spec_key)
       .input("spec_value", sql.NVarChar, spec_value)
-      .input("sort_order", sql.NVarChar, sort_order)
+      .input("sort_order", sql.Int, sort_order)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
@@ -2027,6 +2062,99 @@ const categorySearch = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const getCategoriesCodeName = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "IC")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Item_Category_Master_test @mode,'','','','','','','',0,0,0,0,'','','','','',@company_code,@location_code,0,'','','','',''`);
+
+    if (result.recordset.length > 0) {
+      return res.status(200).json(result.recordset);
+    }
+    return res.status(404).json({ message: "Data not found" });
+  } catch (err) {
+    console.error("getCategoriesMaster Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getStatus = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'status','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getuom = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'UOM','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getourbrand = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'our_brand','','','', '' , 0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getItemGroupCode = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Item Group','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error during update:", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
 //Code ended By Dinesh Gokul on 04-12-2026
 //Code added By SakthiGanesh J on 04-12-2026
 const userCustomerCreateLink = async (req, res) => {
@@ -2096,6 +2224,108 @@ const getUserCustomerDetails = async (req, res) => {
   }
 };
 //Code ended By SakthiGanesh J on 04-12-2026
+
+//Code Added By pavun on 04-12-2026
+const searchSubcategories = async (req, res) => {
+  const { category_id, subcategory_name, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("category_id", sql.NVarChar, category_id)
+      .input("subcategory_name", sql.NVarChar, subcategory_name)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_subcategories @mode, 0, @category_id, @subcategory_name, '', 0, 0, @company_code, @location_code, '', '', '', ''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during subcategories insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchProductGallery = async (req, res) => {
+  const { product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_gallery @mode, 0, @product_id, '', 0, @company_code, @location_code, '', '', '', ''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during product gallery delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchProductSpecifications = async (req, res) => {
+  const { product_id, spec_key, company_code, location_code, } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("product_id", sql.NVarChar, product_id)
+      .input("spec_key", sql.NVarChar, spec_key)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_specifications @mode, 0, @product_id, @spec_key, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset);
+    } else {
+      res.status(404).json("Data not found");
+    }
+  } catch (err) {
+    console.error("Error during product specifications search:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getItemCode = async (req, res) => {
+  const { company_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.VarChar(10), "OI")
+      .input("company_code", sql.VarChar(18), company_code)
+      .query(`EXEC sp_item_brand_info_Test @mode, @company_code,
+      '', '', '', '',  0, '', '', '',  0,  0,  0,  0, '', '', '', '', '', '', '', '', '', '', '',
+       '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', 
+       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL `);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset);
+    } else {
+      res.status(404).json("Data not found");
+    }
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+//Code Ended By pavun on 04-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -2175,6 +2405,15 @@ module.exports = {
   searchBrands,
   categorySearch,
   userCustomerCreateLink,
-  getUserCustomerDetails
+  getUserCustomerDetails,
+  getCategoriesCodeName,
+  getStatus,
+  getuom,
+  getourbrand,
+  getItemGroupCode,
+  searchSubcategories,
+  searchProductGallery,
+  searchProductSpecifications,
+  getItemCode
 
 };

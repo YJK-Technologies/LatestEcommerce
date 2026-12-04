@@ -92,6 +92,15 @@ router.post("/searchBrands", dataController.searchBrands);
 router.post("/categorySearch", dataController.categorySearch);
 router.post("/userCustomerCreateLink", dataController.userCustomerCreateLink);
 router.post("/getUserCustomerDetails", dataController.getUserCustomerDetails);
+router.post("/getCategoriesCodeName", dataController.getCategoriesCodeName);
+router.post("/getStatus", dataController.getStatus);
+router.post("/getuom", dataController.getuom);
+router.post("/getourbrand", dataController.getourbrand);
+router.post("/getItemGroupCode", dataController.getItemGroupCode);
+router.post("/searchSubcategories", dataController.searchSubcategories);
+router.post("/searchProductGallery", dataController.searchProductGallery);
+router.post("/searchProductSpecifications", dataController.searchProductSpecifications);
+router.post("/getItemCode", dataController.getItemCode);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

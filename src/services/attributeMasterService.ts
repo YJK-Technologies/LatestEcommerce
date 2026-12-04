@@ -51,3 +51,140 @@ export async function fetchCountriesMaster(
     return [];
   }
 }
+
+export interface AttributeOption {
+  value: string;
+  label: string;
+}
+
+export async function fetchStatusMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getStatus", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: (row.descriptions || row.attributedetails_name).trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchStatusMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchUomMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getuom", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: (row.attributedetails_name || row.attributedetails_name).trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchUomMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchOurBrandMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getourbrand", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: (row.attributedetails_name || row.attributedetails_name).trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchOurBrandMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchItemGroupMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getItemGroupCode", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: (row.descriptions || row.attributedetails_name).trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchItemGroupMaster:", apiErr?.message || err);
+    return [];
+  }
+}

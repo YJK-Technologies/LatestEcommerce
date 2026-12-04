@@ -96,6 +96,7 @@ router.post("/getuom", dataController.getuom);
 router.post("/getourbrand", dataController.getourbrand);
 router.post("/getItemGroupCode", dataController.getItemGroupCode);
 router.post("/searchSubcategories", dataController.searchSubcategories);
+router.post("/searchProductGallery", dataController.searchProductGallery);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

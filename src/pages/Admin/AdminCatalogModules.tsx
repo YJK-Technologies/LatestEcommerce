@@ -37,9 +37,10 @@ import {
   CountryOption,
   AttributeOption,
 } from '../../services/attributeMasterService';
+import { INSERT_CONFIG } from '../../config/insertConfig';
 
 const PRODUCTS_PER_PAGE = 10;
-const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PON001', };
+
 
 export const AdminProductsModule: React.FC = () => {
   const {

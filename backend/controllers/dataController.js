@@ -345,20 +345,18 @@ const product_galleryInsert = async (req, res) => {
 };
 
 const product_galleryUpdate = async (req, res) => {
-  const { gallery_id, product_id, image_url, sort_order, company_code, location_code, modified_by } = req.body;
+  const { gallery_id, image_url, company_code, location_code, modified_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "U")
       .input("gallery_id", sql.Int, gallery_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("image_url", sql.NVarChar, image_url)
-      .input("sort_order", sql.Int, sort_order)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
-      .query(`EXEC sp_product_gallery @mode, @gallery_id, @product_id, @image_url, @sort_order, @company_code, @location_code, '', '', @modified_by, ''`);
+      .query(`EXEC sp_product_gallery @mode, @gallery_id, '', @image_url, 0, @company_code, @location_code, '', '', @modified_by, ''`);
 
     res.status(200).json({ success: true, message: "product gallery updated successfully" });
   } catch (err) {
@@ -368,17 +366,16 @@ const product_galleryUpdate = async (req, res) => {
 };
 
 const product_galleryDelete = async (req, res) => {
-  const { gallery_id, product_id, company_code, location_code } = req.body;
+  const { gallery_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("gallery_id", sql.Int, gallery_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_product_gallery @mode, @gallery_id, @product_id, '', 0, @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_product_gallery @mode, @gallery_id, '', '', 0, @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "product gallery deleted successfully" });
   } catch (err) {
@@ -657,13 +654,12 @@ const item_add_infoLoopDelete = async (req, res) => {
 // Code ended by Dinesh Gokul on 02-12-2026
 // Code added by SakthiGanesh J on 03-12-2026
 const product_highlightsInsert = async (req, res) => {
-  const { highlight_id, product_id, highlight_summary, highlight_text, sort_order, company_code, location_code, created_by, created_date } = req.body;
+  const { product_id, highlight_summary, highlight_text, sort_order, company_code, location_code, created_by, created_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("highlight_id", sql.Int, highlight_id)
       .input("product_id", sql.NVarChar, product_id)
       .input("highlight_summary", sql.NVarChar, highlight_summary)
       .input("highlight_text", sql.NVarChar, highlight_text)
@@ -672,7 +668,7 @@ const product_highlightsInsert = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, @location_code, 
+      .query(`EXEC sp_product_highlights @mode, 0, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, @location_code, 
       @created_by, @created_date, '', ''`);
 
     res.status(200).json({ success: true, message: "product highlights inserted successfully" });
@@ -2186,6 +2182,30 @@ const searchSubcategories = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const searchProductGallery = async (req, res) => {
+  const { product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_gallery @mode, 0, @product_id, '', 0, @company_code, @location_code, '', '', '', ''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during product gallery delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code Ended By pavun on 04-12-2026
 
 module.exports = {
@@ -2270,6 +2290,7 @@ module.exports = {
   getuom,
   getourbrand,
   getItemGroupCode,
-  searchSubcategories
+  searchSubcategories,
+  searchProductGallery
 
 };

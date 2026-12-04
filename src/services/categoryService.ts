@@ -230,3 +230,42 @@ export async function deleteCategoryApi(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export async function searchCategoriesAdmin(params: {
+  searchName: string;
+  companyCode: string;
+  locationCode: string;
+}): Promise<Category[]> {
+  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>(
+    "/categorySearch",
+    {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        Item_Category_Name: params.searchName.trim(),
+        company_code: params.companyCode,
+        location_code: params.locationCode,
+      }),
+    }
+  );
+
+  const rows = res?.data || [];
+  return rows.map((row, index) => {
+    const code = row.Item_Category_Code?.trim() || `CAT-${index + 1}`;
+    const name = row.Item_Category_Name?.trim() || code;
+    const isActive = row.Is_Active === true || row.Is_Active === 1;
+
+    return {
+      id: code,
+      name,
+      slug: row.category_slug?.trim() || toSlug(name, code),
+      description: row.Item_Category_Description?.trim() || "",
+      displayOrder: Number(row.Display_Order) || 1,
+      iconName: "Tag",
+      image: bufferToImageSrc(row.Item_Category_Image),
+      subcategories: [],
+      productCount: Number(row.product_count) || 0,
+      status: isActive ? "Active" : "Hidden",
+    };
+  });
+}

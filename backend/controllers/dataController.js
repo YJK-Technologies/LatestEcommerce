@@ -2008,6 +2008,27 @@ const searchBrands = async (req, res) => {
 };
 //Code Ended By Pavun on 03-12-2026
 
+//Code ended By Dinesh Gokul on 04-12-2026
+const categorySearch = async (req, res) => {
+  const { Item_Category_Name, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("Item_Category_Name", sql.NVarChar, Item_Category_Name || "")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Item_Category_Master_test @mode, '', '', @Item_Category_Name, '', NULL, '', '', 0, 0, 0, 0, 0, '', '', 0, '', @company_code, @location_code, 0, '', '', '', '', ''`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during categorySearch:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 04-12-2026
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
@@ -2083,6 +2104,7 @@ module.exports = {
   categoryDelete,
   categoryGetAll,
   getCountry,
-  searchBrands
+  searchBrands,
+  categorySearch
 
 };

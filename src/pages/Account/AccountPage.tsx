@@ -1,21 +1,12 @@
-import React, { useState } from 'react';
+//AccountPage.tsx
+import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Address } from '../../types';
-import {
-  User,
-  MapPin,
-  CreditCard,
-  Crown,
-  ShieldCheck,
-  Plus,
-  Trash2,
-  Package,
-  Heart,
-  HelpCircle,
-  Check,
-  LogOut,
-  LogIn,
-} from 'lucide-react';
+import { User, MapPin, Crown, ShieldCheck, Plus, Trash2, Check, LogOut, LogIn, } from 'lucide-react';
+import { fetchCountriesMaster, CountryOption, } from '../../services/attributeMasterService';
+import { createCustomerAddressLink, fetchUserCustomerDetails, } from '../../services/addressService';
+
+const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PON001' };
 
 export const AccountPage: React.FC = () => {
   const {
@@ -24,12 +15,6 @@ export const AccountPage: React.FC = () => {
     isAdmin,
     signOut,
     updateProfile,
-    addresses,
-    addAddress,
-    deleteAddress,
-    setDefaultAddress,
-    orders,
-    wishlist,
     navigate,
     showToast,
   } = useShop();
@@ -39,15 +24,84 @@ export const AccountPage: React.FC = () => {
   const [email, setEmail] = useState(userProfile.email);
   const [phone, setPhone] = useState(userProfile.phone);
 
+  // Backend saved addresses state
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [addressesLoading, setAddressesLoading] = useState(false);
+
   const [isNewAddressOpen, setIsNewAddressOpen] = useState(false);
+  const [isSavingAddress, setIsSavingAddress] = useState(false);
+
   const [addrName, setAddrName] = useState(userProfile.name);
   const [addrPhone, setAddrPhone] = useState(userProfile.phone);
-  const [addrLine, setAddrLine] = useState('');
-  const [addrLocality, setAddrLocality] = useState('');
+  const [addrLine1, setAddrLine1] = useState('');
+  const [addrLine2, setAddrLine2] = useState('');
   const [addrCity, setAddrCity] = useState('Mumbai');
   const [addrState, setAddrState] = useState('Maharashtra');
   const [addrPincode, setAddrPincode] = useState('400026');
-  const [addrType, setAddrType] = useState<'Home' | 'Work'>('Home');
+
+  const [origin, setOrigin] = useState('');
+  const [countriesLoading, setCountriesLoading] = useState(true);
+  const [countryOptions, setCountryOptions] = useState<CountryOption[]>([]);
+
+  const userCode = String(
+    (userProfile as any).user_code ||
+      (userProfile as any).id ||
+      userProfile.email ||
+      ''
+  );
+
+  // Load saved addresses from backend
+  const loadBackendAddresses = useCallback(async () => {
+    if (!isAuthenticated || !userCode) return;
+    setAddressesLoading(true);
+    try {
+      const list = await fetchUserCustomerDetails(
+        {
+          company_code: INSERT_CONFIG.company_code,
+          user_code: userCode,
+          location_code: INSERT_CONFIG.location_code,
+        },
+        userProfile.phone
+      );
+      setSavedAddresses(list);
+    } catch (error: any) {
+      showToast?.(error.message || 'Unable to fetch saved addresses', 'error');
+    } finally {
+      setAddressesLoading(false);
+    }
+  }, [isAuthenticated, userCode, userProfile.phone, showToast]);
+
+  useEffect(() => {
+    loadBackendAddresses();
+  }, [loadBackendAddresses]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCountries = async () => {
+      setCountriesLoading(true);
+      try {
+        const list = await fetchCountriesMaster(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setCountryOptions(list);
+        if (list.length > 0) {
+          setOrigin((prev) =>
+            prev && list.some((c) => c.value === prev) ? prev : list[0].value
+          );
+        } else {
+          setOrigin('');
+        }
+      } finally {
+        if (active) {
+          setCountriesLoading(false);
+        }
+      }
+    };
+
+    loadCountries();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,22 +109,45 @@ export const AccountPage: React.FC = () => {
     setIsEditingProfile(false);
   };
 
-  const handleCreateAddress = (e: React.FormEvent) => {
+  const handleCreateAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addrLine) return;
-    addAddress({
-      name: addrName,
-      phone: addrPhone,
-      addressLine: addrLine,
-      locality: addrLocality || 'Downtown',
-      city: addrCity,
-      state: addrState,
-      pincode: addrPincode,
-      type: addrType,
-      isDefault: false,
-    });
-    setIsNewAddressOpen(false);
-    setAddrLine('');
+    if (!addrLine1.trim() || isSavingAddress) return;
+
+    setIsSavingAddress(true);
+    try {
+      const res = await createCustomerAddressLink({
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        user_code: userCode,
+        customer_name: addrName.trim(),
+        customer_addr_1: addrLine1.trim(),
+        customer_addr_2: addrLine2.trim(),
+        customer_area: addrPincode
+          ? `${addrCity.trim()} - ${addrPincode.trim()}`
+          : addrCity.trim(),
+        customer_state: addrState.trim(),
+        customer_country: origin,
+        created_by: userProfile.email || userProfile.name,
+      });
+
+      showToast?.(res.message || 'Address saved successfully', 'success');
+      setIsNewAddressOpen(false);
+      setAddrLine1('');
+      setAddrLine2('');
+
+      // Reload fresh list from SQL Server
+      await loadBackendAddresses();
+    } catch (error: any) {
+      showToast?.(error.message || 'Unable to save address', 'error');
+    } finally {
+      setIsSavingAddress(false);
+    }
+  };
+
+  const handleSetDefaultLocal = (id: string) => {
+    setSavedAddresses((prev) =>
+      prev.map((item) => ({ ...item, isDefault: item.id === id }))
+    );
   };
 
   if (!isAuthenticated) {
@@ -236,7 +313,7 @@ export const AccountPage: React.FC = () => {
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white font-display flex items-center gap-2">
               <MapPin className="w-5 h-5 text-indigo-600" />
-              Saved Delivery Addresses ({addresses.length})
+              Saved Delivery Addresses ({savedAddresses.length})
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Manage residences and corporate delivery hubs.
@@ -251,55 +328,73 @@ export const AccountPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {addresses.map((addr) => (
-            <div
-              key={addr.id}
-              className={`p-5 rounded-2xl border transition-all text-xs space-y-2 ${
-                addr.isDefault
-                  ? 'border-indigo-600 bg-indigo-50/20 dark:bg-indigo-950/20 ring-1 ring-indigo-600'
-                  : 'border-slate-200 dark:border-slate-800'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm text-slate-900 dark:text-white">
-                  {addr.name} ({addr.type})
-                </span>
-                {addr.isDefault ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-600 text-white uppercase">
-                    Default
+        {addressesLoading ? (
+          <div className="py-8 text-center text-xs text-slate-500">
+            Loading saved addresses...
+          </div>
+        ) : savedAddresses.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-500">
+            No saved addresses found. Click "Add New Address" to add one.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {savedAddresses.map((addr) => (
+              <div
+                key={addr.id}
+                className={`p-5 rounded-2xl border transition-all text-xs space-y-2 ${
+                  addr.isDefault
+                    ? 'border-indigo-600 bg-indigo-50/20 dark:bg-indigo-950/20 ring-1 ring-indigo-600'
+                    : 'border-slate-200 dark:border-slate-800'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-slate-900 dark:text-white">
+                    {addr.name} ({addr.type})
                   </span>
-                ) : (
-                  <button
-                    onClick={() => setDefaultAddress(addr.id)}
-                    className="text-[11px] text-indigo-600 hover:underline cursor-pointer"
-                  >
-                    Set as Default
-                  </button>
+                  {addr.isDefault ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-600 text-white uppercase">
+                      Default
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => handleSetDefaultLocal(addr.id)}
+                      className="text-[11px] text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      Set as Default
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {addr.addressLine}
+                  {addr.locality ? `, ${addr.locality}` : ''}
+                </p>
+                <p className="font-semibold text-slate-800 dark:text-slate-200">
+                  {[addr.city, addr.state].filter(Boolean).join(', ')}
+                  {addr.pincode ? ` - ${addr.pincode}` : ''}
+                </p>
+                {addr.phone && (
+                  <p className="text-slate-500">Phone: {addr.phone}</p>
                 )}
-              </div>
 
-              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                {addr.addressLine}, {addr.locality}
-              </p>
-              <p className="font-semibold text-slate-800 dark:text-slate-200">
-                {addr.city}, {addr.state} - {addr.pincode}
-              </p>
-              <p className="text-slate-500">Phone: {addr.phone}</p>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  onClick={() => deleteAddress(addr.id)}
-                  disabled={addr.isDefault}
-                  className="text-rose-500 hover:text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-30"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Remove</span>
-                </button>
+                <div className="pt-2 flex justify-end">
+                  <button
+                    onClick={() =>
+                      setSavedAddresses((prev) =>
+                        prev.filter((a) => a.id !== addr.id)
+                      )
+                    }
+                    disabled={addr.isDefault}
+                    className="text-rose-500 hover:text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-30"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Add Address Modal */}
@@ -337,28 +432,64 @@ export const AccountPage: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="font-semibold block mb-1">Street Address</label>
+<div>
+                <label className="font-semibold block mb-1">Street Address 1</label>
                 <input
                   type="text"
                   required
                   placeholder="Building, flat, street"
-                  value={addrLine}
-                  onChange={(e) => setAddrLine(e.target.value)}
+                  value={addrLine1}
+                  onChange={(e) => setAddrLine1(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="font-semibold block mb-1">Street Address 2</label>
+                <input
+                  type="text"
+                  placeholder="Landmark, apartment, floor (optional)"
+                  value={addrLine2}
+                  onChange={(e) => setAddrLine2(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Locality</label>
+                  <label className="font-semibold block mb-1">Country</label>
+                  <select
+                    required
+                    disabled={countriesLoading || countryOptions.length === 0}
+                    value={origin}
+                    onChange={(e) => setOrigin(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                  >
+                    {countriesLoading ? (
+                      <option value="">Loading countries...</option>
+                    ) : countryOptions.length === 0 ? (
+                      <option value="">No countries available</option>
+                    ) : (
+                      countryOptions.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">State</label>
                   <input
                     type="text"
-                    value={addrLocality}
-                    onChange={(e) => setAddrLocality(e.target.value)}
+                    required
+                    value={addrState}
+                    onChange={(e) => setAddrState(e.target.value)}
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
+
                 <div>
                   <label className="font-semibold block mb-1">City</label>
                   <input
@@ -369,6 +500,7 @@ export const AccountPage: React.FC = () => {
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
+
                 <div>
                   <label className="font-semibold block mb-1">Pincode</label>
                   <input
@@ -384,18 +516,21 @@ export const AccountPage: React.FC = () => {
               <div className="flex gap-3 pt-3">
                 <button
                   type="button"
+                  disabled={isSavingAddress}
                   onClick={() => setIsNewAddressOpen(false)}
-                  className="flex-1 py-2 rounded-xl border font-semibold cursor-pointer"
+                  className="flex-1 py-2 rounded-xl border font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSavingAddress}
+                  className="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  Save Address
+                  {isSavingAddress ? 'Saving...' : 'Save Address'}
                 </button>
               </div>
+
             </form>
           </div>
         </div>

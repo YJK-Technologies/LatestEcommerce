@@ -2028,6 +2028,74 @@ const categorySearch = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul on 04-12-2026
+//Code added By SakthiGanesh J on 04-12-2026
+const userCustomerCreateLink = async (req, res) => {
+  const { company_code, location_code, user_code, customer_name, customer_addr_1, customer_addr_2,
+    customer_area, customer_state, customer_country, created_by, } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("user_code", sql.NVarChar, user_code)
+      .input("customer_name", sql.NVarChar, customer_name)
+      .input("customer_addr_1", sql.NVarChar, customer_addr_1)
+      .input("customer_addr_2", sql.NVarChar, customer_addr_2)
+      .input("customer_area", sql.NVarChar, customer_area)
+      .input("customer_state", sql.NVarChar, customer_state)
+      .input("customer_country", sql.NVarChar, customer_country)
+      .input("created_by", sql.NVarChar, created_by)
+      .query(` EXEC dbo.sp_user_customer_create_link @company_code, @location_code, 
+      @user_code, @customer_name, @customer_addr_1, @customer_addr_2, @customer_area, 
+      @customer_state, @customer_country, @created_by `);
+
+    const responseData = result.recordset?.[0] || {};
+
+    res.status(200).json({
+      success: true,
+      message: responseData.message || "Customer linked successfully",
+      data: responseData,
+    });
+  } catch (err) {
+    console.error("Error during user customer create/link:", err);
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+const getUserCustomerDetails = async (req, res) => {
+  const { company_code, user_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "UC")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("tempstr1", sql.NVarChar, user_code)
+      .input("tempstr2", sql.NVarChar, location_code)
+      .query(` EXEC dbo.sp_customer_info_hdr_test @mode, @company_code, '', '', '',
+      NULL, '', '', '', '', @tempstr1, @tempstr2, NULL, NULL, NULL, NULL, NULL, NULL `);
+
+    const records = result.recordset || [];
+
+    res.status(200).json({
+      success: true,
+      hasCustomer: records.length > 0,
+      count: records.length,
+      data: records,
+    });
+  } catch (err) {
+    console.error("Error fetching user customer details:", err);
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+//Code ended By SakthiGanesh J on 04-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -2105,6 +2173,8 @@ module.exports = {
   categoryGetAll,
   getCountry,
   searchBrands,
-  categorySearch
+  categorySearch,
+  userCustomerCreateLink,
+  getUserCustomerDetails
 
 };

@@ -2,20 +2,41 @@ import { RegisteredUser } from "../types";
 import { bufferToImageSrc } from "./categoryService";
 import { apiRequest, setSessionTokens, clearSessionTokens, ApiError } from "./apiClient";
 
-export interface UserInfoHdrRow {
+export interface SpUserSelectRow {
   user_code: string;
-  user_name?: string;
-  first_name?: string;
-  last_name?: string;
+  full_name: string;
+  phone_number: string;
+  membership_tier: "Diamond VIP" | "Gold" | "Standard";
+  role_id: string | number;
+  total_orders: number;
+  total_spent: number;
+  user_status: "Active" | "Close";
+  user_images: { type?: string; data?: number[] } | string | null;
   email_id: string;
-  user_status?: string;
-  user_type?: string;
-  role_id?: string | number;
-  super_admin?: string;
-  company_code?: string;
-  dob?: string;
-  gender?: string;
-  user_images?: { type?: string; data?: number[] } | string | null;
+  user_password: string;
+  super_admin: string;
+}
+
+export interface RegisterUserPayload {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  company_code: string;
+  location_code: string;
+  user_status: string;
+  super_admin: string;
+  role_id: string;
+  created_by: string;
+}
+
+interface RegisterApiResponse {
+  success: boolean;
+  message?: string;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresIn?: number;
+  data?: SpUserSelectRow;
 }
 
 interface LoginApiResponse {
@@ -24,7 +45,83 @@ interface LoginApiResponse {
   accessToken?: string;
   refreshToken?: string;
   expiresIn?: number;
-  user?: UserInfoHdrRow;
+  user?: SpUserSelectRow;
+}
+
+export function mapSpUserRow(row: SpUserSelectRow): RegisteredUser {
+  const roleVal = String(row.role_id).trim().toLowerCase();
+  const isAdmin =
+    row.super_admin.trim().toLowerCase() === "yes" ||
+    roleVal === "ad" ||
+    roleVal === "admin" ||
+    roleVal === "1";
+
+  return {
+    id: row.user_code,
+    name: row.full_name,
+    email: row.email_id,
+    phone: row.phone_number,
+    password: row.user_password,
+    avatar: bufferToImageSrc(row.user_images) || "",
+    memberSince: row.user_code,
+    tier: row.membership_tier,
+    role: isAdmin ? "admin" : "customer",
+    totalOrders: Number(row.total_orders),
+    totalSpent: Number(row.total_spent),
+    status: row.user_status,
+  };
+}
+
+export async function registerUserApi(
+  payload: RegisterUserPayload
+): Promise<{ success: boolean; message: string; user?: RegisteredUser }> {
+  try {
+    const data = await apiRequest<RegisterApiResponse>("/userRegister", {
+      method: "POST",
+      requiresAuth: false,
+      skipRefreshOn401: true,
+      body: JSON.stringify({
+        company_code: payload.company_code,
+        location_code: payload.location_code,
+        user_name: payload.name,
+        first_name: payload.name,
+        user_password: payload.password,
+        user_status: payload.user_status,
+        super_admin: payload.super_admin,
+        email_id: payload.email,
+        role_id: payload.role_id,
+        created_by: payload.created_by,
+        phone_number: payload.phone,
+      }),
+    });
+
+    if (!data.success || !data.data) {
+      return {
+        success: false,
+        message: data.message || "Registration failed",
+      };
+    }
+
+    if (data.accessToken) {
+      setSessionTokens({
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        expiresAt: data.expiresIn ? Date.now() + Number(data.expiresIn) * 1000 : undefined,
+      });
+    }
+
+    return {
+      success: true,
+      message: data.message || "Data inserted successfully",
+      user: mapSpUserRow(data.data),
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr.message,
+    };
+  }
 }
 
 export async function loginUserByEmail(
@@ -38,16 +135,16 @@ export async function loginUserByEmail(
       requiresAuth: false,
       skipRefreshOn401: true,
       body: JSON.stringify({
-        email_id: email.trim(),
+        email_id: email,
         user_password: password,
         company_code: companyCode,
       }),
     });
 
-    if (!data?.success || !data?.user) {
+    if (!data.success || !data.user) {
       return {
         success: false,
-        message: data?.message || "Invalid Email ID or Password",
+        message: data.message || "Invalid Email ID or Password",
       };
     }
 
@@ -59,46 +156,16 @@ export async function loginUserByEmail(
       });
     }
 
-    const row = data.user;
-    const roleStr = String(row.role_id ?? "").trim().toLowerCase();
-    const isAdminUser =
-      row.super_admin?.trim().toLowerCase() === "yes" ||
-      roleStr === "ad" ||
-      roleStr === "admin" ||
-      roleStr === "1";
-
-    const fullName =
-      row.user_name?.trim() ||
-      [row.first_name?.trim(), row.last_name?.trim()].filter(Boolean).join(" ") ||
-      row.user_code;
-
-    const imgSrc = bufferToImageSrc(row.user_images);
-
-    const mappedUser: RegisteredUser = {
-      id: row.user_code?.trim() || row.email_id,
-      name: fullName,
-      email: row.email_id?.trim() || email.trim(),
-      phone: "",
-      password: "",
-      avatar: imgSrc ||"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80",
-      memberSince: row.company_code?.trim() || "AURA Member",
-      tier: isAdminUser ? "Diamond VIP" : "Standard",
-      role: isAdminUser ? "admin" : "customer",
-      totalOrders: 0,
-      totalSpent: 0,
-      status: "Active",
-    };
-
     return {
       success: true,
       message: "Signed in successfully",
-      user: mappedUser,
+      user: mapSpUserRow(data.user),
     };
   } catch (err) {
     const apiErr = err as ApiError;
     return {
       success: false,
-      message: apiErr?.message || "Unable to connect to authentication server",
+      message: apiErr.message,
     };
   }
 }
@@ -110,8 +177,6 @@ export async function logoutUserApi(): Promise<void> {
       requiresAuth: false,
       skipRefreshOn401: true,
     });
-  } catch {
-    // ignore logout network errors
   } finally {
     clearSessionTokens();
   }

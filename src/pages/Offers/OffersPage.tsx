@@ -49,7 +49,7 @@ export const OffersPage: React.FC = () => {
       <div className="bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 rounded-3xl p-8 sm:p-12 border border-indigo-800/40 text-white shadow-2xl relative overflow-hidden">
         <div className="max-w-2xl space-y-4 relative z-10">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 text-amber-300 backdrop-blur-md text-xs font-bold uppercase tracking-widest border border-white/10">
-            <Sparkles className="w-3.5 h-3.5" /> AURA Festival Sale Privileges
+            <Sparkles className="w-3.5 h-3.5" /> YJK Festival Sale Privileges
           </span>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight font-display text-white">

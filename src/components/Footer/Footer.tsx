@@ -24,7 +24,7 @@ export const Footer: React.FC = () => {
       showToast('Newsletter', 'Please enter a valid email address', 'error');
       return;
     }
-    showToast('Subscribed!', 'Welcome to AURA Private Client newsletters. Check your inbox.', 'success');
+    showToast('Subscribed!', 'Welcome to YJK Private Client newsletters. Check your inbox.', 'success');
     setNewsletterEmail('');
   };
 
@@ -99,10 +99,10 @@ export const Footer: React.FC = () => {
           <div className="lg:col-span-2 pr-4">
             <div className="flex items-center gap-2 mb-3">
               <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base">
-                A
+                Y
               </div>
               <span className="text-xl font-bold tracking-tight text-white font-display">
-                AURA
+                YJK
               </span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed mb-4 max-w-sm">
@@ -112,7 +112,7 @@ export const Footer: React.FC = () => {
             {/* Newsletter */}
             <form onSubmit={handleSubscribe} className="space-y-2">
               <span className="text-xs font-semibold text-slate-200 block">
-                Join AURA Private Client Newsletter
+                Join YJK Private Client Newsletter
               </span>
               <div className="flex max-w-sm rounded-xl overflow-hidden border border-slate-800 bg-slate-900 focus-within:border-indigo-500">
                 <input
@@ -273,7 +273,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar with payment logos simulation */}
         <div className="mt-12 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div>
-            © 2026 AURA International Retail Group. UI Template & Workflow Demonstration Platform.
+            © 2026 YJK International Retail Group. UI Template & Workflow Demonstration Platform.
           </div>
 
           <div className="flex items-center gap-2">

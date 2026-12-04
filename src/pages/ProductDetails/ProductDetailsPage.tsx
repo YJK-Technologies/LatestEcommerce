@@ -126,7 +126,7 @@ export const ProductDetailsPage: React.FC = () => {
     setIsReviewModalOpen(false);
     setNewReviewTitle('');
     setNewReviewComment('');
-    showToast('Review Submitted', 'Thank you for sharing your feedback with the AURA community', 'success');
+    showToast('Review Submitted', 'Thank you for sharing your feedback with the YJK community', 'success');
   };
 
   const isFavorited = isInWishlist(product.id);

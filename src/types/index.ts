@@ -31,12 +31,24 @@ export interface Category {
   id: string;
   name: string;
   slug: string;
+  description?: string;
+  displayOrder?: number;
   iconName: string;
   image: string;
   subcategories: string[];
   productCount: number;
   featuredBrands?: string[];
   status?: 'Active' | 'Hidden';
+}
+
+export interface Subcategory {
+  id: string;
+  name: string;
+  categoryId: string;
+  categoryName: string;
+  description?: string;
+  displayOrder: number;
+  status: 'Active' | 'Inactive';
 }
 
 export interface Brand {
@@ -46,7 +58,7 @@ export interface Brand {
   origin: string;
   productCount: number;
   featured: boolean;
-  status: 'Active' | 'Inactive';
+  status: 'Active' | 'Close';
 }
 
 export interface CartItem {
@@ -178,7 +190,7 @@ export interface RegisteredUser extends UserProfile {
   role: 'customer' | 'admin';
   totalOrders: number;
   totalSpent: number;
-  status: 'Active' | 'Blocked';
+  status: 'Active' | 'Close';
 }
 
 export interface ReturnRequest {

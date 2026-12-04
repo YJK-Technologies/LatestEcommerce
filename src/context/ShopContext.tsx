@@ -9,7 +9,7 @@ import { coupons as initialCoupons } from '../data/coupons';
 import { mockOrders as initialOrders } from '../data/mockOrders';
 import { mockNotifications as initialNotifications } from '../data/mockNotifications';
 import {
-  initialBrands, initialRegisteredUsers, initialAdminReviews, initialReturnRequests, initialTransactions,
+  initialRegisteredUsers, initialAdminReviews, initialReturnRequests, initialTransactions,
   initialCarriers, initialOfferCampaigns, defaultStoreSettings,
 } from '../data/adminMockData';
 
@@ -21,7 +21,7 @@ import {
   deleteCategoryApi,
 } from '../services/categoryService';
 import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
-import { insertBrandApi, searchBrandsApi, updateBrandApi, BrandInsertPayload, BrandUpdatePayload } from '../services/brandService';
+import { insertBrandApi, searchBrandsApi, updateBrandApi, deleteBrandApi, BrandInsertPayload, BrandUpdatePayload, BrandDeletePayload, } from '../services/brandService';
 
 import {
   RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
@@ -173,7 +173,7 @@ interface ShopContextType {
   adminDeleteSubcategory: (id: string) => void;
   adminAddBrand: (payload: BrandInsertPayload) => Promise<{ success: boolean; message: string; brand?: Brand }>;
   adminUpdateBrand: (payload: BrandUpdatePayload) => Promise<{ success: boolean; message: string }>;
-  adminDeleteBrand: (id: string) => void;
+  adminDeleteBrand: (payload: BrandDeletePayload) => Promise<{ success: boolean; message: string }>;
   adminAddCoupon: (coupon: Coupon) => void;
   adminToggleCoupon: (code: string) => void;
   adminDeleteCoupon: (code: string) => void;
@@ -1037,7 +1037,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const activeLocationCode =
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PO001';
+    'PON001';
 
   const loadRecentSearches = async () => {
     if (!isAuthenticated || !authUser?.id) {
@@ -1295,9 +1295,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message };
   };
 
-  const adminDeleteBrand = (id: string) => {
-    setBrandsList((prev) => prev.filter((b) => b.id !== id));
+  const adminDeleteBrand = async (
+    payload: BrandDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteBrandApi(payload);
+
+    if (!result.success) {
+      showToast('Brand Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setBrandsList((prev) => prev.filter((b) => String(b.id) !== String(payload.brand_id)));
     showToast('Brand Removed', 'Removed from brand directory', 'info');
+    return { success: true, message: result.message };
   };
 
   const adminAddCoupon = (coupon: Coupon) => {

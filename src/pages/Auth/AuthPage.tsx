@@ -18,7 +18,7 @@ import {
 // Hardcoded register parameters passed from frontend to backend controller
 const REGISTER_CONFIG = {
   company_code: 'YJKT',
-  location_code: 'PO001',
+  location_code: 'PON001',
   user_status: 'Active',
   super_admin: 'No',
   role_id: 'Customer',

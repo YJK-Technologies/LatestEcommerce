@@ -55,7 +55,7 @@ type SearchBrandsApiResponse =
 
 export function mapBrandRow(row: BrandSearchRow): Brand {
   const statusValue: Brand["status"] =
-    String(row.brand_status).trim().toLowerCase() === "Close" ? "Close" : "Active";
+    String(row.brand_status).trim().toLowerCase() === "close" ? "Close" : "Active";
 
   return {
     id: String(row.brand_id),
@@ -206,6 +206,53 @@ export async function updateBrandApi(
     return {
       success: true,
       message: res.message || "brands updated successfully",
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr.message,
+    };
+  }
+}
+
+//Delete Brand
+export interface BrandDeletePayload {
+  brand_id: string | number;
+  company_code: string;
+  location_code: string;
+}
+
+export interface BrandDeleteApiResponse {
+  success: boolean;
+  message?: string;
+}
+
+export async function deleteBrandApi(
+  payload: BrandDeletePayload
+): Promise<{ success: boolean; message: string }> {
+  const body: BrandDeletePayload = {
+    brand_id: String(payload.brand_id).trim(),
+    company_code: payload.company_code.trim(),
+    location_code: payload.location_code.trim(),
+  };
+
+  try {
+    const res = await apiRequest<BrandDeleteApiResponse>("/brandsDelete", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+
+    if (!res.success) {
+      return {
+        success: false,
+        message: res.message || "Failed to delete brand",
+      };
+    }
+
+    return {
+      success: true,
+      message: res.message || "brands deleted successfully",
     };
   } catch (err) {
     const apiErr = err as ApiError;

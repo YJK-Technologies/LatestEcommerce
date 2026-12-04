@@ -27,6 +27,7 @@ import {
   LayoutDashboard,
   Package,
   Layers,
+  ListTree,
   Award,
   Boxes,
   ShoppingBag,
@@ -88,7 +89,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
     items: [
       { id: 'products', label: 'Products', icon: Package },
       { id: 'categories', label: 'Categories', icon: Layers },
-      { id: 'subcategories', label: 'Subcategories', icon: Layers },
+      { id: 'subcategories', label: 'Subcategories', icon: ListTree },
       { id: 'brands', label: 'Brands', icon: Award },
       { id: 'inventory', label: 'Inventory', icon: Boxes },
     ],

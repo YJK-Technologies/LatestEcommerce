@@ -31,7 +31,7 @@ import { insertSubcategory } from '../../services/categoryService';
 import { fetchCountriesMaster, CountryOption } from '../../services/attributeMasterService';
 
 const PRODUCTS_PER_PAGE = 10;
-const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PO001', };
+const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PON001', };
 
 export const AdminProductsModule: React.FC = () => {
   const {
@@ -1057,16 +1057,14 @@ export const AdminCategoriesModule: React.FC = () => {
 
 export const AdminSubcategoriesModule: React.FC = () => {
   const {
+    authUser,
     subcategoriesList,
     categoriesList,
     adminAddSubcategory,
     adminUpdateSubcategory,
     adminDeleteSubcategory,
     showToast,
-    user,
-  } = useShop() as ReturnType<typeof useShop> & {
-    user?: { email?: string; name?: string; companyCode?: string; locationCode?: string };
-  };
+  } = useShop();
 
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('All');
@@ -1115,9 +1113,9 @@ export const AdminSubcategoriesModule: React.FC = () => {
         subcategory_name: cleanName,
         Display_Order: Number(orderNum),
         Is_Active: 1,
-        company_code: user?.companyCode || 'COMP01',
-        location_code: user?.locationCode || 'LOC01',
-        created_by: user?.email || user?.name || 'admin',
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: authUser?.id || '',
       });
 
       adminAddSubcategory({
@@ -1461,6 +1459,7 @@ export const AdminBrandsModule: React.FC = () => {
   const [featured, setFeatured] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [updatingBrandId, setUpdatingBrandId] = useState<string | null>(null);
+  const [deletingBrandId, setDeletingBrandId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -1558,6 +1557,25 @@ export const AdminBrandsModule: React.FC = () => {
     }
   };
 
+  const handleDeleteBrand = async (brand: Brand) => {
+    if (deletingBrandId === brand.id) return;
+
+    setDeletingBrandId(brand.id);
+    try {
+      const res = await adminDeleteBrand({
+        brand_id: brand.id,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+
+      if (res.success) {
+        await refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
+      }
+    } finally {
+      setDeletingBrandId(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1586,7 +1604,7 @@ export const AdminBrandsModule: React.FC = () => {
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3 px-4">Brand</th>
-                <th className="py-3 px-4">Primary Department</th>
+                <th className="py-3 px-4">Primary Category</th>
                 <th className="py-3 px-4">Origin</th>
                 <th className="py-3 px-4">Catalog SKUs</th>
                 <th className="py-3 px-4">Status</th>
@@ -1624,8 +1642,8 @@ export const AdminBrandsModule: React.FC = () => {
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${b.status === 'Active'
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                            : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
                           }`}
                       >
                         {b.status}
@@ -1646,10 +1664,11 @@ export const AdminBrandsModule: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => adminDeleteBrand(b.id)}
-                        className="text-rose-600 font-semibold hover:underline cursor-pointer"
+                        disabled={deletingBrandId === b.id}
+                        onClick={() => handleDeleteBrand(b)}
+                        className="text-rose-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
                       >
-                        Remove
+                        {deletingBrandId === b.id ? 'Removing...' : 'Remove'}
                       </button>
                     </td>
                   </tr>
@@ -1722,7 +1741,7 @@ export const AdminBrandsModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Primary Department</label>
+                <label className="font-semibold block mb-1">Primary Category</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}

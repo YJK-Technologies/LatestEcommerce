@@ -4,30 +4,9 @@ import { searchCategoriesAdmin } from '../../services/categoryService';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
-import {
-  Plus,
-  Search,
-  Download,
-  Edit,
-  Trash2,
-  Eye,
-  X,
-  AlertTriangle,
-  CheckCircle2,
-  Layers,
-  Award,
-  Boxes,
-  ChevronLeft,
-  ChevronRight,
-  Upload,
-} from 'lucide-react';
-import {
-  AdminProductGalleryTab,
-  AdminProductHighlightsTab,
-  AdminProductSpecsTab,
-  AdminProductColorsTab,
-  AdminProductMeasurementsTab,
-} from './AdminProductSubModules';
+import { Plus, Search, Download, Edit, Trash2, Eye, X, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, } from 'lucide-react';
+import { AdminProductGalleryTab, AdminProductHighlightsTab, AdminProductSpecsTab,
+  AdminProductColorsTab, AdminProductMeasurementsTab, } from './AdminProductSubModules';
 import {
   fetchCountriesMaster,
   fetchStatusMaster,

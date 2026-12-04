@@ -848,7 +848,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (cart.length === 0) return null;
 
     const deliveryAddress =
-      addresses.find((a) => a.id === selectedAddressId) || addresses[0] || DEFAULT_ADDRESSES[0];
+      addresses.find((a) => a.id === selectedAddressId) || addresses[0];
 
     const orderNumber = `YJK-2026-${Math.floor(10000 + Math.random() * 90000)}`;
     const isCod = paymentMethod.toLowerCase().includes('cash');

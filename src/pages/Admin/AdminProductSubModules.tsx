@@ -1,3 +1,4 @@
+//AdminProductSubModules.tsx
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
@@ -11,6 +12,15 @@ import {
   AttributeOption,
 } from '../../services/attributeMasterService';
 import { Plus, Edit, Trash2, X, Upload, Search } from 'lucide-react';
+import {
+  ProductSpecRow,
+  ItemCodeOption,
+  fetchItemCodes,
+  fetchProductSpecifications,
+  insertProductSpecification,
+  updateProductSpecification,
+  deleteProductSpecification,
+} from '../../services/productSpecService';
 
 /* ============================================================================
    1. PRODUCT GALLERY TAB (Direct Upload + Sort Order CRUD)
@@ -830,78 +840,202 @@ export const AdminProductHighlightsTab: React.FC = () => {
 };
 
 /* ============================================================================
-   3. PRODUCT SPECIFICATIONS TAB
+3. PRODUCT SPECIFICATIONS TAB
 ============================================================================ */
 export const AdminProductSpecsTab: React.FC = () => {
-  const { allProducts, adminUpdateProduct } = useShop();
+  const { authUser, showToast } = useShop();
+
+  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
+
+  const [specRows, setSpecRows] = useState<ProductSpecRow[]>([]);
+  const [isLoadingSpecs, setIsLoadingSpecs] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
   const [productFilter, setProductFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [specId, setSpecId] = useState<number | null>(null);
   const [specKey, setSpecKey] = useState('');
   const [specValue, setSpecValue] = useState('');
-  const [originalKey, setOriginalKey] = useState<string | null>(null);
+  const [sortOrder, setSortOrder] = useState<number>(1);
 
-  const rows = allProducts.flatMap((p) =>
-    Object.entries(p.specs || {}).map(([key, value]) => ({
-      productId: p.id,
-      productTitle: p.title,
-      key,
-      value,
-    }))
+  // 1. Load Item_code & Item_name from /getItemCode
+  useEffect(() => {
+    let active = true;
+    const loadItems = async () => {
+      setIsLoadingItems(true);
+      try {
+        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setItemOptions(items);
+        if (items.length > 0) {
+          setSelectedProductId((prev) => prev || items[0].item_code);
+        }
+      } catch (err: any) {
+        if (active) {
+          showToast?.(err.message || 'Failed to load products', 'error');
+        }
+      } finally {
+        if (active) setIsLoadingItems(false);
+      }
+    };
+
+    loadItems();
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
+
+  // 2. Load specifications
+  const loadSpecifications = useCallback(
+    async (selectedProdId: string, searchText = '') => {
+      setIsLoadingSpecs(true);
+      try {
+        const res = await fetchProductSpecifications({
+          product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+          spec_key: searchText.trim(),
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        });
+        if (res.success) {
+          setSpecRows(res.rows || []);
+        }
+      } catch (err: any) {
+        showToast?.(err.message || 'Failed to load specifications', 'error');
+      } finally {
+        setIsLoadingSpecs(false);
+      }
+    },
+    [showToast]
   );
 
-  const filtered = rows.filter((r) => {
-    if (productFilter !== 'All' && r.productId !== productFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return (
-        r.key.toLowerCase().includes(q) ||
-        r.value.toLowerCase().includes(q) ||
-        r.productTitle.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadSpecifications(productFilter, search);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [productFilter, search, loadSpecifications]);
+
+  // Map Item_code -> "Item_code - Item_name" for table display
+  const itemLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    itemOptions.forEach((item) => map.set(item.item_code, item.label));
+    return map;
+  }, [itemOptions]);
+
+  const filtered = useMemo(() => {
+    return [...specRows]
+      .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+      .map((r, idx) => {
+        const prodIdStr = String(r.product_id).trim();
+        return {
+          specId: Number(r.spec_id),
+          productId: prodIdStr,
+          productTitle: itemLabelMap.get(prodIdStr) || prodIdStr,
+          key: r.spec_key,
+          value: r.spec_value,
+          sortOrder: Number(r.sort_order) || idx + 1,
+        };
+      });
+  }, [specRows, itemLabelMap]);
 
   const openAdd = () => {
-    setSelectedProductId(productFilter !== 'All' ? productFilter : allProducts[0]?.id || '');
+    const targetProdId =
+      productFilter !== 'All' ? productFilter : itemOptions[0]?.item_code || '';
+    const existingCount = specRows.filter(
+      (r) => String(r.product_id).trim() === String(targetProdId)
+    ).length;
+
+    setSelectedProductId(String(targetProdId));
+    setSpecId(null);
     setSpecKey('');
     setSpecValue('');
-    setOriginalKey(null);
+    setSortOrder(existingCount + 1);
     setIsModalOpen(true);
   };
 
-  const openEdit = (productId: string, key: string, value: string) => {
-    setSelectedProductId(productId);
-    setSpecKey(key);
-    setSpecValue(value);
-    setOriginalKey(key);
+  const openEdit = (row: (typeof filtered)[number]) => {
+    setSelectedProductId(row.productId);
+    setSpecId(row.specId);
+    setSpecKey(row.key);
+    setSpecValue(row.value);
+    setSortOrder(row.sortOrder);
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!specKey.trim() || !specValue.trim()) return;
-    const prod = allProducts.find((p) => p.id === selectedProductId);
-    if (!prod) return;
+    if (!selectedProductId || !specKey.trim() || !specValue.trim() || isSaving) return;
 
-    const nextSpecs = { ...(prod.specs || {}) };
-    if (originalKey && originalKey !== specKey.trim()) {
-      delete nextSpecs[originalKey];
+    setIsSaving(true);
+    try {
+      if (specId !== null) {
+        const res = await updateProductSpecification({
+          spec_id: specId,
+          product_id: String(selectedProductId), // Saves Item_code
+          spec_key: specKey.trim(),
+          spec_value: specValue.trim(),
+          sort_order: Number(sortOrder) || 1,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: String(authUser?.id || 'ADMIN'),
+        });
+
+        if (res.success) {
+          showToast?.(res.message || 'Specification updated', 'success');
+          setIsModalOpen(false);
+          setSpecId(null);
+          await loadSpecifications(productFilter, search);
+        }
+      } else {
+        const res = await insertProductSpecification({
+          product_id: String(selectedProductId), // Saves Item_code
+          spec_key: specKey.trim(),
+          spec_value: specValue.trim(),
+          sort_order: Number(sortOrder) || 1,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          created_by: String(authUser?.id || 'ADMIN'),
+        });
+
+        if (res.success) {
+          showToast?.(res.message || 'Specification saved', 'success');
+          setIsModalOpen(false);
+          await loadSpecifications(productFilter, search);
+        }
+      }
+    } catch (err: any) {
+      showToast?.(err.message || 'Failed to save specification', 'error');
+    } finally {
+      setIsSaving(false);
     }
-    nextSpecs[specKey.trim()] = specValue.trim();
-    adminUpdateProduct({ ...prod, specs: nextSpecs });
-    setIsModalOpen(false);
   };
 
-  const handleDelete = (productId: string, key: string) => {
-    const prod = allProducts.find((p) => p.id === productId);
-    if (!prod) return;
-    const nextSpecs = { ...(prod.specs || {}) };
-    delete nextSpecs[key];
-    adminUpdateProduct({ ...prod, specs: nextSpecs });
+  const handleDelete = async (row: (typeof filtered)[number]) => {
+    if (deletingId === row.specId) return;
+
+    setDeletingId(row.specId);
+    try {
+      const res = await deleteProductSpecification({
+        spec_id: row.specId,
+        product_id: row.productId,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+
+      if (res.success) {
+        showToast?.(res.message || 'Specification deleted', 'success');
+        await loadSpecifications(productFilter);
+      }
+    } catch (err: any) {
+      showToast?.(err.message || 'Failed to delete specification', 'error');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -918,23 +1052,27 @@ export const AdminProductSpecsTab: React.FC = () => {
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
             />
           </div>
+          {/* Top Filter Dropdown */}
           <select
             value={productFilter}
+            disabled={isLoadingSpecs || isLoadingItems || isSaving}
             onChange={(e) => setProductFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs"
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs disabled:opacity-60"
           >
-            <option value="All">All Products ({rows.length})</option>
-            {allProducts.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
+            <option value="All">All Products ({specRows.length})</option>
+            {itemOptions.map((item) => (
+              <option key={item.item_code} value={item.item_code}>
+                {item.label}
               </option>
             ))}
           </select>
         </div>
 
         <button
+          type="button"
           onClick={openAdd}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          disabled={isSaving}
+          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Specification</span>
@@ -949,19 +1087,29 @@ export const AdminProductSpecsTab: React.FC = () => {
                 <th className="py-3 px-4">Product</th>
                 <th className="py-3 px-4">Specification Name</th>
                 <th className="py-3 px-4">Value</th>
+                <th className="py-3 px-4">Sort Order</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.length === 0 ? (
+              {isLoadingSpecs ? (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-slate-500">
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
+                    Loading specifications...
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
                     No specifications found.
                   </td>
                 </tr>
               ) : (
                 filtered.map((row) => (
-                  <tr key={`${row.productId}-${row.key}`} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                  <tr
+                    key={row.specId}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                  >
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white max-w-xs truncate">
                       {row.productTitle}
                     </td>
@@ -969,17 +1117,22 @@ export const AdminProductSpecsTab: React.FC = () => {
                       {row.key}
                     </td>
                     <td className="py-3 px-4 text-slate-700 dark:text-slate-300">{row.value}</td>
+                    <td className="py-3 px-4 tabular-nums font-semibold">#{row.sortOrder}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => openEdit(row.productId, row.key, row.value)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingId === row.specId || isSaving}
+                          onClick={() => openEdit(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleDelete(row.productId, row.key)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingId === row.specId || isSaving}
+                          onClick={() => handleDelete(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -998,26 +1151,48 @@ export const AdminProductSpecsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {originalKey ? 'Edit Specification' : 'Add Specification'}
+                {specId !== null ? 'Edit Specification' : 'Add Specification'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 cursor-pointer">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleSave} className="space-y-3 text-xs">
+             {/* Modal Product Dropdown */}
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={originalKey !== null}
+                  required
+                  disabled={specId !== null || isLoadingItems || isSaving}
                   value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedProductId(nextId);
+                    if (specId === null) {
+                      const existingCount = specRows.filter(
+                        (r) => String(r.product_id).trim() === String(nextId)
+                      ).length;
+                      setSortOrder(existingCount + 1);
+                    }
+                  }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
-                  {allProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
+                  {isLoadingItems ? (
+                    <option value="">Loading items...</option>
+                  ) : itemOptions.length === 0 ? (
+                    <option value="">No items found</option>
+                  ) : (
+                    itemOptions.map((item) => (
+                      <option key={item.item_code} value={item.item_code}>
+                        {item.label}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
               <div>
@@ -1025,6 +1200,7 @@ export const AdminProductSpecsTab: React.FC = () => {
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={specKey}
                   onChange={(e) => setSpecKey(e.target.value)}
                   placeholder="e.g. Processor, Warranty, Material"
@@ -1036,25 +1212,40 @@ export const AdminProductSpecsTab: React.FC = () => {
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={specValue}
                   onChange={(e) => setSpecValue(e.target.value)}
                   placeholder="e.g. Apple A18 Pro, 2 Years"
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
+              <div>
+                <label className="font-semibold block mb-1">Sort Order</label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  disabled={isSaving}
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  Save Specification
+                  {isSaving ? 'Saving...' : 'Save Specification'}
                 </button>
               </div>
             </form>

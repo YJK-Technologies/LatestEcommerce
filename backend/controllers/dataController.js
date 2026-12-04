@@ -29,7 +29,7 @@ function issueTokens(res, payload) {
 }
 
 const getCategoriesMaster = async (req, res) => {
-  const { company_code } = req.body;
+  const { company_code, location_code } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
@@ -37,7 +37,8 @@ const getCategoriesMaster = async (req, res) => {
       .request()
       .input("mode", sql.NVarChar, "ICF")
       .input("company_code", sql.NVarChar, company_code)
-      .query(`EXEC sp_Item_Category_Master_test @mode,'','','','   ','','','',0,0,0,0,'','','','','',@company_code,0,'','','','',''`);
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Item_Category_Master_test @mode,'','','','','','','',0,0,0,0,'','','','','',@company_code,@location_code,0,'','','','',''`);
 
     if (result.recordset.length > 0) {
       return res.status(200).json(result.recordset);

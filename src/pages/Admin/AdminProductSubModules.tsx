@@ -3,6 +3,13 @@ import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { ProductGalleryRow } from '../../services/productGalleryService';
+import { ProductHighlightRow } from '../../services/productHighlightsService';
+import { ProductColorRow } from '../../services/productColorsService';
+import { ProductVariantRow } from '../../services/productVariantsService';
+import {
+  fetchMeasurementTypeMaster,
+  AttributeOption,
+} from '../../services/attributeMasterService';
 import { Plus, Edit, Trash2, X, Upload, Search } from 'lucide-react';
 
 /* ============================================================================
@@ -424,70 +431,191 @@ export const AdminProductGalleryTab: React.FC = () => {
    2. PRODUCT HIGHLIGHTS TAB
 ============================================================================ */
 export const AdminProductHighlightsTab: React.FC = () => {
-  const { allProducts, adminUpdateProduct } = useShop();
+  const {
+    allProducts,
+    adminAddProductHighlight,
+    adminUpdateProductHighlight,
+    adminDeleteProductHighlight,
+    adminSearchProductHighlights,
+    authUser,
+  } = useShop();
+
   const [productFilter, setProductFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
+  const [highlightSummary, setHighlightSummary] = useState('');
   const [highlightText, setHighlightText] = useState('');
-  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [sortOrder, setSortOrder] = useState<number>(1);
+  const [editingHighlightId, setEditingHighlightId] = useState<number | null>(null);
 
-  const rows = allProducts.flatMap((p) =>
-    (p.highlights || []).map((text, idx) => ({
-      productId: p.id,
-      productTitle: p.title,
-      text,
-      index: idx,
-    }))
+  const [highlightRows, setHighlightRows] = useState<ProductHighlightRow[]>([]);
+  const [isLoadingHighlights, setIsLoadingHighlights] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+  const fetchHighlights = useCallback(
+    async (queryText: string) => {
+      setIsLoadingHighlights(true);
+      try {
+        const res = await adminSearchProductHighlights(
+          {
+            highlight_text: queryText.trim(),
+            company_code: INSERT_CONFIG.company_code,
+            location_code: INSERT_CONFIG.location_code,
+          },
+          { silent: true }
+        );
+        if (res.success) {
+          setHighlightRows(res.rows);
+        }
+      } finally {
+        setIsLoadingHighlights(false);
+      }
+    },
+    [adminSearchProductHighlights]
   );
 
-  const filtered = rows.filter((r) => {
-    if (productFilter !== 'All' && r.productId !== productFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return r.text.toLowerCase().includes(q) || r.productTitle.toLowerCase().includes(q);
-    }
-    return true;
-  });
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchHighlights(search);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, fetchHighlights]);
+
+  const productTitleMap = useMemo(() => {
+    const map = new Map<string, string>();
+    allProducts.forEach((p) => map.set(String(p.id), p.title));
+    return map;
+  }, [allProducts]);
+
+  const rows = useMemo(() => {
+    const sorted = [...highlightRows].sort(
+      (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)
+    );
+
+    return sorted
+      .filter((r) => {
+        if (productFilter !== 'All' && String(r.product_id) !== String(productFilter)) {
+          return false;
+        }
+        if (search.trim()) {
+          const q = search.toLowerCase();
+          const prodTitle = (productTitleMap.get(String(r.product_id)) || '').toLowerCase();
+          return (
+            (r.highlight_text || '').toLowerCase().includes(q) ||
+            (r.highlight_summary || '').toLowerCase().includes(q) ||
+            prodTitle.includes(q)
+          );
+        }
+        return true;
+      })
+      .map((r, idx) => {
+        const prodIdStr = String(r.product_id);
+        return {
+          rowKey: `${prodIdStr}-${r.highlight_id}-${idx}`,
+          highlightId: r.highlight_id,
+          productId: prodIdStr,
+          productTitle: productTitleMap.get(prodIdStr) || prodIdStr,
+          summary: r.highlight_summary || '',
+          text: r.highlight_text || '',
+          sortOrder: Number(r.sort_order) || idx + 1,
+        };
+      });
+  }, [highlightRows, productFilter, search, productTitleMap]);
 
   const openAdd = () => {
-    setSelectedProductId(productFilter !== 'All' ? productFilter : allProducts[0]?.id || '');
+    const targetProdId =
+      productFilter !== 'All' ? productFilter : allProducts[0]?.id || '';
+    const existingCount = highlightRows.filter(
+      (r) => String(r.product_id) === String(targetProdId)
+    ).length;
+
+    setSelectedProductId(String(targetProdId));
+    setHighlightSummary('');
     setHighlightText('');
-    setEditIndex(null);
+    setSortOrder(existingCount + 1);
+    setEditingHighlightId(null);
     setIsModalOpen(true);
   };
 
-  const openEdit = (productId: string, index: number, text: string) => {
-    setSelectedProductId(productId);
-    setHighlightText(text);
-    setEditIndex(index);
+  const openEdit = (row: (typeof rows)[number]) => {
+    setSelectedProductId(row.productId);
+    setHighlightSummary(row.summary);
+    setHighlightText(row.text);
+    setSortOrder(row.sortOrder);
+    setEditingHighlightId(row.highlightId);
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!highlightText.trim()) return;
-    const prod = allProducts.find((p) => p.id === selectedProductId);
-    if (!prod) return;
+    if (!highlightText.trim() || isSaving) return;
 
-    const next = [...(prod.highlights || [])];
-    if (editIndex !== null) {
-      next[editIndex] = highlightText.trim();
-    } else {
-      next.push(highlightText.trim());
+    const cleanSummary = highlightSummary.trim();
+    const cleanText = highlightText.trim();
+    const cleanOrder = Math.max(1, Number(sortOrder) || 1);
+    const nowIso = new Date().toISOString();
+
+    setIsSaving(true);
+    try {
+      if (editingHighlightId !== null) {
+        const res = await adminUpdateProductHighlight({
+          highlight_id: editingHighlightId,
+          product_id: String(selectedProductId),
+          highlight_summary: cleanSummary,
+          highlight_text: cleanText,
+          sort_order: cleanOrder,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: authUser?.id || '',
+          modified_date: nowIso,
+        });
+
+        if (res.success) {
+          setIsModalOpen(false);
+          setEditingHighlightId(null);
+          await fetchHighlights(search);
+        }
+        return;
+      }
+
+      const res = await adminAddProductHighlight({
+        product_id: String(selectedProductId),
+        highlight_summary: cleanSummary,
+        highlight_text: cleanText,
+        sort_order: cleanOrder,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: authUser?.id || '',
+        created_date: nowIso,
+      });
+
+      if (res.success) {
+        setIsModalOpen(false);
+        await fetchHighlights(search);
+      }
+    } finally {
+      setIsSaving(false);
     }
-    adminUpdateProduct({ ...prod, highlights: next });
-    setIsModalOpen(false);
   };
 
-  const handleDelete = (productId: string, index: number) => {
-    const prod = allProducts.find((p) => p.id === productId);
-    if (!prod) return;
-    adminUpdateProduct({
-      ...prod,
-      highlights: (prod.highlights || []).filter((_, i) => i !== index),
-    });
+  const handleDelete = async (row: (typeof rows)[number]) => {
+    if (deletingKey === row.rowKey) return;
+    setDeletingKey(row.rowKey);
+    try {
+      const res = await adminDeleteProductHighlight({
+        highlight_id: row.highlightId,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (res.success) {
+        await fetchHighlights(search);
+      }
+    } finally {
+      setDeletingKey(null);
+    }
   };
 
   return (
@@ -509,7 +637,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
             onChange={(e) => setProductFilter(e.target.value)}
             className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs"
           >
-            <option value="All">All Products ({rows.length})</option>
+            <option value="All">All Products ({highlightRows.length})</option>
             {allProducts.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title}
@@ -519,8 +647,10 @@ export const AdminProductHighlightsTab: React.FC = () => {
         </div>
 
         <button
+          type="button"
+          disabled={isSaving}
           onClick={openAdd}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Highlight</span>
@@ -533,35 +663,54 @@ export const AdminProductHighlightsTab: React.FC = () => {
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3 px-4">Product</th>
+                <th className="py-3 px-4">Summary</th>
                 <th className="py-3 px-4">Highlight Point</th>
+                <th className="py-3 px-4">Sort Order</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.length === 0 ? (
+              {isLoadingHighlights ? (
                 <tr>
-                  <td colSpan={3} className="py-10 text-center text-slate-500">
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
+                    Loading highlights...
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
                     No highlights found.
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => (
-                  <tr key={`${row.productId}-${row.index}`} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                rows.map((row) => (
+                  <tr
+                    key={row.rowKey}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                  >
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white max-w-xs truncate">
                       {row.productTitle}
                     </td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                      {row.summary || '—'}
+                    </td>
                     <td className="py-3 px-4 text-slate-700 dark:text-slate-300">{row.text}</td>
+                    <td className="py-3 px-4 tabular-nums font-semibold">#{row.sortOrder}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => openEdit(row.productId, row.index, row.text)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingKey === row.rowKey || isSaving}
+                          onClick={() => openEdit(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleDelete(row.productId, row.index)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingKey === row.rowKey || isSaving}
+                          onClick={() => handleDelete(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -580,9 +729,14 @@ export const AdminProductHighlightsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editIndex !== null ? 'Edit Highlight' : 'Add Product Highlight'}
+                {editingHighlightId !== null ? 'Edit Highlight' : 'Add Product Highlight'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 cursor-pointer">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -590,9 +744,18 @@ export const AdminProductHighlightsTab: React.FC = () => {
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={editIndex !== null}
+                  disabled={editingHighlightId !== null || isSaving}
                   value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedProductId(nextId);
+                    if (editingHighlightId === null) {
+                      const count = highlightRows.filter(
+                        (r) => String(r.product_id) === String(nextId)
+                      ).length;
+                      setSortOrder(count + 1);
+                    }
+                  }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
                   {allProducts.map((p) => (
@@ -602,30 +765,60 @@ export const AdminProductHighlightsTab: React.FC = () => {
                   ))}
                 </select>
               </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Summary</label>
+                <input
+                  type="text"
+                  disabled={isSaving}
+                  value={highlightSummary}
+                  onChange={(e) => setHighlightSummary(e.target.value)}
+                  placeholder="e.g. Build Quality"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
               <div>
                 <label className="font-semibold block mb-1">Highlight Text</label>
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={highlightText}
                   onChange={(e) => setHighlightText(e.target.value)}
                   placeholder="e.g. Aerospace-grade titanium chassis"
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Sort Order</label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  disabled={isSaving}
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  Save Highlight
+                  {isSaving ? 'Saving...' : 'Save Highlight'}
                 </button>
               </div>
             </form>
@@ -876,69 +1069,175 @@ export const AdminProductSpecsTab: React.FC = () => {
    4. PRODUCT COLORS TAB
 ============================================================================ */
 export const AdminProductColorsTab: React.FC = () => {
-  const { allProducts, adminUpdateProduct } = useShop();
+  const {
+    allProducts,
+    adminAddProductColor,
+    adminUpdateProductColor,
+    adminDeleteProductColor,
+    adminSearchProductColors,
+    authUser,
+  } = useShop();
+
   const [productFilter, setProductFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
   const [colorName, setColorName] = useState('');
   const [colorHex, setColorHex] = useState('#1e293b');
-  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [sortOrder, setSortOrder] = useState<number>(1);
+  const [editingColorId, setEditingColorId] = useState<number | null>(null);
 
-  const rows = allProducts.flatMap((p) =>
-    (p.colors || []).map((c, idx) => ({
-      productId: p.id,
-      productTitle: p.title,
-      name: c.name,
-      hex: c.hex,
-      index: idx,
-    }))
+  const [colorRows, setColorRows] = useState<ProductColorRow[]>([]);
+  const [isLoadingColors, setIsLoadingColors] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+  const fetchColors = useCallback(
+    async (selectedProdId: string) => {
+      setIsLoadingColors(true);
+      try {
+        const res = await adminSearchProductColors(
+          {
+            product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+            company_code: INSERT_CONFIG.company_code,
+            location_code: INSERT_CONFIG.location_code,
+          },
+          { silent: true }
+        );
+        if (res.success) {
+          setColorRows(res.rows);
+        }
+      } finally {
+        setIsLoadingColors(false);
+      }
+    },
+    [adminSearchProductColors]
   );
 
-  const filtered = rows.filter(
-    (r) => productFilter === 'All' || r.productId === productFilter
-  );
+  useEffect(() => {
+    fetchColors(productFilter);
+  }, [productFilter, fetchColors]);
+
+  const productTitleMap = useMemo(() => {
+    const map = new Map<string, string>();
+    allProducts.forEach((p) => map.set(String(p.id), p.title));
+    return map;
+  }, [allProducts]);
+
+  const rows = useMemo(() => {
+    const sorted = [...colorRows].sort(
+      (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)
+    );
+
+    return sorted
+      .filter(
+        (r) => productFilter === 'All' || String(r.product_id) === String(productFilter)
+      )
+      .map((r, idx) => {
+        const prodIdStr = String(r.product_id);
+        return {
+          rowKey: `${prodIdStr}-${r.color_id}-${idx}`,
+          colorId: r.color_id,
+          productId: prodIdStr,
+          productTitle: productTitleMap.get(prodIdStr) || prodIdStr,
+          name: r.color_name,
+          hex: r.color_hex,
+          sortOrder: Number(r.sort_order) || idx + 1,
+        };
+      });
+  }, [colorRows, productFilter, productTitleMap]);
 
   const openAdd = () => {
-    setSelectedProductId(productFilter !== 'All' ? productFilter : allProducts[0]?.id || '');
+    const targetProdId =
+      productFilter !== 'All' ? productFilter : allProducts[0]?.id || '';
+    const existingCount = colorRows.filter(
+      (r) => String(r.product_id) === String(targetProdId)
+    ).length;
+
+    setSelectedProductId(String(targetProdId));
     setColorName('');
     setColorHex('#1e293b');
-    setEditIndex(null);
+    setSortOrder(existingCount + 1);
+    setEditingColorId(null);
     setIsModalOpen(true);
   };
 
-  const openEdit = (productId: string, index: number, name: string, hex: string) => {
-    setSelectedProductId(productId);
-    setColorName(name);
-    setColorHex(hex);
-    setEditIndex(index);
+  const openEdit = (row: (typeof rows)[number]) => {
+    setSelectedProductId(row.productId);
+    setColorName(row.name);
+    setColorHex(row.hex);
+    setSortOrder(row.sortOrder);
+    setEditingColorId(row.colorId);
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!colorName.trim()) return;
-    const prod = allProducts.find((p) => p.id === selectedProductId);
-    if (!prod) return;
+    if (!colorName.trim() || isSaving) return;
 
-    const next = [...(prod.colors || [])];
-    const entry = { name: colorName.trim(), hex: colorHex };
-    if (editIndex !== null) {
-      next[editIndex] = entry;
-    } else {
-      next.push(entry);
+    const cleanName = colorName.trim();
+    const cleanHex = colorHex.trim() || '#1e293b';
+    const cleanOrder = Math.max(1, Number(sortOrder) || 1);
+    const nowIso = new Date().toISOString();
+
+    setIsSaving(true);
+    try {
+      if (editingColorId !== null) {
+        const res = await adminUpdateProductColor({
+          color_id: editingColorId,
+          product_id: String(selectedProductId),
+          color_name: cleanName,
+          color_hex: cleanHex,
+          sort_order: cleanOrder,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: authUser?.id || '',
+          modified_date: nowIso,
+        });
+
+        if (res.success) {
+          setIsModalOpen(false);
+          setEditingColorId(null);
+          await fetchColors(productFilter);
+        }
+        return;
+      }
+
+      const res = await adminAddProductColor({
+        product_id: String(selectedProductId),
+        color_name: cleanName,
+        color_hex: cleanHex,
+        sort_order: cleanOrder,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: authUser?.id || '',
+        created_date: nowIso,
+      });
+
+      if (res.success) {
+        setIsModalOpen(false);
+        await fetchColors(productFilter);
+      }
+    } finally {
+      setIsSaving(false);
     }
-    adminUpdateProduct({ ...prod, colors: next });
-    setIsModalOpen(false);
   };
 
-  const handleDelete = (productId: string, index: number) => {
-    const prod = allProducts.find((p) => p.id === productId);
-    if (!prod) return;
-    adminUpdateProduct({
-      ...prod,
-      colors: (prod.colors || []).filter((_, i) => i !== index),
-    });
+  const handleDelete = async (row: (typeof rows)[number]) => {
+    if (deletingKey === row.rowKey) return;
+    setDeletingKey(row.rowKey);
+    try {
+      const res = await adminDeleteProductColor({
+        color_id: row.colorId,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (res.success) {
+        await fetchColors(productFilter);
+      }
+    } finally {
+      setDeletingKey(null);
+    }
   };
 
   return (
@@ -947,9 +1246,10 @@ export const AdminProductColorsTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm"
+          disabled={isLoadingColors || isSaving}
+          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
-          <option value="All">All Products ({rows.length} colors)</option>
+          <option value="All">All Products ({colorRows.length} colors)</option>
           {allProducts.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
@@ -958,8 +1258,10 @@ export const AdminProductColorsTab: React.FC = () => {
         </select>
 
         <button
+          type="button"
+          disabled={isSaving}
           onClick={openAdd}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Color Variant</span>
@@ -974,19 +1276,29 @@ export const AdminProductColorsTab: React.FC = () => {
                 <th className="py-3 px-4">Product</th>
                 <th className="py-3 px-4">Color Swatch</th>
                 <th className="py-3 px-4">Hex Code</th>
+                <th className="py-3 px-4">Sort Order</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.length === 0 ? (
+              {isLoadingColors ? (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-slate-500">
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
+                    Loading color variants...
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
                     No color variants found.
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => (
-                  <tr key={`${row.productId}-${row.index}`} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                rows.map((row) => (
+                  <tr
+                    key={row.rowKey}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                  >
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white max-w-xs truncate">
                       {row.productTitle}
                     </td>
@@ -1002,17 +1314,22 @@ export const AdminProductColorsTab: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-500 uppercase">{row.hex}</td>
+                    <td className="py-3 px-4 tabular-nums font-semibold">#{row.sortOrder}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => openEdit(row.productId, row.index, row.name, row.hex)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingKey === row.rowKey || isSaving}
+                          onClick={() => openEdit(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleDelete(row.productId, row.index)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingKey === row.rowKey || isSaving}
+                          onClick={() => handleDelete(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1031,9 +1348,14 @@ export const AdminProductColorsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editIndex !== null ? 'Edit Color Variant' : 'Add Color Variant'}
+                {editingColorId !== null ? 'Edit Color Variant' : 'Add Color Variant'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 cursor-pointer">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1041,9 +1363,18 @@ export const AdminProductColorsTab: React.FC = () => {
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={editIndex !== null}
+                  disabled={editingColorId !== null || isSaving}
                   value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedProductId(nextId);
+                    if (editingColorId === null) {
+                      const count = colorRows.filter(
+                        (r) => String(r.product_id) === String(nextId)
+                      ).length;
+                      setSortOrder(count + 1);
+                    }
+                  }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
                   {allProducts.map((p) => (
@@ -1053,22 +1384,26 @@ export const AdminProductColorsTab: React.FC = () => {
                   ))}
                 </select>
               </div>
+
               <div>
                 <label className="font-semibold block mb-1">Color Name</label>
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={colorName}
                   onChange={(e) => setColorName(e.target.value)}
                   placeholder="e.g. Desert Titanium, Midnight Black"
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
+
               <div>
                 <label className="font-semibold block mb-1">Color Hex</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
+                    disabled={isSaving}
                     value={colorHex}
                     onChange={(e) => setColorHex(e.target.value)}
                     className="w-10 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
@@ -1076,25 +1411,42 @@ export const AdminProductColorsTab: React.FC = () => {
                   <input
                     type="text"
                     required
+                    disabled={isSaving}
                     value={colorHex}
                     onChange={(e) => setColorHex(e.target.value)}
                     className="flex-1 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
                   />
                 </div>
               </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Sort Order</label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  disabled={isSaving}
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  Save Color
+                  {isSaving ? 'Saving...' : 'Save Color'}
                 </button>
               </div>
             </form>
@@ -1109,82 +1461,208 @@ export const AdminProductColorsTab: React.FC = () => {
    5. PRODUCT MEASUREMENTS TAB (Sizes / Storage / Dimensions)
 ============================================================================ */
 export const AdminProductMeasurementsTab: React.FC = () => {
-  const { allProducts, adminUpdateProduct } = useShop();
+  const {
+    allProducts,
+    adminAddProductVariant,
+    adminUpdateProductVariant,
+    adminDeleteProductVariant,
+    adminSearchProductVariants,
+    authUser,
+  } = useShop();
+
+  const [measurementTypes, setMeasurementTypes] = useState<AttributeOption[]>([]);
+  const [isLoadingTypes, setIsLoadingTypes] = useState(false);
+
   const [productFilter, setProductFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const [selectedProductId, setSelectedProductId] = useState(allProducts[0]?.id || '');
-  const [measureType, setMeasureType] = useState<'sizes' | 'storage'>('sizes');
+  const [measureType, setMeasureType] = useState<string>('');
   const [measureValue, setMeasureValue] = useState('');
-  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [caption, setCaption] = useState('');
+  const [sortOrder, setSortOrder] = useState<number>(1);
+  const [editingVariantId, setEditingVariantId] = useState<number | null>(null);
 
-  const rows = allProducts.flatMap((p) => [
-    ...(p.sizes || []).map((val, idx) => ({
-      productId: p.id,
-      productTitle: p.title,
-      type: 'sizes' as const,
-      label: 'Size / Dimension',
-      value: val,
-      index: idx,
-    })),
-    ...(p.storage || []).map((val, idx) => ({
-      productId: p.id,
-      productTitle: p.title,
-      type: 'storage' as const,
-      label: 'Storage / Capacity',
-      value: val,
-      index: idx,
-    })),
-  ]);
+  const [variantRows, setVariantRows] = useState<ProductVariantRow[]>([]);
+  const [isLoadingVariants, setIsLoadingVariants] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
-  const filtered = rows.filter(
-    (r) => productFilter === 'All' || r.productId === productFilter
+  useEffect(() => {
+    let active = true;
+    const loadTypes = async () => {
+      setIsLoadingTypes(true);
+      try {
+        const options = await fetchMeasurementTypeMaster(INSERT_CONFIG.company_code);
+        if (!active) return;
+        setMeasurementTypes(options);
+        if (options.length > 0) {
+          setMeasureType((prev) => prev || options[0].value);
+        }
+      } finally {
+        if (active) setIsLoadingTypes(false);
+      }
+    };
+    loadTypes();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const fetchVariants = useCallback(
+    async (selectedProdId: string) => {
+      setIsLoadingVariants(true);
+      try {
+        const res = await adminSearchProductVariants(
+          {
+            product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+            company_code: INSERT_CONFIG.company_code,
+            location_code: INSERT_CONFIG.location_code,
+          },
+          { silent: true }
+        );
+        if (res.success) {
+          setVariantRows(res.rows);
+        }
+      } finally {
+        setIsLoadingVariants(false);
+      }
+    },
+    [adminSearchProductVariants]
   );
 
+  useEffect(() => {
+    fetchVariants(productFilter);
+  }, [productFilter, fetchVariants]);
+
+  const productTitleMap = useMemo(() => {
+    const map = new Map<string, string>();
+    allProducts.forEach((p) => map.set(String(p.id), p.title));
+    return map;
+  }, [allProducts]);
+
+  const typeLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    measurementTypes.forEach((opt) => map.set(opt.value, opt.label));
+    return map;
+  }, [measurementTypes]);
+
+  const rows = useMemo(() => {
+    const sorted = [...variantRows].sort(
+      (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)
+    );
+
+    return sorted
+      .filter(
+        (r) => productFilter === 'All' || String(r.product_id) === String(productFilter)
+      )
+      .map((r, idx) => {
+        const prodIdStr = String(r.product_id);
+        const rawType = String(r.variant_type || '').trim();
+        return {
+          rowKey: `${prodIdStr}-${r.variant_id}-${idx}`,
+          variantId: r.variant_id,
+          productId: prodIdStr,
+          productTitle: productTitleMap.get(prodIdStr) || prodIdStr,
+          type: rawType,
+          label: typeLabelMap.get(rawType) || rawType || '—',
+          value: r.variant_value || '',
+          caption: r.caption || '',
+          sortOrder: Number(r.sort_order) || idx + 1,
+        };
+      });
+  }, [variantRows, productFilter, productTitleMap, typeLabelMap]);
+
   const openAdd = () => {
-    setSelectedProductId(productFilter !== 'All' ? productFilter : allProducts[0]?.id || '');
-    setMeasureType('sizes');
+    const targetProdId =
+      productFilter !== 'All' ? productFilter : allProducts[0]?.id || '';
+    const existingCount = variantRows.filter(
+      (r) => String(r.product_id) === String(targetProdId)
+    ).length;
+
+    setSelectedProductId(String(targetProdId));
+    setMeasureType(measurementTypes[0]?.value || '');
     setMeasureValue('');
-    setEditIndex(null);
+    setCaption('');
+    setSortOrder(existingCount + 1);
+    setEditingVariantId(null);
     setIsModalOpen(true);
   };
 
-  const openEdit = (
-    productId: string,
-    type: 'sizes' | 'storage',
-    index: number,
-    value: string
-  ) => {
-    setSelectedProductId(productId);
-    setMeasureType(type);
-    setMeasureValue(value);
-    setEditIndex(index);
+  const openEdit = (row: (typeof rows)[number]) => {
+    setSelectedProductId(row.productId);
+    setMeasureType(row.type || measurementTypes[0]?.value || '');
+    setMeasureValue(row.value);
+    setCaption(row.caption);
+    setSortOrder(row.sortOrder);
+    setEditingVariantId(row.variantId);
     setIsModalOpen(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!measureValue.trim()) return;
-    const prod = allProducts.find((p) => p.id === selectedProductId);
-    if (!prod) return;
+    if (!measureValue.trim() || !measureType.trim() || isSaving) return;
 
-    const currentArr = [...(prod[measureType] || [])];
-    if (editIndex !== null) {
-      currentArr[editIndex] = measureValue.trim();
-    } else {
-      currentArr.push(measureValue.trim());
+    const cleanType = measureType.trim();
+    const cleanValue = measureValue.trim();
+    const cleanCaption = caption.trim();
+    const cleanOrder = Math.max(1, Number(sortOrder) || 1);
+
+    setIsSaving(true);
+    try {
+      if (editingVariantId !== null) {
+        const res = await adminUpdateProductVariant({
+          variant_id: editingVariantId,
+          variant_value: cleanValue,
+          sort_order: cleanOrder,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: authUser?.id || '',
+        });
+
+        if (res.success) {
+          setIsModalOpen(false);
+          setEditingVariantId(null);
+          await fetchVariants(productFilter);
+        }
+        return;
+      }
+
+      const res = await adminAddProductVariant({
+        product_id: String(selectedProductId),
+        variant_type: cleanType,
+        variant_value: cleanValue,
+        caption: cleanCaption,
+        sort_order: cleanOrder,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: authUser?.id || '',
+      });
+
+      if (res.success) {
+        setIsModalOpen(false);
+        await fetchVariants(productFilter);
+      }
+    } finally {
+      setIsSaving(false);
     }
-    adminUpdateProduct({ ...prod, [measureType]: currentArr });
-    setIsModalOpen(false);
   };
 
-  const handleDelete = (productId: string, type: 'sizes' | 'storage', index: number) => {
-    const prod = allProducts.find((p) => p.id === productId);
-    if (!prod) return;
-    adminUpdateProduct({
-      ...prod,
-      [type]: (prod[type] || []).filter((_, i) => i !== index),
-    });
+  const handleDelete = async (row: (typeof rows)[number]) => {
+    if (deletingKey === row.rowKey) return;
+    setDeletingKey(row.rowKey);
+    try {
+      const res = await adminDeleteProductVariant({
+        variant_id: row.variantId,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (res.success) {
+        await fetchVariants(productFilter);
+      }
+    } finally {
+      setDeletingKey(null);
+    }
   };
 
   return (
@@ -1193,9 +1671,10 @@ export const AdminProductMeasurementsTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm"
+          disabled={isLoadingVariants || isSaving}
+          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
-          <option value="All">All Products ({rows.length} measurements)</option>
+          <option value="All">All Products ({variantRows.length} measurements)</option>
           {allProducts.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
@@ -1204,8 +1683,10 @@ export const AdminProductMeasurementsTab: React.FC = () => {
         </select>
 
         <button
+          type="button"
+          disabled={isSaving || isLoadingTypes}
           onClick={openAdd}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Measurement</span>
@@ -1220,19 +1701,30 @@ export const AdminProductMeasurementsTab: React.FC = () => {
                 <th className="py-3 px-4">Product</th>
                 <th className="py-3 px-4">Measurement Type</th>
                 <th className="py-3 px-4">Value</th>
+                <th className="py-3 px-4">Caption</th>
+                <th className="py-3 px-4">Sort Order</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.length === 0 ? (
+              {isLoadingVariants ? (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-slate-500">
+                  <td colSpan={6} className="py-10 text-center text-slate-500">
+                    Loading measurements...
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-slate-500">
                     No measurements found.
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => (
-                  <tr key={`${row.productId}-${row.type}-${row.index}`} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                rows.map((row) => (
+                  <tr
+                    key={row.rowKey}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                  >
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white max-w-xs truncate">
                       {row.productTitle}
                     </td>
@@ -1244,17 +1736,25 @@ export const AdminProductMeasurementsTab: React.FC = () => {
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                       {row.value}
                     </td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                      {row.caption || '—'}
+                    </td>
+                    <td className="py-3 px-4 tabular-nums font-semibold">#{row.sortOrder}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => openEdit(row.productId, row.type, row.index, row.value)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingKey === row.rowKey || isSaving}
+                          onClick={() => openEdit(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 text-indigo-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleDelete(row.productId, row.type, row.index)}
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 cursor-pointer"
+                          type="button"
+                          disabled={deletingKey === row.rowKey || isSaving}
+                          onClick={() => handleDelete(row)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1273,9 +1773,14 @@ export const AdminProductMeasurementsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editIndex !== null ? 'Edit Measurement' : 'Add Product Measurement'}
+                {editingVariantId !== null ? 'Edit Measurement' : 'Add Product Measurement'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 cursor-pointer">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1283,9 +1788,18 @@ export const AdminProductMeasurementsTab: React.FC = () => {
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
-                  disabled={editIndex !== null}
+                  disabled={editingVariantId !== null || isSaving}
                   value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedProductId(nextId);
+                    if (editingVariantId === null) {
+                      const count = variantRows.filter(
+                        (r) => String(r.product_id) === String(nextId)
+                      ).length;
+                      setSortOrder(count + 1);
+                    }
+                  }}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
                   {allProducts.map((p) => (
@@ -1295,42 +1809,77 @@ export const AdminProductMeasurementsTab: React.FC = () => {
                   ))}
                 </select>
               </div>
+
               <div>
                 <label className="font-semibold block mb-1">Measurement Type</label>
                 <select
-                  disabled={editIndex !== null}
+                  required
+                  disabled={editingVariantId !== null || isSaving || isLoadingTypes}
                   value={measureType}
-                  onChange={(e) => setMeasureType(e.target.value as 'sizes' | 'storage')}
+                  onChange={(e) => setMeasureType(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                 >
-                  <option value="sizes">Size / Dimension (e.g. S, M, L, 42mm)</option>
-                  <option value="storage">Storage / Capacity (e.g. 256GB, 1TB)</option>
+                  {measurementTypes.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
+
               <div>
                 <label className="font-semibold block mb-1">Value</label>
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={measureValue}
                   onChange={(e) => setMeasureValue(e.target.value)}
-                  placeholder="e.g. XL, 512GB, 120cm x 60cm"
+                  placeholder="Enter measurement value"
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Caption</label>
+                <input
+                  type="text"
+                  disabled={editingVariantId !== null || isSaving}
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder="Enter caption"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Sort Order</label>
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  disabled={isSaving}
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSaving || !measureType}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  Save Measurement
+                  {isSaving ? 'Saving...' : 'Save Measurement'}
                 </button>
               </div>
             </form>

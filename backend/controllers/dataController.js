@@ -679,14 +679,13 @@ const product_highlightsInsert = async (req, res) => {
 };
 
 const product_highlightsUpdate = async (req, res) => {
-  const { highlight_id, product_id, highlight_summary, highlight_text, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
+  const { highlight_id, highlight_summary, highlight_text, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "U")
       .input("highlight_id", sql.Int, highlight_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("highlight_summary", sql.NVarChar, highlight_summary)
       .input("highlight_text", sql.NVarChar, highlight_text)
       .input("sort_order", sql.Int, sort_order)
@@ -694,7 +693,7 @@ const product_highlightsUpdate = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
       .input("modified_date", sql.DateTime, modified_date)
-      .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, @highlight_summary, @highlight_text, @sort_order, @company_code, 
+      .query(`EXEC sp_product_highlights @mode, @highlight_id, '', @highlight_summary, @highlight_text, @sort_order, @company_code, 
       @location_code, '', '', @modified_by, @modified_date`);
 
     res.status(200).json({ success: true, message: "product highlights updated successfully" });
@@ -705,17 +704,16 @@ const product_highlightsUpdate = async (req, res) => {
 };
 
 const product_highlightsDelete = async (req, res) => {
-  const { highlight_id, product_id, company_code, location_code } = req.body;
+  const { highlight_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("highlight_id", sql.Int, highlight_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_product_highlights @mode, @highlight_id, @product_id, '', '', 0, @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_product_highlights @mode, @highlight_id, '', '', '', 0, @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "product highlights deleted successfully" });
   } catch (err) {
@@ -959,13 +957,12 @@ const product_specificationsLoopDelete = async (req, res) => {
 };
 
 const product_colorsInsert = async (req, res) => {
-  const { color_id, product_id, color_name, color_hex, sort_order, company_code, location_code, created_by, created_date } = req.body;
+  const { product_id, color_name, color_hex, sort_order, company_code, location_code, created_by, created_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("color_id", sql.Int, color_id)
       .input("product_id", sql.NVarChar, product_id)
       .input("color_name", sql.NVarChar, color_name)
       .input("color_hex", sql.NVarChar, color_hex)
@@ -974,7 +971,7 @@ const product_colorsInsert = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_product_colors @mode, @color_id, @product_id, @color_name, @color_hex, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+      .query(`EXEC sp_product_colors @mode, 0, @product_id, @color_name, @color_hex, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
 
     res.status(200).json({ success: true, message: "product colors inserted successfully" });
   } catch (err) {
@@ -1009,17 +1006,16 @@ const product_colorsUpdate = async (req, res) => {
 };
 
 const product_colorsDelete = async (req, res) => {
-  const { color_id, product_id, company_code, location_code } = req.body;
+  const { color_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("color_id", sql.Int, color_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_product_colors @mode, @color_id, @product_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_product_colors @mode, @color_id, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "product colors deleted successfully" });
   } catch (err) {
@@ -1111,13 +1107,12 @@ const product_colorsLoopDelete = async (req, res) => {
 };
 
 const product_variantsInsert = async (req, res) => {
-  const { variant_id, product_id, variant_type, variant_value, caption, sort_order, company_code, location_code, created_by, created_date } = req.body;
+  const { product_id, variant_type, variant_value, caption, sort_order, company_code, location_code, created_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("variant_id", sql.Int, variant_id)
       .input("product_id", sql.NVarChar, product_id)
       .input("variant_type", sql.NVarChar, variant_type)
       .input("variant_value", sql.NVarChar, variant_value)
@@ -1126,8 +1121,7 @@ const product_variantsInsert = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
-      .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, @variant_type, @variant_value, @caption, @sort_order, @company_code, @location_code, @created_by, @created_date, '', ''`);
+      .query(`EXEC sp_product_variants @mode, 0, @product_id, @variant_type, @variant_value, @caption, @sort_order, @company_code, @location_code, @created_by, '', '', ''`);
 
     res.status(200).json({ success: true, message: "product variants inserted successfully" });
   } catch (err) {
@@ -1137,23 +1131,19 @@ const product_variantsInsert = async (req, res) => {
 };
 
 const product_variantsUpdate = async (req, res) => {
-  const { variant_id, product_id, variant_type, variant_value, caption, sort_order, company_code, location_code, modified_by, modified_date } = req.body;
+  const { variant_id, variant_value,  sort_order, company_code, location_code, modified_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "U")
       .input("variant_id", sql.Int, variant_id)
-      .input("product_id", sql.NVarChar, product_id)
-      .input("variant_type", sql.NVarChar, variant_type)
       .input("variant_value", sql.NVarChar, variant_value)
-      .input("caption", sql.NVarChar, caption)
       .input("sort_order", sql.NVarChar, sort_order)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
-      .input("modified_date", sql.DateTime, modified_date)
-      .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, @variant_type, @variant_value, @caption, @sort_order, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+      .query(`EXEC sp_product_variants @mode, @variant_id, '', '', @variant_value, '', @sort_order, @company_code, @location_code, '', '', @modified_by, ''`);
 
     res.status(200).json({ success: true, message: "product variants updated successfully" });
   } catch (err) {
@@ -1163,17 +1153,16 @@ const product_variantsUpdate = async (req, res) => {
 };
 
 const product_variantsDelete = async (req, res) => {
-  const { variant_id, product_id, company_code, location_code } = req.body;
+  const { variant_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("variant_id", sql.Int, variant_id)
-      .input("product_id", sql.NVarChar, product_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_product_variants @mode, @variant_id, @product_id, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_product_variants @mode, @variant_id, '', '', '', '', '', @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "product variants deleted successfully" });
   } catch (err) {
@@ -2206,6 +2195,70 @@ const searchProductGallery = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const searchProductHighlights = async (req, res) => {
+  const { highlight_text, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("highlight_text", sql.NVarChar, highlight_text)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_highlights @mode, 0, '', '', @highlight_text, 0, @company_code, @location_code, '', '', '', ''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during product highlights insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchProductVariants = async (req, res) => {
+  const { product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_variants @mode, 0, @product_id, '', '', '', 0, @company_code, @location_code, '', '', '', ''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during product variants insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getMeasurementType = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Measurement Type','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
 //Code Ended By pavun on 04-12-2026
 
 module.exports = {
@@ -2291,6 +2344,9 @@ module.exports = {
   getourbrand,
   getItemGroupCode,
   searchSubcategories,
-  searchProductGallery
+  searchProductGallery,
+  searchProductHighlights,
+  searchProductVariants,
+  getMeasurementType
 
 };

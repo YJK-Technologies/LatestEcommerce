@@ -50,6 +50,39 @@ import {
   RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
   deleteUserRecentSearch,
 } from '../services/recentSearchService';
+import {
+  insertProductHighlightApi,
+  updateProductHighlightApi,
+  deleteProductHighlightApi,
+  searchProductHighlightsApi,
+  ProductHighlightInsertPayload,
+  ProductHighlightUpdatePayload,
+  ProductHighlightDeletePayload,
+  ProductHighlightSearchPayload,
+  ProductHighlightRow,
+} from '../services/productHighlightsService';
+import {
+  insertProductColorApi,
+  updateProductColorApi,
+  deleteProductColorApi,
+  searchProductColorsApi,
+  ProductColorInsertPayload,
+  ProductColorUpdatePayload,
+  ProductColorDeletePayload,
+  ProductColorSearchPayload,
+  ProductColorRow,
+} from '../services/productColorsService';
+import {
+  insertProductVariantApi,
+  updateProductVariantApi,
+  deleteProductVariantApi,
+  searchProductVariantsApi,
+  ProductVariantInsertPayload,
+  ProductVariantUpdatePayload,
+  ProductVariantDeletePayload,
+  ProductVariantSearchPayload,
+  ProductVariantRow,
+} from '../services/productVariantsService';
 
 export interface Toast {
   id: string;
@@ -234,6 +267,51 @@ interface ShopContextType {
   adminUpdateProductGallery: (payload: ProductGalleryUpdatePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
   adminDeleteProductGallery: (payload: ProductGalleryDeletePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string }>;
   adminSearchProductGallery: (payload: ProductGallerySearchPayload, options?: { silent?: boolean }) => Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }>;
+
+  //product highlights
+  adminAddProductHighlight: (
+    payload: ProductHighlightInsertPayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminUpdateProductHighlight: (
+    payload: ProductHighlightUpdatePayload & { product_id?: string }
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteProductHighlight: (
+    payload: ProductHighlightDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductHighlights: (
+    payload: ProductHighlightSearchPayload,
+    options?: { silent?: boolean }
+  ) => Promise<{ success: boolean; message: string; rows: ProductHighlightRow[] }>;
+
+  //product colors
+  adminAddProductColor: (
+    payload: ProductColorInsertPayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminUpdateProductColor: (
+    payload: ProductColorUpdatePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteProductColor: (
+    payload: ProductColorDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductColors: (
+    payload: ProductColorSearchPayload,
+    options?: { silent?: boolean }
+  ) => Promise<{ success: boolean; message: string; rows: ProductColorRow[] }>;
+
+  //product measurement
+  adminAddProductVariant: (
+    payload: ProductVariantInsertPayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminUpdateProductVariant: (
+    payload: ProductVariantUpdatePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteProductVariant: (
+    payload: ProductVariantDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductVariants: (
+    payload: ProductVariantSearchPayload,
+    options?: { silent?: boolean }
+  ) => Promise<{ success: boolean; message: string; rows: ProductVariantRow[] }>;
 }
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
@@ -1659,6 +1737,230 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return result;
   };
 
+  //product highlights
+  const adminAddProductHighlight = async (
+    payload: ProductHighlightInsertPayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await insertProductHighlightApi(payload);
+    if (!result.success) {
+      showToast('Highlight Insert Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Highlight Added', result.message, 'success');
+    return result;
+  };
+
+  const adminUpdateProductHighlight = async (
+    payload: ProductHighlightUpdatePayload & { product_id?: string }
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateProductHighlightApi(payload);
+    if (!result.success) {
+      showToast('Highlight Update Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Highlight Updated', result.message, 'success');
+    return result;
+  };
+
+  const adminDeleteProductHighlight = async (
+    payload: ProductHighlightDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductHighlightApi(payload);
+    if (!result.success) {
+      showToast('Highlight Delete Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Highlight Deleted', result.message, 'success');
+    return result;
+  };
+
+  const adminSearchProductHighlights = async (
+    payload: ProductHighlightSearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductHighlightRow[] }> => {
+    const result = await searchProductHighlightsApi(payload);
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Highlight Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    if (result.rows.length > 0) {
+      const byProduct = new Map<string, ProductHighlightRow[]>();
+      result.rows.forEach((row) => {
+        const pid = String(row.product_id || '').trim();
+        if (!pid) return;
+        const arr = byProduct.get(pid) || [];
+        arr.push(row);
+        byProduct.set(pid, arr);
+      });
+
+      if (byProduct.size > 0) {
+        setAllProducts((prev) =>
+          prev.map((prod) => {
+            const matched = byProduct.get(String(prod.id));
+            if (!matched) return prod;
+            const sortedTexts = [...matched]
+              .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+              .map((r) => r.highlight_text)
+              .filter(Boolean);
+            return { ...prod, highlights: sortedTexts };
+          })
+        );
+      }
+    }
+
+    return result;
+  };
+
+  //product colors
+  const adminAddProductColor = async (
+    payload: ProductColorInsertPayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await insertProductColorApi(payload);
+    if (!result.success) {
+      showToast('Color Insert Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Color Added', result.message, 'success');
+    return result;
+  };
+
+  const adminUpdateProductColor = async (
+    payload: ProductColorUpdatePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateProductColorApi(payload);
+    if (!result.success) {
+      showToast('Color Update Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Color Updated', result.message, 'success');
+    return result;
+  };
+
+  const adminDeleteProductColor = async (
+    payload: ProductColorDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductColorApi(payload);
+    if (!result.success) {
+      showToast('Color Delete Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Color Deleted', result.message, 'success');
+    return result;
+  };
+
+  const adminSearchProductColors = async (
+    payload: ProductColorSearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductColorRow[] }> => {
+    const result = await searchProductColorsApi(payload);
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Color Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    const targetProductId = String(payload.product_id || '').trim();
+    if (targetProductId && result.rows.length > 0) {
+      const sortedColors = [...result.rows]
+        .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+        .map((r) => ({
+          name: r.color_name,
+          hex: r.color_hex,
+        }));
+
+      setAllProducts((prev) =>
+        prev.map((prod) =>
+          String(prod.id) === targetProductId ? { ...prod, colors: sortedColors } : prod
+        )
+      );
+    }
+
+    return result;
+  };
+
+  //product measurement
+  const adminAddProductVariant = async (
+    payload: ProductVariantInsertPayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await insertProductVariantApi(payload);
+    if (!result.success) {
+      showToast('Measurement Insert Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Measurement Added', result.message, 'success');
+    return result;
+  };
+
+  const adminUpdateProductVariant = async (
+    payload: ProductVariantUpdatePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateProductVariantApi(payload);
+    if (!result.success) {
+      showToast('Measurement Update Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Measurement Updated', result.message, 'success');
+    return result;
+  };
+
+  const adminDeleteProductVariant = async (
+    payload: ProductVariantDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductVariantApi(payload);
+    if (!result.success) {
+      showToast('Measurement Delete Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Measurement Deleted', result.message, 'success');
+    return result;
+  };
+
+  const adminSearchProductVariants = async (
+    payload: ProductVariantSearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductVariantRow[] }> => {
+    const result = await searchProductVariantsApi(payload);
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Measurement Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    const targetProductId = String(payload.product_id || '').trim();
+    if (targetProductId && result.rows.length > 0) {
+      const sorted = [...result.rows].sort(
+        (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)
+      );
+      const sizes = sorted
+        .filter((r) => String(r.variant_type || '').toLowerCase() === 'sizes')
+        .map((r) => r.variant_value)
+        .filter(Boolean);
+      const storage = sorted
+        .filter((r) => String(r.variant_type || '').toLowerCase() === 'storage')
+        .map((r) => r.variant_value)
+        .filter(Boolean);
+
+      setAllProducts((prev) =>
+        prev.map((prod) =>
+          String(prod.id) === targetProductId
+            ? {
+              ...prod,
+              ...(sizes.length > 0 ? { sizes } : {}),
+              ...(storage.length > 0 ? { storage } : {}),
+            }
+            : prod
+        )
+      );
+    }
+
+    return result;
+  };
+
   return (
     <ShopContext.Provider
       value={{
@@ -1785,7 +2087,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminAddProductGallery,
         adminUpdateProductGallery,
         adminDeleteProductGallery,
-        adminSearchProductGallery
+        adminSearchProductGallery,
+        adminAddProductHighlight,
+        adminUpdateProductHighlight,
+        adminDeleteProductHighlight,
+        adminSearchProductHighlights,
+        adminAddProductColor,
+        adminUpdateProductColor,
+        adminDeleteProductColor,
+        adminSearchProductColors,
+        adminAddProductVariant,
+        adminUpdateProductVariant,
+        adminDeleteProductVariant,
+        adminSearchProductVariants
       }}
     >
       {children}

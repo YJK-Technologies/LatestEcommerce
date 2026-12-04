@@ -36,9 +36,9 @@ export async function insertProductGalleryApi(
         product_id: cleanProductId,
         image_url: cleanImageUrl,
         sort_order: sortOrder,
-        company_code: String(payload.company_code || "").trim(),
-        location_code: String(payload.location_code || "").trim(),
-        created_by: String(payload.created_by || "").trim(),
+        company_code: payload.company_code,
+        location_code: payload.location_code,
+        created_by: payload.created_by,
       }),
     });
 
@@ -94,9 +94,9 @@ export async function updateProductGalleryApi(
         gallery_id: Number.isFinite(numericGalleryId) ? numericGalleryId : 0,
         product_id: String(payload.product_id || "").trim(),
         image_url: cleanImageUrl,
-        company_code: String(payload.company_code || "").trim(),
-        location_code: String(payload.location_code || "").trim(),
-        modified_by: String(payload.modified_by || "").trim(),
+        company_code: payload.company_code,
+        location_code: payload.location_code,
+        modified_by: payload.modified_by,
       }),
     });
 
@@ -143,8 +143,8 @@ export async function deleteProductGalleryApi(
       requiresAuth: false,
       body: JSON.stringify({
         gallery_id: numericGalleryId,
-        company_code: String(payload.company_code || "").trim(),
-        location_code: String(payload.location_code || "").trim(),
+        company_code: payload.company_code,
+        location_code: payload.location_code,
       }),
     });
 
@@ -199,8 +199,8 @@ export async function searchProductGalleryApi(
         requiresAuth: false,
         body: JSON.stringify({
           product_id: String(payload.product_id || "").trim(),
-          company_code: String(payload.company_code || "").trim(),
-          location_code: String(payload.location_code || "").trim(),
+          company_code: payload.company_code,
+          location_code: payload.location_code,
         }),
       }
     );

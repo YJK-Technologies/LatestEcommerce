@@ -51,6 +51,12 @@ import {
   deleteUserRecentSearch,
 } from '../services/recentSearchService';
 import {
+  fetchAllProductsAdmin,
+  insertProductApi,
+  updateProductApi,
+  deleteProductApi,
+} from '../services/productService';
+import {
   insertProductHighlightApi,
   updateProductHighlightApi,
   deleteProductHighlightApi,
@@ -109,6 +115,8 @@ interface ShopContextType {
 
   // Products & Categories & Banners (Shared between Storefront & Admin)
   allProducts: Product[];
+  productsLoading: boolean;
+  refreshProducts: (companyCode?: string, locationCode?: string) => Promise<void>;
   categoriesList: Category[];
   categoriesLoading: boolean;
   refreshCategories: (companyCode?: string) => Promise<void>;
@@ -443,6 +451,23 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore
     }
   }, [allProducts]);
+
+  const [productsLoading, setProductsLoading] = useState<boolean>(false);
+
+  const refreshProducts = async (companyCode?: string, locationCode?: string) => {
+    const targetCompanyCode = companyCode || activeCompanyCode;
+    const targetLocationCode = locationCode || activeLocationCode;
+
+    setProductsLoading(true);
+    try {
+      const apiProducts = await fetchAllProductsAdmin(targetCompanyCode, targetLocationCode);
+      setAllProducts(apiProducts);
+    } catch (err) {
+      console.error('Error fetching products:', err);
+    } finally {
+      setProductsLoading(false);
+    }
+  };
 
   //With Default Localstorage Function
   // const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
@@ -1296,23 +1321,117 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Admin Modules CRUD State & Handlers
-  const adminAddProduct = (prod: Omit<Product, 'id'>) => {
-    const newProduct: Product = {
-      ...prod,
-      id: 'prod-admin-' + Date.now(),
-    };
-    setAllProducts((prev) => [newProduct, ...prev]);
-    showToast('Catalog Updated', `Added "${prod.title.slice(0, 24)}" to store inventory`, 'success');
+  const adminAddProduct = async (prod: Omit<Product, 'id'>) => {
+    try {
+      await insertProductApi({
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        Item_variant: prod.category || '',
+        Item_name: prod.title,
+        Item_wigh: Number(prod.itemWeight) || 0,
+        Item_BaseUOM: prod.baseUom || '',
+        Item_SecondaryUOM: prod.secondaryUom || '',
+        Item_short_name: prod.shortName || '',
+        Item_Last_salesRate_ExTax: Number(prod.salesRateExTax) || 0,
+        Item_Last_salesRate_IncludingTax: Number(prod.salesRateIncTax) || 0,
+        Item_std_purch_price: Number(prod.purchasePrice) || 0,
+        Item_std_sales_price: Number(prod.price) || 0,
+        Item_purch_tax_type: prod.localPurchaseTaxType || '',
+        Item_sales_tax_type: prod.localSalesTaxType || '',
+        hsn: prod.hsnCode || '',
+        Item_Register_Brand: prod.registerBrand || '',
+        Item_Our_Brand: prod.ourBrand || '',
+        status: prod.status || 'Active',
+        item_images: prod.image || '',
+        Item_other_purch_taxtype: prod.otherPurchaseTaxType || '',
+        Item_other_sales_taxtype: prod.otherSalesTaxType || '',
+        MRP_Price: Number(prod.originalPrice) || 0,
+        discount_Percentage: Number(prod.discount) || 0,
+        item_group_code: prod.itemGroupCode || '',
+        brand_id: Number(prod.brand) || 0,
+        subcategory_id: Number(prod.subcategory) || 0,
+        in_stock: prod.inStock ? 1 : 0,
+        stock_count: Number(prod.stockCount) || 0,
+        is_best_seller: prod.isBestSeller ? 1 : 0,
+        is_new_arrival: prod.isNewArrival ? 1 : 0,
+        is_limited_offer: prod.isLimitedOffer ? 1 : 0,
+        free_delivery: prod.freeDelivery ? 1 : 0,
+        delivery_estimate: prod.deliveryEstimate || '',
+        product_description: prod.description || '',
+        tag_name: prod.tagName || (prod.tags || []).join(', '),
+        created_by: authUser?.id || 'admin',
+      });
+      await refreshProducts();
+      showToast('Catalog Updated', `Added "${prod.title.slice(0, 24)}" to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting product:', err);
+      showToast('Insert Failed', (err as Error).message || 'Could not save product', 'error');
+    }
   };
 
-  const adminUpdateProduct = (prod: Product) => {
-    setAllProducts((prev) => prev.map((p) => (p.id === prod.id ? prod : p)));
-    showToast('Product Updated', `Saved changes to ${prod.title.slice(0, 24)}`, 'success');
+  const adminUpdateProduct = async (prod: Product) => {
+    try {
+      await updateProductApi({
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        Item_code: prod.id,
+        Item_variant: prod.category || '',
+        Item_name: prod.title,
+        Item_wigh: Number(prod.itemWeight) || 0,
+        Item_BaseUOM: prod.baseUom || '',
+        Item_SecondaryUOM: prod.secondaryUom || '',
+        Item_short_name: prod.shortName || '',
+        Item_Last_salesRate_ExTax: Number(prod.salesRateExTax) || 0,
+        Item_Last_salesRate_IncludingTax: Number(prod.salesRateIncTax) || 0,
+        Item_std_purch_price: Number(prod.purchasePrice) || 0,
+        Item_std_sales_price: Number(prod.price) || 0,
+        Item_purch_tax_type: prod.localPurchaseTaxType || '',
+        Item_sales_tax_type: prod.localSalesTaxType || '',
+        hsn: prod.hsnCode || '',
+        Item_Register_Brand: prod.registerBrand || '',
+        Item_Our_Brand: prod.ourBrand || '',
+        status: prod.status || 'Active',
+        item_images: prod.image || '',
+        Item_other_purch_taxtype: prod.otherPurchaseTaxType || '',
+        Item_other_sales_taxtype: prod.otherSalesTaxType || '',
+        MRP_Price: Number(prod.originalPrice) || 0,
+        discount_Percentage: Number(prod.discount) || 0,
+        item_group_code: prod.itemGroupCode || '',
+        brand_id: Number(prod.brand) || 0,
+        subcategory_id: Number(prod.subcategory) || 0,
+        in_stock: prod.inStock ? 1 : 0,
+        stock_count: Number(prod.stockCount) || 0,
+        is_best_seller: prod.isBestSeller ? 1 : 0,
+        is_new_arrival: prod.isNewArrival ? 1 : 0,
+        is_limited_offer: prod.isLimitedOffer ? 1 : 0,
+        free_delivery: prod.freeDelivery ? 1 : 0,
+        delivery_estimate: prod.deliveryEstimate || '',
+        product_description: prod.description || '',
+        tag_name: prod.tagName || (prod.tags || []).join(', '),
+        modified_by: authUser?.id || 'admin',
+      });
+      await refreshProducts();
+      showToast('Product Updated', `Saved changes to ${prod.title.slice(0, 24)}`, 'success');
+    } catch (err) {
+      console.error('Error updating product:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update product', 'error');
+    }
   };
 
-  const adminDeleteProduct = (productId: string) => {
-    setAllProducts((prev) => prev.filter((p) => p.id !== productId));
-    showToast('Product Removed', 'Removed item from store inventory', 'info');
+  const adminDeleteProduct = async (productId: string) => {
+    try {
+      await deleteProductApi({
+        Item_code: productId,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await refreshProducts();
+      showToast('Product Removed', 'Removed item from database', 'info');
+    } catch (err) {
+      console.error('Error deleting product:', err);
+      showToast('Delete Failed', (err as Error).message || 'Could not delete product', 'error');
+    }
   };
 
   const adminAddCategory = async (cat: Omit<Category, 'id'>) => {
@@ -1976,6 +2095,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         quickDemoLogin,
         signOut,
         allProducts,
+        productsLoading,
+        refreshProducts,
         categoriesList,
         categoriesLoading,
         refreshCategories,

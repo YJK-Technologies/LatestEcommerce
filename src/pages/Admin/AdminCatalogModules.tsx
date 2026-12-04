@@ -1,6 +1,7 @@
 //AdminCatalogModules.tsx
 import React, { useState, useEffect } from 'react';
 import { searchCategoriesAdmin } from '../../services/categoryService';
+import { apiRequest } from '../../services/apiClient';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
@@ -24,6 +25,7 @@ const PRODUCTS_PER_PAGE = 10;
 export const AdminProductsModule: React.FC = () => {
   const {
     allProducts,
+    refreshProducts,
     categoriesList,
     brandsList,
     adminAddProduct,
@@ -100,6 +102,114 @@ export const AdminProductsModule: React.FC = () => {
   const [productAttrsLoading, setProductAttrsLoading] = useState(false);
   const [productAttrsLoaded, setProductAttrsLoaded] = useState(false);
 
+  type DropdownOption = { value: string; label: string };
+
+  const [productCategoryOptions, setProductCategoryOptions] = useState<DropdownOption[]>([]);
+  const [productSubcategoryOptions, setProductSubcategoryOptions] = useState<DropdownOption[]>([]);
+  const [productBrandOptions, setProductBrandOptions] = useState<DropdownOption[]>([]);
+  const [localPurchaseTaxOptions, setLocalPurchaseTaxOptions] = useState<DropdownOption[]>([]);
+  const [otherPurchaseTaxOptions, setOtherPurchaseTaxOptions] = useState<DropdownOption[]>([]);
+  const [localSalesTaxOptions, setLocalSalesTaxOptions] = useState<DropdownOption[]>([]);
+  const [otherSalesTaxOptions, setOtherSalesTaxOptions] = useState<DropdownOption[]>([]);
+
+  const extractRows = (res: unknown): Record<string, unknown>[] => {
+    if (Array.isArray(res)) return res as Record<string, unknown>[];
+    if (res && typeof res === 'object') {
+      const obj = res as { data?: unknown; recordset?: unknown };
+      if (Array.isArray(obj.data)) return obj.data as Record<string, unknown>[];
+      if (Array.isArray(obj.recordset)) return obj.recordset as Record<string, unknown>[];
+    }
+    return [];
+  };
+
+  const fetchCategoriesCodeName = async (): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest('/getCategoriesCodeName', {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => ({
+          value: String(r.Item_Category_Code ?? r.category_code ?? '').trim(),
+          label: String(r.Item_Category_Name ?? r.category_name ?? r.Item_Category_Code ?? '').trim(),
+        }))
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error('Error in fetchCategoriesCodeName:', err);
+      return [];
+    }
+  };
+
+  const fetchSubCategoriesCodeName = async (): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest('/getSubCategoriesCodeName', {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => ({
+          value: String(r.subcategory_id ?? r.Subcategory_Code ?? '').trim(),
+          label: String(r.subcategory_name ?? r.Subcategory_Name ?? r.subcategory_id ?? '').trim(),
+        }))
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error('Error in fetchSubCategoriesCodeName:', err);
+      return [];
+    }
+  };
+
+  const fetchBrandNameOptions = async (): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest('/getBrandName', {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => ({
+          value: String(r.brand_id ?? r.brand_name ?? '').trim(),
+          label: String(r.brand_name ?? r.brand_id ?? '').trim(),
+        }))
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error('Error in fetchBrandNameOptions:', err);
+      return [];
+    }
+  };
+
+  const fetchTaxOptions = async (endpoint: string): Promise<DropdownOption[]> => {
+    try {
+      const res = await apiRequest(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({
+          company_code: INSERT_CONFIG.company_code,
+        }),
+      });
+      return extractRows(res)
+        .map((r) => {
+          const val = String(
+            r.tax_type ?? r.tax_name_details ?? r.tax_name ?? Object.values(r)[0] ?? ''
+          ).trim();
+          const lbl = String(
+            r.tax_name_details ?? r.tax_name ?? r.tax_type ?? Object.values(r)[0] ?? ''
+          ).trim();
+          return { value: val, label: lbl || val };
+        })
+        .filter((o) => o.value.length > 0);
+    } catch (err) {
+      console.error(`Error in ${endpoint}:`, err);
+      return [];
+    }
+  };
+
   // Load attribute dropdowns ONLY when the user opens the Product tab
   useEffect(() => {
     if (activeTab !== 'product' || productAttrsLoaded) return;
@@ -108,17 +218,43 @@ export const AdminProductsModule: React.FC = () => {
     const loadProductAttributes = async () => {
       setProductAttrsLoading(true);
       try {
-        const [statuses, uoms, ourBrands, itemGroups] = await Promise.all([
+        const [
+          statuses,
+          uoms,
+          ourBrands,
+          itemGroups,
+          categories,
+          subcategories,
+          brands,
+          localPurTax,
+          otherPurTax,
+          localSalesTax,
+          otherSalesTax,
+        ] = await Promise.all([
           fetchStatusMaster(INSERT_CONFIG.company_code),
           fetchUomMaster(INSERT_CONFIG.company_code),
           fetchOurBrandMaster(INSERT_CONFIG.company_code),
           fetchItemGroupMaster(INSERT_CONFIG.company_code),
+          fetchCategoriesCodeName(),
+          fetchSubCategoriesCodeName(),
+          fetchBrandNameOptions(),
+          fetchTaxOptions('/gettaxitempur'),
+          fetchTaxOptions('/getotherpurtax'),
+          fetchTaxOptions('/gettaxitemsales'),
+          fetchTaxOptions('/getothersalestax'),
         ]);
         if (!active) return;
         setStatusOptions(statuses);
         setUomOptions(uoms);
         setOurBrandOptions(ourBrands);
         setItemGroupOptions(itemGroups);
+        setProductCategoryOptions(categories);
+        setProductSubcategoryOptions(subcategories);
+        setProductBrandOptions(brands);
+        setLocalPurchaseTaxOptions(localPurTax);
+        setOtherPurchaseTaxOptions(otherPurTax);
+        setLocalSalesTaxOptions(localSalesTax);
+        setOtherSalesTaxOptions(otherSalesTax);
         setProductAttrsLoaded(true);
       } finally {
         if (active) setProductAttrsLoading(false);
@@ -126,6 +262,7 @@ export const AdminProductsModule: React.FC = () => {
     };
 
     loadProductAttributes();
+    refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
     return () => {
       active = false;
     };
@@ -514,31 +651,55 @@ export const AdminProductsModule: React.FC = () => {
                     <div>
                       <label className="font-semibold block mb-1">Category</label>
                       <select
+                        disabled={productAttrsLoading}
                         value={newProd.category}
                         onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Category</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Category'}
+                        </option>
+                        {productCategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Subcategory</label>
                       <select
+                        disabled={productAttrsLoading}
                         value={newProd.subcategory}
                         onChange={(e) => setNewProd({ ...newProd, subcategory: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Subcategory</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Subcategory'}
+                        </option>
+                        {productSubcategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Brand</label>
                       <select
+                        disabled={productAttrsLoading}
                         value={newProd.brand}
                         onChange={(e) => setNewProd({ ...newProd, brand: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Brand</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Brand'}
+                        </option>
+                        {productBrandOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -716,41 +877,77 @@ export const AdminProductsModule: React.FC = () => {
                     <div>
                       <label className="font-semibold block mb-1">Local Purchase Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={newProd.localPurchaseTaxType}
                         onChange={(e) => setNewProd({ ...newProd, localPurchaseTaxType: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Other Purchase Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={newProd.otherPurchaseTaxType}
                         onChange={(e) => setNewProd({ ...newProd, otherPurchaseTaxType: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Local Sales Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={newProd.localSalesTaxType}
                         onChange={(e) => setNewProd({ ...newProd, localSalesTaxType: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Other Sales Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={newProd.otherSalesTaxType}
                         onChange={(e) => setNewProd({ ...newProd, otherSalesTaxType: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -972,7 +1169,7 @@ export const AdminProductsModule: React.FC = () => {
               <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Edit Product: Edit Product: {editingProduct.id}
+                    Edit Product: {editingProduct.id}
                   </h3>
                   <button
                     type="button"
@@ -1001,37 +1198,61 @@ export const AdminProductsModule: React.FC = () => {
                     <div>
                       <label className="font-semibold block mb-1">Category</label>
                       <select
+                        disabled={productAttrsLoading}
                         value={editingProduct.category}
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, category: e.target.value })
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Category</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Category'}
+                        </option>
+                        {productCategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Subcategory</label>
                       <select
+                        disabled={productAttrsLoading}
                         value={editingProduct.subcategory}
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, subcategory: e.target.value })
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Subcategory</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Subcategory'}
+                        </option>
+                        {productSubcategoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Brand</label>
                       <select
+                        disabled={productAttrsLoading}
                         value={editingProduct.brand}
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, brand: e.target.value })
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Brand</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Brand'}
+                        </option>
+                        {productBrandOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -1251,6 +1472,8 @@ export const AdminProductsModule: React.FC = () => {
                     <div>
                       <label className="font-semibold block mb-1">Local Purchase Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={editingProduct.localPurchaseTaxType || ''}
                         onChange={(e) =>
                           setEditingProduct({
@@ -1258,14 +1481,23 @@ export const AdminProductsModule: React.FC = () => {
                             localPurchaseTaxType: e.target.value,
                           })
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Other Purchase Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={editingProduct.otherPurchaseTaxType || ''}
                         onChange={(e) =>
                           setEditingProduct({
@@ -1273,14 +1505,23 @@ export const AdminProductsModule: React.FC = () => {
                             otherPurchaseTaxType: e.target.value,
                           })
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherPurchaseTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Local Sales Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={editingProduct.localSalesTaxType || ''}
                         onChange={(e) =>
                           setEditingProduct({
@@ -1288,14 +1529,23 @@ export const AdminProductsModule: React.FC = () => {
                             localSalesTaxType: e.target.value,
                           })
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {localSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Other Sales Tax Type *</label>
                       <select
+                        required
+                        disabled={productAttrsLoading}
                         value={editingProduct.otherSalesTaxType || ''}
                         onChange={(e) =>
                           setEditingProduct({
@@ -1303,9 +1553,16 @@ export const AdminProductsModule: React.FC = () => {
                             otherSalesTaxType: e.target.value,
                           })
                         }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                       >
-                        <option value="">Select Tax Type</option>
+                        <option value="">
+                          {productAttrsLoading ? 'Loading...' : 'Select Tax Type'}
+                        </option>
+                        {otherSalesTaxOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>

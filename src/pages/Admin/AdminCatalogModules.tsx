@@ -29,7 +29,15 @@ import {
   AdminProductMeasurementsTab,
 } from './AdminProductSubModules';
 import { insertSubcategory } from '../../services/categoryService';
-import { fetchCountriesMaster, CountryOption } from '../../services/attributeMasterService';
+import {
+  fetchCountriesMaster,
+  fetchStatusMaster,
+  fetchUomMaster,
+  fetchOurBrandMaster,
+  fetchItemGroupMaster,
+  CountryOption,
+  AttributeOption,
+} from '../../services/attributeMasterService';
 
 const PRODUCTS_PER_PAGE = 10;
 const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PON001', };
@@ -67,19 +75,98 @@ export const AdminProductsModule: React.FC = () => {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
 
-  const [newTitle, setNewTitle] = useState('');
-  const [newBrand, setNewBrand] = useState('Apple');
-  const [newCategory, setNewCategory] = useState(categoriesList[0]?.name || 'Mobiles & Tablets');
-  const [newSubcategory, setNewSubcategory] = useState('Flagships');
-  const [newPrice, setNewPrice] = useState(49990);
-  const [newOriginalPrice, setNewOriginalPrice] = useState(59990);
-  const [newStock, setNewStock] = useState(18);
-  const [newImage, setNewImage] = useState(
-    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80'
-  );
-  const [newDesc, setNewDesc] = useState(
-    'Flagship edition crafted with aerospace-grade materials and international warranty.'
-  );
+  const INITIAL_PRODUCT_FORM = {
+    title: '',
+    itemWeight: 0,
+    baseUom: '',
+    secondaryUom: '',
+    shortName: '',
+    salesRateExTax: 0,
+    salesRateIncTax: 0,
+    purchasePrice: 0,
+    price: 0,
+    originalPrice: 0,
+    discount: 0,
+    localPurchaseTaxType: '',
+    otherPurchaseTaxType: '',
+    localSalesTaxType: '',
+    otherSalesTaxType: '',
+    hsnCode: '',
+    registerBrand: '',
+    ourBrand: '',
+    status: '',
+    itemGroupCode: '',
+    image: '',
+    // Additional fields (tbl_item_add_info & existing popup)
+    brand: '',
+    category: '',
+    subcategory: '',
+    stockCount: 0,
+    inStock: true,
+    isBestSeller: false,
+    isNewArrival: false,
+    isLimitedOffer: false,
+    freeDelivery: false,
+    deliveryEstimate: '',
+    tagName: '',
+    description: '',
+  };
+
+  const [newProd, setNewProd] = useState(INITIAL_PRODUCT_FORM);
+
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [uomOptions, setUomOptions] = useState<AttributeOption[]>([]);
+  const [ourBrandOptions, setOurBrandOptions] = useState<AttributeOption[]>([]);
+  const [itemGroupOptions, setItemGroupOptions] = useState<AttributeOption[]>([]);
+  const [productAttrsLoading, setProductAttrsLoading] = useState(false);
+  const [productAttrsLoaded, setProductAttrsLoaded] = useState(false);
+
+  // Load attribute dropdowns ONLY when the user opens the Product tab
+  useEffect(() => {
+    if (activeTab !== 'product' || productAttrsLoaded) return;
+
+    let active = true;
+    const loadProductAttributes = async () => {
+      setProductAttrsLoading(true);
+      try {
+        const [statuses, uoms, ourBrands, itemGroups] = await Promise.all([
+          fetchStatusMaster(INSERT_CONFIG.company_code),
+          fetchUomMaster(INSERT_CONFIG.company_code),
+          fetchOurBrandMaster(INSERT_CONFIG.company_code),
+          fetchItemGroupMaster(INSERT_CONFIG.company_code),
+        ]);
+        if (!active) return;
+        setStatusOptions(statuses);
+        setUomOptions(uoms);
+        setOurBrandOptions(ourBrands);
+        setItemGroupOptions(itemGroups);
+        setProductAttrsLoaded(true);
+      } finally {
+        if (active) setProductAttrsLoading(false);
+      }
+    };
+
+    loadProductAttributes();
+    return () => {
+      active = false;
+    };
+  }, [activeTab, productAttrsLoaded]);
+
+  const handleProductImageChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onLoaded: (base64: string) => void
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        onLoaded(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const filtered = allProducts.filter((p) => {
     if (catFilter !== 'All' && p.category !== catFilter) return false;
@@ -107,43 +194,56 @@ export const AdminProductsModule: React.FC = () => {
 
   const handleCreateProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
-    const orig = Math.max(Number(newOriginalPrice), Number(newPrice));
+    if (!newProd.title.trim()) return;
+    const sellingPrice = Number(newProd.price) || 0;
+    const mrp = Math.max(Number(newProd.originalPrice) || 0, sellingPrice);
+    const calcDiscount =
+      Number(newProd.discount) > 0
+        ? Number(newProd.discount)
+        : mrp > 0
+          ? Math.round(((mrp - sellingPrice) / mrp) * 100)
+          : 0;
+
     adminAddProduct({
-      title: newTitle.trim(),
-      brand: newBrand,
-      category: newCategory,
-      subcategory: newSubcategory || 'Premium Collection',
-      price: Number(newPrice),
-      originalPrice: orig,
-      discount: orig > 0 ? Math.round(((orig - Number(newPrice)) / orig) * 100) : 0,
+      ...newProd,
+      title: newProd.title.trim(),
+      price: sellingPrice,
+      originalPrice: mrp,
+      discount: calcDiscount,
       rating: 4.8,
-      reviewsCount: 1,
-      inStock: Number(newStock) > 0,
-      stockCount: Number(newStock),
-      isNewArrival: true,
-      freeDelivery: true,
-      deliveryEstimate: 'Tomorrow by 1:00 PM',
-      image: newImage,
-      gallery: [newImage],
-      description: newDesc,
-      highlights: ['Certified Authentic', 'Official International Warranty', 'Insured Priority Dispatch'],
-      specs: { Origin: 'Global Atelier', Warranty: '1 Year Official' },
-      tags: ['Luxury', 'New Arrival', newBrand],
+      reviewsCount: 0,
+      inStock: newProd.inStock && Number(newProd.stockCount) > 0,
+      stockCount: Number(newProd.stockCount) || 0,
+      gallery: newProd.image ? [newProd.image] : [],
+      highlights: [],
+      specs: {},
+      tags: newProd.tagName
+        ? newProd.tagName.split(',').map((t) => t.trim()).filter(Boolean)
+        : [],
     });
     setIsAddOpen(false);
-    setNewTitle('');
+    setNewProd(INITIAL_PRODUCT_FORM);
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
-    const orig = Math.max(editingProduct.originalPrice, editingProduct.price);
+    const sellingPrice = Number(editingProduct.price) || 0;
+    const mrp = Math.max(Number(editingProduct.originalPrice) || 0, sellingPrice);
     adminUpdateProduct({
       ...editingProduct,
-      originalPrice: orig,
-      discount: orig > 0 ? Math.round(((orig - editingProduct.price) / orig) * 100) : 0,
-      inStock: editingProduct.stockCount > 0,
+      price: sellingPrice,
+      originalPrice: mrp,
+      discount:
+        Number(editingProduct.discount) > 0
+          ? Number(editingProduct.discount)
+          : mrp > 0
+            ? Math.round(((mrp - sellingPrice) / mrp) * 100)
+            : 0,
+      inStock: editingProduct.inStock && Number(editingProduct.stockCount) > 0,
+      tags: editingProduct.tagName
+        ? editingProduct.tagName.split(',').map((t) => t.trim()).filter(Boolean)
+        : editingProduct.tags,
     });
     setEditingProduct(null);
   };
@@ -404,122 +504,469 @@ export const AdminProductsModule: React.FC = () => {
           {/* Add Product Modal */}
           {isAddOpen && (
             <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     Add New Catalog Product
                   </h3>
-                  <button onClick={() => setIsAddOpen(false)} className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddOpen(false)}
+                    className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <form onSubmit={handleCreateProduct} className="space-y-3 text-xs">
-                  <div>
-                    <label className="font-semibold block mb-1">Product Title</label>
-                    <input
-                      type="text"
-                      required
-                      value={newTitle}
-                      onChange={(e) => setNewTitle(e.target.value)}
-                      placeholder="e.g. Sony Bravia XR OLED 65-inch 4K TV"
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
+
+                <form onSubmit={handleCreateProduct} className="space-y-4 text-xs">
+                  {/* Row 1: Name, Category, Subcategory, Brand */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">Brand</label>
-                      <select
-                        value={newBrand}
-                        onChange={(e) => setNewBrand(e.target.value)}
+                      <label className="font-semibold block mb-1">Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={newProd.title}
+                        onChange={(e) => setNewProd({ ...newProd, title: e.target.value })}
+                        placeholder="Product name"
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                      >
-                        {brandsList.map((b) => (
-                          <option key={b.id} value={b.name}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                     <div>
                       <label className="font-semibold block mb-1">Category</label>
                       <select
-                        value={newCategory}
-                        onChange={(e) => setNewCategory(e.target.value)}
+                        value={newProd.category}
+                        onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       >
-                        {categoriesList.map((c) => (
-                          <option key={c.id} value={c.name}>
-                            {c.name}
-                          </option>
-                        ))}
+                        <option value="">Select Category</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Subcategory</label>
+                      <select
+                        value={newProd.subcategory}
+                        onChange={(e) => setNewProd({ ...newProd, subcategory: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Subcategory</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Brand</label>
+                      <select
+                        value={newProd.brand}
+                        onChange={(e) => setNewProd({ ...newProd, brand: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Brand</option>
                       </select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
+
+                  {/* Row 2: Short Name, Weight, Base UOM, Secondary UOM */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">Selling Price (₹)</label>
+                      <label className="font-semibold block mb-1">Short Name</label>
                       <input
-                        type="number"
-                        required
-                        min={1}
-                        value={newPrice}
-                        onChange={(e) => setNewPrice(Number(e.target.value))}
+                        type="text"
+                        value={newProd.shortName}
+                        onChange={(e) => setNewProd({ ...newProd, shortName: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold block mb-1">MRP (₹)</label>
+                      <label className="font-semibold block mb-1">Weight</label>
                       <input
                         type="number"
-                        required
-                        min={1}
-                        value={newOriginalPrice}
-                        onChange={(e) => setNewOriginalPrice(Number(e.target.value))}
+                        step="any"
+                        min={0}
+                        value={newProd.itemWeight}
+                        onChange={(e) => setNewProd({ ...newProd, itemWeight: Number(e.target.value) })}
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Base UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.baseUom}
+                     onChange={(e) => setNewProd({ ...newProd, baseUom: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Base UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Secondary UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.secondaryUom}
+                     onChange={(e) => setNewProd({ ...newProd, secondaryUom: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Secondary UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 3: Without Tax, With Tax, Purchase Price, Sales Price */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Without Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={newProd.salesRateExTax}
+                        onChange={(e) => setNewProd({ ...newProd, salesRateExTax: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">With Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={newProd.salesRateIncTax}
+                        onChange={(e) => setNewProd({ ...newProd, salesRateIncTax: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Purchase Price *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={newProd.purchasePrice}
+                        onChange={(e) => setNewProd({ ...newProd, purchasePrice: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Sales Price (₹) *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={newProd.price}
+                        onChange={(e) => setNewProd({ ...newProd, price: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 4: MRP Price, Discount %, HSN Code, Status */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">MRP Price (₹) *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={newProd.originalPrice}
+                        onChange={(e) => setNewProd({ ...newProd, originalPrice: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Discount %</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={newProd.discount}
+                        onChange={(e) => setNewProd({ ...newProd, discount: Number(e.target.value) })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">HSN Code *</label>
+                      <input
+                        type="text"
+                        required
+                        value={newProd.hsnCode}
+                        onChange={(e) => setNewProd({ ...newProd, hsnCode: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Status *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.status}
+                     onChange={(e) => setNewProd({ ...newProd, status: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Status'}
+                     </option>
+                     {statusOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 5: All 4 Tax Types */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Local Purchase Tax Type *</label>
+                      <select
+                        value={newProd.localPurchaseTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, localPurchaseTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Purchase Tax Type *</label>
+                      <select
+                        value={newProd.otherPurchaseTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, otherPurchaseTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Local Sales Tax Type *</label>
+                      <select
+                        value={newProd.localSalesTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, localSalesTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Sales Tax Type *</label>
+                      <select
+                        value={newProd.otherSalesTaxType}
+                        onChange={(e) => setNewProd({ ...newProd, otherSalesTaxType: e.target.value })}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Row 6: Register Brand, Our Brand, Item Group Code, Initial Stock */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                   <label className="font-semibold block mb-1">Register Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.registerBrand}
+                     onChange={(e) => setNewProd({ ...newProd, registerBrand: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Register Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Our Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.ourBrand}
+                     onChange={(e) => setNewProd({ ...newProd, ourBrand: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Our Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Item Group Code *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={newProd.itemGroupCode}
+                     onChange={(e) => setNewProd({ ...newProd, itemGroupCode: e.target.value })}
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Item Group'}
+                     </option>
+                     {itemGroupOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
                     <div>
                       <label className="font-semibold block mb-1">Initial Stock</label>
                       <input
                         type="number"
-                        required
                         min={0}
-                        value={newStock}
-                        onChange={(e) => setNewStock(Number(e.target.value))}
+                        value={newProd.stockCount}
+                        onChange={(e) => setNewProd({ ...newProd, stockCount: Number(e.target.value) })}
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+
+                  {/* Row 7: Delivery Estimate, Tag Name */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">Subcategory</label>
+                      <label className="font-semibold block mb-1">Delivery Estimate</label>
                       <input
                         type="text"
-                        value={newSubcategory}
-                        onChange={(e) => setNewSubcategory(e.target.value)}
+                        value={newProd.deliveryEstimate}
+                        onChange={(e) => setNewProd({ ...newProd, deliveryEstimate: e.target.value })}
+                        placeholder="e.g. Tomorrow by 1:00 PM"
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                     <div>
-                      <label className="font-semibold block mb-1">Image URL</label>
+                      <label className="font-semibold block mb-1">Tag Name</label>
                       <input
-                        type="url"
-                        required
-                        value={newImage}
-                        onChange={(e) => setNewImage(e.target.value)}
+                        type="text"
+                        value={newProd.tagName}
+                        onChange={(e) => setNewProd({ ...newProd, tagName: e.target.value })}
+                        placeholder="e.g. Featured, Festive"
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                   </div>
+
+                  {/* Row 8: Flags (tbl_item_add_info) */}
+                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.inStock}
+                        onChange={(e) => setNewProd({ ...newProd, inStock: e.target.checked })}
+                      />
+                      <span>In Stock</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.isBestSeller}
+                        onChange={(e) => setNewProd({ ...newProd, isBestSeller: e.target.checked })}
+                      />
+                      <span>Best Seller</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.isNewArrival}
+                        onChange={(e) => setNewProd({ ...newProd, isNewArrival: e.target.checked })}
+                      />
+                      <span>New Arrival</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.isLimitedOffer}
+                        onChange={(e) => setNewProd({ ...newProd, isLimitedOffer: e.target.checked })}
+                      />
+                      <span>Limited Offer</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newProd.freeDelivery}
+                        onChange={(e) => setNewProd({ ...newProd, freeDelivery: e.target.checked })}
+                      />
+                      <span>Free Delivery</span>
+                    </label>
+                  </div>
+
+                  {/* Row 9: Description */}
                   <div>
                     <label className="font-semibold block mb-1">Description</label>
                     <textarea
                       rows={2}
-                      value={newDesc}
-                      onChange={(e) => setNewDesc(e.target.value)}
+                      value={newProd.description}
+                      onChange={(e) => setNewProd({ ...newProd, description: e.target.value })}
+                      placeholder="Enter product description..."
                       className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                     />
                   </div>
+
+                  {/* Row 10: Direct Image Upload */}
+                  <div>
+                    <label className="font-semibold block mb-1">Product Image</label>
+                    {newProd.image ? (
+                      <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <img
+                          src={newProd.image}
+                          alt="Product preview"
+                          className="w-full h-full object-cover block"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setNewProd({ ...newProd, image: '' })}
+                          title="Remove image"
+                          className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 cursor-pointer transition-colors">
+                        <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                          Click to upload image
+                        </span>
+                        <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WEBP</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleProductImageChange(e, (base64) =>
+                              setNewProd((prev) => ({ ...prev, image: base64 }))
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+
                   <div className="flex gap-3 pt-2">
                     <button
                       type="button"
@@ -543,31 +990,203 @@ export const AdminProductsModule: React.FC = () => {
           {/* Edit Product Modal */}
           {editingProduct && (
             <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Edit SKU: {editingProduct.id}
+                    Edit Product: Edit Product: {editingProduct.id}
                   </h3>
-                  <button onClick={() => setEditingProduct(null)} className="p-1 text-slate-400 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setEditingProduct(null)}
+                    className="p-1 text-slate-400 cursor-pointer"
+                  >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
-                  <div>
-                    <label className="font-semibold block mb-1">Title</label>
-                    <input
-                      type="text"
-                      required
-                      value={editingProduct.title}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, title: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-3">
+
+                <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+                  {/* Row 1: Name, Category, Subcategory, Brand */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">Price (₹)</label>
+                      <label className="font-semibold block mb-1">Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editingProduct.title}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, title: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Category</label>
+                      <select
+                        value={editingProduct.category}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, category: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Category</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Subcategory</label>
+                      <select
+                        value={editingProduct.subcategory}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, subcategory: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Subcategory</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Brand</label>
+                      <select
+                        value={editingProduct.brand}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, brand: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Brand</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Row 2: Short Name, Weight, Base UOM, Secondary UOM */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Short Name</label>
+                      <input
+                        type="text"
+                        value={editingProduct.shortName || ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, shortName: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Weight</label>
                       <input
                         type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.itemWeight ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            itemWeight: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Base UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.baseUom || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, baseUom: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Base UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Secondary UOM *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.secondaryUom || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, secondaryUom: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Secondary UOM'}
+                     </option>
+                     {uomOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 3: Without Tax, With Tax, Purchase Price, Sales Price */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Without Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.salesRateExTax ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            salesRateExTax: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">With Tax</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.salesRateIncTax ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            salesRateIncTax: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Purchase Price *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        required
+                        value={editingProduct.purchasePrice ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            purchasePrice: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Sales Price (₹) *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
                         required
                         value={editingProduct.price}
                         onChange={(e) =>
@@ -576,10 +1195,16 @@ export const AdminProductsModule: React.FC = () => {
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
+                  </div>
+
+                  {/* Row 4: MRP Price, Discount %, HSN Code, Status */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="font-semibold block mb-1">MRP (₹)</label>
+                      <label className="font-semibold block mb-1">MRP Price (₹) *</label>
                       <input
                         type="number"
+                        step="any"
+                        min={0}
                         required
                         value={editingProduct.originalPrice}
                         onChange={(e) =>
@@ -592,35 +1217,341 @@ export const AdminProductsModule: React.FC = () => {
                       />
                     </div>
                     <div>
+                      <label className="font-semibold block mb-1">Discount %</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min={0}
+                        value={editingProduct.discount ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            discount: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">HSN Code *</label>
+                      <input
+                        type="text"
+                        required
+                        value={editingProduct.hsnCode || ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, hsnCode: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                   <label className="font-semibold block mb-1">Status *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.status || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, status: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Status'}
+                     </option>
+                     {statusOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                  </div>
+
+                  {/* Row 5: All 4 Tax Types */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Local Purchase Tax Type *</label>
+                      <select
+                        value={editingProduct.localPurchaseTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            localPurchaseTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Purchase Tax Type *</label>
+                      <select
+                        value={editingProduct.otherPurchaseTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            otherPurchaseTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Local Sales Tax Type *</label>
+                      <select
+                        value={editingProduct.localSalesTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            localSalesTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Other Sales Tax Type *</label>
+                      <select
+                        value={editingProduct.otherSalesTaxType || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            otherSalesTaxType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      >
+                        <option value="">Select Tax Type</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Row 6: Register Brand, Our Brand, Item Group Code, Stock Count */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                   <label className="font-semibold block mb-1">Register Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.registerBrand || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, registerBrand: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Register Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Our Brand *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.ourBrand || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, ourBrand: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Our Brand'}
+                     </option>
+                     {ourBrandOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                 <div>
+                   <label className="font-semibold block mb-1">Item Group Code *</label>
+                   <select
+                     required
+                     disabled={productAttrsLoading}
+                     value={editingProduct.itemGroupCode || ''}
+                     onChange={(e) =>
+                       setEditingProduct({ ...editingProduct, itemGroupCode: e.target.value })
+                     }
+                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                   >
+                     <option value="">
+                       {productAttrsLoading ? 'Loading...' : 'Select Item Group'}
+                     </option>
+                     {itemGroupOptions.map((opt) => (
+                       <option key={opt.value} value={opt.value}>
+                         {opt.label}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                    <div>
                       <label className="font-semibold block mb-1">Stock Count</label>
                       <input
                         type="number"
-                        required
                         min={0}
                         value={editingProduct.stockCount}
                         onChange={(e) =>
-                          setEditingProduct({ ...editingProduct, stockCount: Number(e.target.value) })
+                          setEditingProduct({
+                            ...editingProduct,
+                            stockCount: Number(e.target.value),
+                          })
                         }
                         className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                       />
                     </div>
                   </div>
+
+                  {/* Row 7: Delivery Estimate, Tag Name */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-semibold block mb-1">Delivery Estimate</label>
+                      <input
+                        type="text"
+                        value={editingProduct.deliveryEstimate || ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            deliveryEstimate: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Tag Name</label>
+                      <input
+                        type="text"
+                        value={editingProduct.tagName ?? (editingProduct.tags || []).join(', ')}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, tagName: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 8: Flags */}
+                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingProduct.inStock}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, inStock: e.target.checked })
+                        }
+                      />
+                      <span>In Stock</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.isBestSeller)}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, isBestSeller: e.target.checked })
+                        }
+                      />
+                      <span>Best Seller</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.isNewArrival)}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, isNewArrival: e.target.checked })
+                        }
+                      />
+                      <span>New Arrival</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.isLimitedOffer)}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            isLimitedOffer: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>Limited Offer</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(editingProduct.freeDelivery)}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, freeDelivery: e.target.checked })
+                        }
+                      />
+                      <span>Free Delivery</span>
+                    </label>
+                  </div>
+
+                  {/* Row 9: Description */}
                   <div>
-                    <label className="font-semibold block mb-1">Category</label>
-                    <select
-                      value={editingProduct.category}
+                    <label className="font-semibold block mb-1">Description</label>
+                    <textarea
+                      rows={2}
+                      value={editingProduct.description || ''}
                       onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, category: e.target.value })
+                        setEditingProduct({ ...editingProduct, description: e.target.value })
                       }
                       className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                    >
-                      {categoriesList.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
+
+                  {/* Row 10: Direct Image Upload + X Remove */}
+                  <div>
+                    <label className="font-semibold block mb-1">Product Image</label>
+                    {editingProduct.image ? (
+                      <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <img
+                          src={editingProduct.image}
+                          alt={editingProduct.title}
+                          className="w-full h-full object-cover block"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setEditingProduct({ ...editingProduct, image: '' })}
+                          title="Remove existing image"
+                          className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 cursor-pointer transition-colors">
+                        <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                          Click to upload new image
+                        </span>
+                        <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WEBP</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleProductImageChange(e, (base64) =>
+                              setEditingProduct({ ...editingProduct, image: base64 })
+                            )
+                          }
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+
                   <div className="flex gap-3 pt-2">
                     <button
                       type="button"

@@ -708,7 +708,8 @@ export const AdminCategoriesModule: React.FC = () => {
   const [editingCat, setEditingCat] = useState<Category | null>(null);
 
   const [name, setName] = useState('');
-  const [subcategoriesInput, setSubcategoriesInput] = useState('Flagships, Accessories, Limited');
+  const [description, setDescription] = useState('');
+  const [displayOrder, setDisplayOrder] = useState(1);
   const [image, setImage] = useState('');
 
   const handleImageFileChange = (
@@ -737,17 +738,18 @@ export const AdminCategoriesModule: React.FC = () => {
     adminAddCategory({
       name: name.trim(),
       slug: name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: description.trim(),
+      displayOrder: Number(displayOrder) || 1,
       iconName: 'Layers',
       image,
-      subcategories: subcategoriesInput
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      subcategories: [],
       productCount: 0,
       status: 'Active',
     });
     setIsAddOpen(false);
     setName('');
+    setDescription('');
+    setDisplayOrder(1);
     setImage('');
   };
 
@@ -867,11 +869,24 @@ export const AdminCategoriesModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Subcategories (comma-separated)</label>
+                <label className="font-semibold block mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Enter category description..."
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Display Order</label>
                 <input
-                  type="text"
-                  value={subcategoriesInput}
-                  onChange={(e) => setSubcategoriesInput(e.target.value)}
+                  type="number"
+                  min={0}
+                  required
+                  value={displayOrder}
+                  onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                  placeholder="e.g. 1"
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
@@ -949,17 +964,31 @@ export const AdminCategoriesModule: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Subcategories (comma-separated)</label>
-                <input
-                  type="text"
-                  value={editingCat.subcategories.join(', ')}
+                <label className="font-semibold block mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={editingCat.description || ''}
                   onChange={(e) =>
                     setEditingCat({
                       ...editingCat,
-                      subcategories: e.target.value
-                        .split(',')
-                        .map((s) => s.trim())
-                        .filter(Boolean),
+                      description: e.target.value,
+                    })
+                  }
+                  placeholder="Enter category description..."
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Display Order</label>
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={editingCat.displayOrder ?? 1}
+                  onChange={(e) =>
+                    setEditingCat({
+                      ...editingCat,
+                      displayOrder: Number(e.target.value),
                     })
                   }
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"

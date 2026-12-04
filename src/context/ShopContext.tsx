@@ -10,7 +10,12 @@ import { initialBrands, initialRegisteredUsers, initialAdminReviews, initialRetu
  initialCarriers, initialOfferCampaigns, defaultStoreSettings, } from '../data/adminMockData';
 
 //Services
-import { fetchCategoriesMaster } from '../services/categoryService';
+import {
+  fetchAllCategoriesAdmin,
+  insertCategoryApi,
+  updateCategoryApi,
+  deleteCategoryApi,
+} from '../services/categoryService';
 import { loginUserByEmail } from '../services/authService';
 
 import { RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch, 
@@ -337,13 +342,17 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
       (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
       'YJKT';
+    const targetLocationCode =
+      (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+      (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+      'LOC001';
 
     setCategoriesLoading(true);
     try {
-      const apiCategories = await fetchCategoriesMaster(targetCompanyCode);
+      const apiCategories = await fetchAllCategoriesAdmin(targetCompanyCode, targetLocationCode);
       setCategoriesList(apiCategories);
     } catch (err) {
-      console.error('Error fetching categories master:', err);
+      console.error('Error fetching categories:', err);
       setCategoriesList([]);
     } finally {
       setCategoriesLoading(false);
@@ -1162,20 +1171,62 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Product Removed', 'Removed item from store inventory', 'info');
   };
 
-  const adminAddCategory = (cat: Omit<Category, 'id'>) => {
-    const newCat: Category = { ...cat, id: 'cat-' + Date.now(), status: 'Active' };
-    setCategoriesList((prev) => [newCat, ...prev]);
-    showToast('Department Added', `${cat.name} added to storefront navigation`, 'success');
+  const adminAddCategory = async (cat: Omit<Category, 'id'>) => {
+    try {
+      await insertCategoryApi({
+        Item_Category_Name: cat.name,
+        Item_Category_Description: cat.description || '',
+        Item_Category_Image: cat.image || '',
+        Is_Active: 1,
+        Display_Order: cat.displayOrder ?? 1,
+        product_count: cat.productCount ?? 0,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser?.id || 'admin',
+      });
+      await refreshCategories();
+      showToast('Department Added', `${cat.name} saved to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting category:', err);
+      showToast('Insert Failed', (err as Error).message || 'Could not save category', 'error');
+    }
   };
 
-  const adminUpdateCategory = (cat: Category) => {
-    setCategoriesList((prev) => prev.map((c) => (c.id === cat.id ? cat : c)));
-    showToast('Department Updated', `${cat.name} details saved`, 'success');
+  const adminUpdateCategory = async (cat: Category) => {
+    try {
+      await updateCategoryApi({
+        Item_Category_Code: cat.id,
+        Item_Category_Name: cat.name,
+        Item_Category_Description: cat.description || '',
+        Item_Category_Image: cat.image || '',
+        Is_Active: cat.status === 'Hidden' ? 0 : 1,
+        Display_Order: cat.displayOrder ?? 1,
+        product_count: cat.productCount ?? 0,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await refreshCategories();
+      showToast('Department Updated', `${cat.name} updated in database`, 'success');
+    } catch (err) {
+      console.error('Error updating category:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update category', 'error');
+    }
   };
 
-  const adminDeleteCategory = (id: string) => {
-    setCategoriesList((prev) => prev.filter((c) => c.id !== id));
-    showToast('Department Deleted', 'Category removed from catalog', 'info');
+  const adminDeleteCategory = async (id: string) => {
+    try {
+      await deleteCategoryApi({
+        Item_Category_Code: id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      await refreshCategories();
+      showToast('Department Deleted', 'Category removed from database', 'info');
+    } catch (err) {
+      console.error('Error deleting category:', err);
+      showToast('Delete Failed', (err as Error).message || 'Could not delete category', 'error');
+    }
   };
 
   const adminAddSubcategory = (sub: Omit<Subcategory, 'id'>) => {

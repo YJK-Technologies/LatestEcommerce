@@ -82,6 +82,10 @@ router.post("/subcategoriesDelete", dataController.subcategoriesDelete);
 router.post("/subcategoriesLoopInsert", dataController.subcategoriesLoopInsert);
 router.post("/subcategoriesLoopUpdate", dataController.subcategoriesLoopUpdate);
 router.post("/subcategoriesLoopDelete", dataController.subcategoriesLoopDelete);
+router.post("/categoryGetAll", dataController.categoryGetAll);
+router.post("/categoryInsert", verifyToken, dataController.categoryInsert);
+router.post("/categoryUpdate", verifyToken, dataController.categoryUpdate);
+router.post("/categoryDelete", verifyToken, dataController.categoryDelete);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

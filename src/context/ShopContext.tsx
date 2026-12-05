@@ -43,8 +43,9 @@ import {
   ProductGalleryInsertPayload,
   ProductGalleryUpdatePayload,
   ProductGalleryDeletePayload,
-  ProductGallerySearchPayload,
+  resolveGalleryImageUrl,
   ProductGalleryRow,
+  ProductGallerySearchPayload,
 } from '../services/productGalleryService';
 import {
   RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
@@ -1841,10 +1842,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const targetProductId = String(payload.product_id || '').trim();
     if (targetProductId && result.rows.length > 0) {
-      const sortedUrls = [...result.rows]
+      const sortedUrls: string[] = [...result.rows]
         .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-        .map((r) => r.image_url)
-        .filter(Boolean);
+        .map((r) => resolveGalleryImageUrl(r.image_url))
+        .filter((url): url is string => Boolean(url));
 
       setAllProducts((prev) =>
         prev.map((prod) =>

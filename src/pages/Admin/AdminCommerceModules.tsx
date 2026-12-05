@@ -1,20 +1,11 @@
-import React, { useState } from 'react';
+//AdminCommerceModules.tsx
+import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Order, OrderStatus } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
-import {
-  Search,
-  Eye,
-  X,
-  Plus,
-  Trash2,
-  Tag,
-  Sparkles,
-  Image as ImageIcon,
-  ShieldAlert,
-  CheckCircle2,
-  Users,
-} from 'lucide-react';
+import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, } from 'lucide-react';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import { HeroBannerItem, searchHeroBanners, insertHeroBanner, deleteHeroBanner, } from '../../services/heroBannerService';
 
 const ALL_ORDER_STATUSES: OrderStatus[] = [
   'Order Placed',
@@ -739,8 +730,21 @@ export const AdminOffersModule: React.FC = () => {
 };
 
 export const AdminBannersModule: React.FC = () => {
-  const { bannersList, categoriesList, adminAddBanner, adminDeleteBanner } = useShop();
+  const {
+    categoriesList,
+    adminAddBanner,
+    adminDeleteBanner,
+    authUser,
+    showToast,
+  } = useShop();
+
+  const [banners, setBanners] = useState<HeroBannerItem[]>([]);
+  const [isLoadingBanners, setIsLoadingBanners] = useState(false);
+  const [search, setSearch] = useState('');
+
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [badge, setBadge] = useState('LIMITED SEASONAL EDITION');
   const [title, setTitle] = useState('');
@@ -753,71 +757,189 @@ export const AdminBannersModule: React.FC = () => {
     'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&auto=format&fit=crop&q=80'
   );
 
-  const handleAdd = (e: React.FormEvent) => {
+  const loadBanners = useCallback(async (searchText = '') => {
+    setIsLoadingBanners(true);
+    try {
+      const list = await searchHeroBanners({
+        banner_title: searchText,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      setBanners(list);
+    } finally {
+      setIsLoadingBanners(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadBanners(search);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, loadBanners]);
+
+  const handleImageFileChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onLoaded: (base64: string) => void
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        onLoaded(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
-    adminAddBanner({
-      badge,
-      title: title.trim(),
-      subtitle,
-      ctaText,
-      categoryLink,
-      image,
-      theme: 'dark',
-      accentColor: '#4f46e5',
-    });
-    setIsAddOpen(false);
-    setTitle('');
+    if (!title.trim() || !image || isSaving) return;
+
+    const generatedBannerId = `BNR-${Date.now()}`;
+    const displayOrder = banners.length + 1;
+
+    setIsSaving(true);
+    try {
+      const res = await insertHeroBanner({
+        banner_id: generatedBannerId,
+        badge_text: badge.trim(),
+        banner_title: title.trim(),
+        banner_subtitle: subtitle.trim(),
+        cta_text: ctaText.trim(),
+        category_link: categoryLink,
+        image_url: image,
+        banner_theme: 'dark',
+        accent_color: '#4f46e5',
+        display_order: displayOrder,
+        is_active: 1,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: String(authUser?.id || 'ADMIN'),
+      });
+
+      if (!res.success) {
+        showToast?.(res.message || 'Failed to publish banner', 'error');
+        return;
+      }
+
+      adminAddBanner({
+        id: generatedBannerId,
+        badge: badge.trim(),
+        title: title.trim(),
+        subtitle: subtitle.trim(),
+        ctaText: ctaText.trim(),
+        categoryLink,
+        image,
+        theme: 'dark',
+        accentColor: '#4f46e5',
+      } as any);
+
+      showToast?.(res.message || 'Hero banner published successfully', 'success');
+      setIsAddOpen(false);
+      setTitle('');
+      await loadBanners(search);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRemove = async (banner: HeroBannerItem) => {
+    if (deletingId === banner.id) return;
+
+    setDeletingId(banner.id);
+    try {
+      const res = await deleteHeroBanner({
+        banner_id: String(banner.id),
+        category_link: banner.categoryLink || '',
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+
+      if (!res.success) {
+        showToast?.(res.message || 'Failed to remove banner', 'error');
+        return;
+      }
+
+      adminDeleteBanner(banner.id);
+      showToast?.(res.message || 'Hero banner removed successfully', 'success');
+      await loadBanners(search);
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
     <div className="space-y-5">
-      <div className="flex justify-between items-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-        <div className="text-xs text-slate-500">
-          Hero banners added or removed here sync directly with the Homepage Carousel.
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search hero banners..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+          />
         </div>
         <button
+          type="button"
+          disabled={isSaving}
           onClick={() => setIsAddOpen(true)}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Hero Banner</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {bannersList.map((b) => (
-          <div
-            key={b.id}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
-          >
-            <div className="h-44 relative overflow-hidden">
-              <ProductImage src={b.image} alt={b.title} className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex flex-col justify-end p-4 text-white">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">
-                  {b.badge}
-                </span>
-                <h4 className="text-base font-bold leading-snug">{b.title}</h4>
+      {isLoadingBanners ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
+          Loading hero banners...
+        </div>
+      ) : banners.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
+          No hero banners found. Click "Add Hero Banner" to publish one.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {banners.map((b) => (
+            <div
+              key={b.id}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+            >
+              <div className="h-44 relative overflow-hidden">
+                <ProductImage src={b.image} alt={b.title} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex flex-col justify-end p-4 text-white">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">
+                    {b.badge}
+                  </span>
+                  <h4 className="text-base font-bold leading-snug">{b.title}</h4>
+                </div>
+              </div>
+              <div className="p-4 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <p className="text-slate-600 dark:text-slate-400 line-clamp-1">{b.subtitle}</p>
+                  <span className="text-[11px] text-slate-400">
+                    CTA: "{b.ctaText}" → /{b.categoryLink}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={deletingId === b.id || isSaving}
+                  onClick={() => handleRemove(b)}
+                  className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50 font-semibold shrink-0 cursor-pointer flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{deletingId === b.id ? 'Removing...' : 'Remove'}</span>
+                </button>
               </div>
             </div>
-            <div className="p-4 flex items-center justify-between gap-3 text-xs">
-              <div className="min-w-0">
-                <p className="text-slate-600 dark:text-slate-400 line-clamp-1">{b.subtitle}</p>
-                <span className="text-[11px] text-slate-400">
-                  CTA: "{b.ctaText}" → /{b.categoryLink}
-                </span>
-              </div>
-              <button
-                onClick={() => adminDeleteBanner(b.id)}
-                className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold shrink-0 cursor-pointer flex items-center gap-1"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Remove</span>
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {isAddOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -832,6 +954,7 @@ export const AdminBannersModule: React.FC = () => {
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={badge}
                   onChange={(e) => setBadge(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -842,6 +965,7 @@ export const AdminBannersModule: React.FC = () => {
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Signature Swiss Horology Collection"
@@ -853,6 +977,7 @@ export const AdminBannersModule: React.FC = () => {
                 <textarea
                   rows={2}
                   required
+                  disabled={isSaving}
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -864,6 +989,7 @@ export const AdminBannersModule: React.FC = () => {
                   <input
                     type="text"
                     required
+                    disabled={isSaving}
                     value={ctaText}
                     onChange={(e) => setCtaText(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -872,6 +998,7 @@ export const AdminBannersModule: React.FC = () => {
                 <div>
                   <label className="font-semibold block mb-1">Target Category</label>
                   <select
+                    disabled={isSaving}
                     value={categoryLink}
                     onChange={(e) => setCategoryLink(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -885,28 +1012,58 @@ export const AdminBannersModule: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">High-Res Banner Image URL</label>
-                <input
-                  type="url"
-                  required
-                  value={image}
-                  onChange={(e) => setImage(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                />
+                <label className="font-semibold block mb-1">High-Res Banner Image</label>
+                {image ? (
+                  <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                    <img
+                      src={image}
+                      alt="Banner preview"
+                      className="w-full h-full object-cover block"
+                    />
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() => setImage('')}
+                      title="Remove image"
+                      className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 cursor-pointer transition-colors">
+                    <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                      Click to upload image
+                    </span>
+                    <span className="text-[10px] text-slate-400 mt-0.5">
+                      PNG, JPG, WEBP
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isSaving}
+                      onChange={(e) => handleImageFileChange(e, setImage)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
               </div>
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsAddOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={!image || isSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  Publish Banner
+                  {isSaving ? 'Publishing...' : 'Publish Banner'}
                 </button>
               </div>
             </form>

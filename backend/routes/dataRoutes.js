@@ -156,6 +156,8 @@ router.post("/store_settingsDelete", dataController.store_settingsDelete);
 router.post("/store_settingsLoopInsert", dataController.store_settingsLoopInsert);
 router.post("/store_settingsLoopUpdate", dataController.store_settingsLoopUpdate);
 router.post("/store_settingsLoopDelete", dataController.store_settingsLoopDelete);
+router.post("/searchProductColors", dataController.searchProductColors);
+router.post("/searchHeroBanners", dataController.searchHeroBanners);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

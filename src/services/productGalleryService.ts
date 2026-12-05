@@ -1,5 +1,83 @@
 import { apiRequest, ApiError } from "./apiClient";
 
+export interface GalleryBufferObject {
+  type: "Buffer" | string;
+  data: number[];
+}
+
+export type GalleryImageValue = string | GalleryBufferObject | Uint8Array | null | undefined;
+
+export function resolveGalleryImageUrl(rawImage: unknown): string {
+  if (!rawImage) return "";
+
+  if (typeof rawImage === "string") {
+    const trimmed = rawImage.trim();
+    if (!trimmed) return "";
+    if (
+      trimmed.startsWith("data:image") ||
+      trimmed.startsWith("http://") ||
+      trimmed.startsWith("https://") ||
+      trimmed.startsWith("blob:") ||
+      trimmed.startsWith("/")
+    ) {
+      return trimmed;
+    }
+    return `data:image/jpeg;base64,${trimmed}`;
+  }
+
+  let bytes: number[] | null = null;
+
+  if (
+    typeof rawImage === "object" &&
+    rawImage !== null &&
+    Array.isArray((rawImage as { data?: unknown }).data)
+  ) {
+    bytes = (rawImage as { data: number[] }).data;
+  } else if (rawImage instanceof Uint8Array || ArrayBuffer.isView(rawImage as ArrayBufferView)) {
+    bytes = Array.from(rawImage as Uint8Array);
+  }
+
+  if (!bytes || bytes.length === 0) return "";
+
+  let mime = "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    mime = "image/png";
+  } else if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    mime = "image/jpeg";
+  } else if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) {
+    mime = "image/gif";
+  } else if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    mime = "image/webp";
+  }
+
+  let binary = "";
+  const chunkSize = 8192;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.slice(i, i + chunkSize);
+    binary += String.fromCharCode(...slice);
+  }
+
+  const decodedText = binary.trim();
+  if (
+    decodedText.startsWith("data:image") ||
+    decodedText.startsWith("http://") ||
+    decodedText.startsWith("https://")
+  ) {
+    return decodedText;
+  }
+
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+
 export interface ProductGalleryInsertPayload {
   product_id: string;
   image_url: string;
@@ -172,7 +250,7 @@ export async function deleteProductGalleryApi(
 export interface ProductGalleryRow {
   gallery_id: number;
   product_id: string;
-  image_url: string;
+  image_url: GalleryImageValue;
   sort_order: number;
   company_code: string;
   location_code: string;
@@ -192,25 +270,35 @@ export async function searchProductGalleryApi(
   payload: ProductGallerySearchPayload
 ): Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }> {
   try {
-    const res = await apiRequest<ProductGalleryRow[] | { data?: ProductGalleryRow[] }>(
-      "/searchProductGallery",
-      {
-        method: "POST",
-        requiresAuth: false,
-        body: JSON.stringify({
-          product_id: String(payload.product_id || "").trim(),
-          company_code: payload.company_code,
-          location_code: payload.location_code,
-        }),
-      }
-    );
+    const res = await apiRequest<
+      ProductGalleryRow[] | { data?: ProductGalleryRow[]; recordset?: ProductGalleryRow[] }
+    >("/searchProductGallery", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        product_id: String(payload.product_id || "").trim(),
+        company_code: payload.company_code,
+        location_code: payload.location_code,
+      }),
+    });
 
-    const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+    const list = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    const normalizedRows = list.map((row) => ({
+      ...row,
+      image_url: resolveGalleryImageUrl(row.image_url),
+    }));
 
     return {
       success: true,
-      message: list.length > 0 ? "Product gallery loaded" : "No gallery images found",
-      rows: list,
+      message: normalizedRows.length > 0 ? "Product gallery loaded" : "No gallery images found",
+      rows: normalizedRows,
     };
   } catch (err) {
     const apiErr = err as ApiError;

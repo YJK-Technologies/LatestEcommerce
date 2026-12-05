@@ -1,3 +1,4 @@
+//categoryService.ts
 import { Category, Subcategory } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
 

@@ -265,3 +265,17 @@ export interface StoreSettings {
   enableGuestCheckout: boolean;
   maintenanceMode: boolean;
 }
+
+export interface Banner {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  categoryLink: string;
+  image: string;
+  theme: 'dark' | 'light';
+  accentColor: string;
+  displayOrder?: number;
+  isActive?: boolean;
+}

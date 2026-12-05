@@ -1,3 +1,4 @@
+//productService.ts
 import { apiRequest } from "./apiClient";
 import { Product } from "../types";
 import { resolveGalleryImageUrl } from "./productGalleryService";

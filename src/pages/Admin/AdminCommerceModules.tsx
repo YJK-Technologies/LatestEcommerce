@@ -718,10 +718,11 @@ export const AdminOffersModule: React.FC = () => {
   const loadCampaigns = useCallback(async () => {
     setIsLoading(true);
     try {
-      const list = await getOfferCampaignsApi();
-      if (list.length > 0) {
-        setCampaigns(list);
-      }
+      const list = await getOfferCampaignsApi(
+        INSERT_CONFIG.company_code,
+        INSERT_CONFIG.location_code
+      );
+      setCampaigns(list);
     } finally {
       setIsLoading(false);
     }

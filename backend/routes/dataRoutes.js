@@ -210,6 +210,8 @@ router.post("/couponsGetAll", dataController.couponsGetAll);
 router.post("/delivery_carriersGetAll", dataController.delivery_carriersGetAll);
 router.post("/notification_masterGetAll", dataController.notification_masterGetAll);
 router.post("/serviceable_pincodesGetAll", dataController.serviceable_pincodesGetAll);
+router.post("/offer_campaignsGet", dataController.offer_campaignsGet);
+router.post("/store_settingsGet", dataController.store_settingsGet);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

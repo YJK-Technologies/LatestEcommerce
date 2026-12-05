@@ -2,14 +2,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, } from 'lucide-react';
+import {Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner } from '../../types';
-import {
-  getHeroBannersApi,
-  insertHeroBanner,
-  deleteHeroBanner,
-} from '../../services/heroBannerService';
+import {getHeroBannersApi,insertHeroBanner,deleteHeroBanner,} from '../../services/heroBannerService';
+import {getOfferCampaignsApi,insertOfferCampaignApi,updateOfferCampaignApi,deleteOfferCampaignApi,OfferCampaignItem,} from '../../services/offerCampaignService';
+
 const ALL_ORDER_STATUSES: OrderStatus[] = [
   'Order Placed',
   'Confirmed',
@@ -582,27 +580,192 @@ export const AdminCouponsModule: React.FC = () => {
 };
 
 export const AdminOffersModule: React.FC = () => {
-  const { offerCampaigns, adminAddOfferCampaign, adminToggleOfferCampaign } = useShop();
-  const [isAddOpen, setIsAddOpen] = useState(false);
+  const { offerCampaigns, authUser, showToast } = useShop();
+
+  const [campaigns, setCampaigns] = useState<OfferCampaignItem[]>(offerCampaigns || []);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  // null = Create mode, string = Edit mode (holds campaign_id)
+  const [editingId, setEditingId] = useState<string | null>(null);
+
   const [title, setTitle] = useState('');
   const [type, setType] = useState<'Flash Sale' | 'Festival Gala' | 'Bank Offer' | 'BOGO'>(
     'Flash Sale'
   );
   const [discountLabel, setDiscountLabel] = useState('Up to 30% Off Select Flagships');
-  const [validUntil, setValidUntil] = useState('Dec 31, 2026');
+  const [validUntil, setValidUntil] = useState('2026-12-31');
+  const [isActive, setIsActive] = useState<boolean>(true);
 
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    adminAddOfferCampaign({
-      title: title.trim(),
-      type,
-      discountLabel,
-      validUntil,
-      active: true,
-    });
-    setIsAddOpen(false);
+  const loadCampaigns = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const list = await getOfferCampaignsApi();
+      if (list.length > 0) {
+        setCampaigns(list);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCampaigns();
+  }, [loadCampaigns]);
+
+  const openCreateModal = () => {
+    setEditingId(null);
     setTitle('');
+    setType('Flash Sale');
+    setDiscountLabel('Up to 30% Off Select Flagships');
+    setValidUntil('2026-12-31');
+    setIsActive(true);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (camp: OfferCampaignItem) => {
+    setEditingId(camp.id);
+    setTitle(camp.title);
+    setType(camp.type);
+    setDiscountLabel(camp.discountLabel);
+    setValidUntil(camp.validUntil ? camp.validUntil.split('T')[0] : '2026-12-31');
+    setIsActive(Boolean(camp.active));
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const nowIso = new Date().toISOString();
+      const userId = String(authUser?.id || 'ADMIN');
+
+      if (editingId) {
+        // UPDATE MODE
+        const res = await updateOfferCampaignApi({
+          campaign_id: editingId,
+          campaign_title: title.trim(),
+          campaign_type: type,
+          discount_label: discountLabel.trim(),
+          valid_until: validUntil,
+          is_active: isActive ? 1 : 0,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          modified_by: userId,
+          modified_date: nowIso,
+        });
+
+        if (!res.success) {
+          showToast?.(res.message || 'Failed to update campaign', 'error');
+          return;
+        }
+
+        setCampaigns((prev) =>
+          prev.map((c) =>
+            c.id === editingId
+              ? {
+                  ...c,
+                  title: title.trim(),
+                  type,
+                  discountLabel: discountLabel.trim(),
+                  validUntil,
+                  active: isActive,
+                }
+              : c
+          )
+        );
+        showToast?.(res.message || 'Campaign updated successfully', 'success');
+      } else {
+        // INSERT MODE
+        const res = await insertOfferCampaignApi({
+          campaign_title: title.trim(),
+          campaign_type: type,
+          discount_label: discountLabel.trim(),
+          valid_until: validUntil,
+          is_active: isActive ? 1 : 0,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          created_by: userId,
+          created_date: nowIso,
+        });
+
+        if (!res.success) {
+          showToast?.(res.message || 'Failed to create campaign', 'error');
+          return;
+        }
+
+        showToast?.(res.message || 'Campaign launched successfully', 'success');
+      }
+
+      setIsModalOpen(false);
+      await loadCampaigns();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (camp: OfferCampaignItem) => {
+    if (togglingId === camp.id) return;
+    const nextActive = !camp.active;
+
+    setTogglingId(camp.id);
+    try {
+      const res = await updateOfferCampaignApi({
+        campaign_id: camp.id,
+        campaign_title: camp.title,
+        campaign_type: camp.type,
+        discount_label: camp.discountLabel,
+        valid_until: camp.validUntil ? camp.validUntil.split('T')[0] : '2026-12-31',
+        is_active: nextActive ? 1 : 0,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        modified_by: String(authUser?.id || 'ADMIN'),
+        modified_date: new Date().toISOString(),
+      });
+
+      if (!res.success) {
+        showToast?.(res.message || 'Failed to update status', 'error');
+        return;
+      }
+
+      setCampaigns((prev) =>
+        prev.map((c) => (c.id === camp.id ? { ...c, active: nextActive } : c))
+      );
+      showToast?.(
+        nextActive ? 'Campaign activated' : 'Campaign paused',
+        'success'
+      );
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const handleDelete = async (camp: OfferCampaignItem) => {
+    if (deletingId === camp.id) return;
+
+    setDeletingId(camp.id);
+    try {
+      const res = await deleteOfferCampaignApi({
+        campaign_id: camp.id,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+
+      if (!res.success) {
+        showToast?.(res.message || 'Failed to delete campaign', 'error');
+        return;
+      }
+
+      setCampaigns((prev) => prev.filter((c) => c.id !== camp.id));
+      showToast?.(res.message || 'Campaign deleted successfully', 'success');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -612,73 +775,135 @@ export const AdminOffersModule: React.FC = () => {
           Manage Flash Sales, Festival Galas, Bank Rebates, and BOGO Merchandising Campaigns.
         </div>
         <button
-          onClick={() => setIsAddOpen(true)}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          type="button"
+          disabled={isSaving}
+          onClick={openCreateModal}
+          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Campaign</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {offerCampaigns.map((camp) => (
-          <div
-            key={camp.id}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex items-start justify-between gap-4"
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold uppercase">
-                  {camp.type}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                    camp.active
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
-                  }`}
-                >
-                  {camp.active ? 'Live' : 'Paused'}
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                {camp.title}
-              </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-400">{camp.discountLabel}</p>
-              <p className="text-[11px] text-slate-400">Valid until: {camp.validUntil}</p>
-            </div>
-            <button
-              onClick={() => adminToggleOfferCampaign(camp.id)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 cursor-pointer"
+      {isLoading ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
+          Loading promotion campaigns...
+        </div>
+      ) : campaigns.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
+          No promotion campaigns found. Click "New Campaign" to create one.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {campaigns.map((camp) => (
+            <div
+              key={camp.id}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4"
             >
-              {camp.active ? 'Pause' : 'Activate'}
-            </button>
-          </div>
-        ))}
-      </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold uppercase">
+                      {camp.type}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        camp.active
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                      }`}
+                    >
+                      {camp.active ? 'Live' : 'Paused'}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-slate-400">{camp.id}</span>
+                </div>
 
-      {isAddOpen && (
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 pt-1">
+                  <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                  {camp.title}
+                </h4>
+                <p className="text-xs text-slate-600 dark:text-slate-400">{camp.discountLabel}</p>
+                <p className="text-[11px] text-slate-400">Valid until: {camp.validUntil}</p>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <button
+                  type="button"
+                  disabled={togglingId === camp.id || deletingId === camp.id}
+                  onClick={() => handleToggleActive(camp)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                >
+                  {togglingId === camp.id
+                    ? 'Updating...'
+                    : camp.active
+                    ? 'Pause'
+                    : 'Activate'}
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={deletingId === camp.id}
+                    onClick={() => openEditModal(camp)}
+                    className="px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={deletingId === camp.id}
+                    onClick={() => handleDelete(camp)}
+                    className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{deletingId === camp.id ? 'Deleting...' : 'Delete'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">
-              Create Promotion Campaign
-            </h3>
-            <form onSubmit={handleAdd} className="space-y-3 text-xs">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                {editingId ? 'Edit Promotion Campaign' : 'Create Promotion Campaign'}
+              </h3>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="font-semibold block mb-1">Campaign Title</label>
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Weekend Cyber Tech Drop"
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
+
               <div>
                 <label className="font-semibold block mb-1">Campaign Type</label>
                 <select
+                  disabled={isSaving}
                   value={type}
                   onChange={(e) => setType(e.target.value as typeof type)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -689,39 +914,71 @@ export const AdminOffersModule: React.FC = () => {
                   <option value="BOGO">BOGO</option>
                 </select>
               </div>
+
               <div>
                 <label className="font-semibold block mb-1">Discount Offer Headline</label>
                 <input
                   type="text"
                   required
+                  disabled={isSaving}
                   value={discountLabel}
                   onChange={(e) => setDiscountLabel(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
+
               <div>
                 <label className="font-semibold block mb-1">Validity Window</label>
                 <input
-                  type="text"
+                  type="date"
                   required
+                  disabled={isSaving}
                   value={validUntil}
                   onChange={(e) => setValidUntil(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
+
+              {/* Is Active Checkbox */}
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer select-none">
+                <div>
+                  <span className="font-semibold text-slate-900 dark:text-white block">
+                    Is Active
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Make this promotion campaign live on the storefront immediately
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={isSaving}
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                />
+              </label>
+
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsAddOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  disabled={isSaving}
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSaving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  Launch Campaign
+                  {isSaving
+                    ? editingId
+                      ? 'Updating...'
+                      : 'Launching...'
+                    : editingId
+                    ? 'Update Campaign'
+                    : 'Launch Campaign'}
                 </button>
               </div>
             </form>

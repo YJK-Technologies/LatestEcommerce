@@ -6,7 +6,7 @@ import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, Shield
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner } from '../../types';
 import {
-  searchHeroBannersApi,
+  getHeroBannersApi,
   insertHeroBanner,
   deleteHeroBanner,
 } from '../../services/heroBannerService';
@@ -742,6 +742,7 @@ export const AdminBannersModule: React.FC = () => {
   } = useShop();
 
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [hasLoadedBanners, setHasLoadedBanners] = useState(false);
   const [isLoadingBanners, setIsLoadingBanners] = useState(false);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -762,15 +763,14 @@ export const AdminBannersModule: React.FC = () => {
   const loadBanners = useCallback(async () => {
     setIsLoadingBanners(true);
     try {
-      const list = await searchHeroBannersApi({
-        banner_title: '',
-        category_link: '',
+      const list = await getHeroBannersApi({
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
       setBanners(list);
     } finally {
       setIsLoadingBanners(false);
+      setHasLoadedBanners(true);
     }
   }, []);
 
@@ -888,7 +888,7 @@ export const AdminBannersModule: React.FC = () => {
         </button>
       </div>
 
-      {isLoadingBanners ? (
+      {isLoadingBanners && !hasLoadedBanners ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
           Loading hero banners...
         </div>

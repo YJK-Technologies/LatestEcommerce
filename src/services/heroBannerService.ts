@@ -1,3 +1,4 @@
+// heroBannerService.ts
 import { Banner } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
 import { bufferToImageSrc } from "./categoryService";
@@ -23,8 +24,6 @@ export interface HeroBannerSearchRow {
 }
 
 export interface HeroBannerSearchParams {
-  banner_title?: string;
-  category_link?: string;
   company_code: string;
   location_code: string;
 }
@@ -72,7 +71,7 @@ export function mapHeroBannerRow(row: HeroBannerSearchRow, index: number): Banne
   };
 }
 
-export async function searchHeroBannersApi(
+export async function getHeroBannersApi(
   params: HeroBannerSearchParams
 ): Promise<Banner[]> {
   try {
@@ -80,12 +79,10 @@ export async function searchHeroBannersApi(
       | HeroBannerSearchRow[]
       | string
       | { data?: HeroBannerSearchRow[]; recordset?: HeroBannerSearchRow[] }
-    >("/searchHeroBanners", {
+    >("/getHeroBanners", {
       method: "POST",
       requiresAuth: false,
       body: JSON.stringify({
-        banner_title: (params.banner_title || "").trim(),
-        category_link: (params.category_link || "").trim(),
         company_code: params.company_code.trim(),
         location_code: params.location_code.trim(),
       }),
@@ -108,7 +105,7 @@ export async function searchHeroBannersApi(
   } catch (err) {
     const apiErr = err as ApiError;
     if (apiErr?.status === 404) return [];
-    console.error("Error in searchHeroBannersApi:", apiErr?.message || err);
+    console.error("Error in getHeroBannersApi:", apiErr?.message || err);
     return [];
   }
 }

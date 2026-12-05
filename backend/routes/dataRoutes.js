@@ -157,7 +157,7 @@ router.post("/store_settingsLoopInsert", dataController.store_settingsLoopInsert
 router.post("/store_settingsLoopUpdate", dataController.store_settingsLoopUpdate);
 router.post("/store_settingsLoopDelete", dataController.store_settingsLoopDelete);
 router.post("/searchProductColors", dataController.searchProductColors);
-router.post("/searchHeroBanners", dataController.searchHeroBanners);
+router.post("/getHeroBanners", dataController.getHeroBanners);
 router.post("/productWishlistInsert", dataController.productWishlistInsert);
 router.post("/productWishlistDelete", dataController.productWishlistDelete);
 router.post("/getProductWishlist", dataController.getProductWishlist);

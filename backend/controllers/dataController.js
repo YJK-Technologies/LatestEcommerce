@@ -3611,38 +3611,24 @@ const serviceable_pincodesLoopDelete = async (req, res) => {
 };
 
 const hero_bannersInsert = async (req, res) => {
-  const {
-    banner_id,
-    badge_text,
-    banner_title,
-    banner_subtitle,
-    cta_text,
-    category_link,
-    image_url,
-    banner_theme,
-    accent_color,
-    display_order,
-    is_active,
-    company_code,
-    location_code,
-    created_by,
-  } = req.body;
+  const { banner_id, badge_text, banner_title, banner_subtitle, cta_text, category_link, image_url, banner_theme,
+    accent_color, display_order, is_active, company_code, location_code, created_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("banner_id", sql.NVarChar, banner_id || "")
-      .input("badge_text", sql.NVarChar, badge_text || "")
-      .input("banner_title", sql.NVarChar, banner_title || "")
-      .input("banner_subtitle", sql.NVarChar, banner_subtitle || "")
-      .input("cta_text", sql.NVarChar, cta_text || "")
-      .input("category_link", sql.NVarChar, category_link || "")
+      .input("banner_id", sql.NVarChar, banner_id)
+      .input("badge_text", sql.NVarChar, badge_text)
+      .input("banner_title", sql.NVarChar, banner_title)
+      .input("banner_subtitle", sql.NVarChar, banner_subtitle)
+      .input("cta_text", sql.NVarChar, cta_text)
+      .input("category_link", sql.NVarChar, category_link)
       .input("image_url", sql.VarBinary(sql.MAX), toImageBuffer(image_url))
-      .input("banner_theme", sql.NVarChar, banner_theme || "")
-      .input("accent_color", sql.NVarChar, accent_color || "")
-      .input("display_order", sql.Int, Number(display_order) || 1)
-      .input("is_active", sql.Bit, is_active ?? 1)
+      .input("banner_theme", sql.NVarChar, banner_theme)
+      .input("accent_color", sql.NVarChar, accent_color)
+      .input("display_order", sql.Int, display_order)
+      .input("is_active", sql.Bit, is_active)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
@@ -3657,38 +3643,24 @@ const hero_bannersInsert = async (req, res) => {
 
 
 const hero_bannersUpdate = async (req, res) => {
-  const {
-    banner_id,
-    badge_text,
-    banner_title,
-    banner_subtitle,
-    cta_text,
-    category_link,
-    image_url,
-    banner_theme,
-    accent_color,
-    display_order,
-    is_active,
-    company_code,
-    location_code,
-    modified_by,
-  } = req.body;
+  const { banner_id, badge_text, banner_title, banner_subtitle, cta_text, category_link,image_url, banner_theme, accent_color,
+    display_order, is_active, company_code, location_code, modified_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "U")
-      .input("banner_id", sql.NVarChar, banner_id || "")
-      .input("badge_text", sql.NVarChar, badge_text || "")
-      .input("banner_title", sql.NVarChar, banner_title || "")
-      .input("banner_subtitle", sql.NVarChar, banner_subtitle || "")
-      .input("cta_text", sql.NVarChar, cta_text || "")
-      .input("category_link", sql.NVarChar, category_link || "")
-      .input("image_url", sql.VarBinary(sql.MAX), req.file ? req.file.buffer : toImageBuffer(image_url))
-      .input("banner_theme", sql.NVarChar, banner_theme || "")
-      .input("accent_color", sql.NVarChar, accent_color || "")
-      .input("display_order", sql.Int, Number(display_order) || 1)
-      .input("is_active", sql.Bit, is_active ?? 1)
+      .input("banner_id", sql.NVarChar, banner_id)
+      .input("badge_text", sql.NVarChar, badge_text)
+      .input("banner_title", sql.NVarChar, banner_title)
+      .input("banner_subtitle", sql.NVarChar, banner_subtitle)
+      .input("cta_text", sql.NVarChar, cta_text)
+      .input("category_link", sql.NVarChar, category_link)
+      .input("image_url", sql.VarBinary(sql.MAX), toImageBuffer(image_url))
+      .input("banner_theme", sql.NVarChar, banner_theme)
+      .input("accent_color", sql.NVarChar, accent_color)
+      .input("display_order", sql.Int, display_order)
+      .input("is_active", sql.Bit, is_active)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
@@ -3702,17 +3674,16 @@ const hero_bannersUpdate = async (req, res) => {
 };
 
 const hero_bannersDelete = async (req, res) => {
-  const { banner_id, category_link, company_code, location_code } = req.body;
+  const { banner_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("banner_id", sql.NVarChar, banner_id)
-      .input("category_link", sql.NVarChar, category_link)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_hero_banners @mode, @banner_id, '', '', '', '', @category_link, NULL, '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC sp_hero_banners @mode, @banner_id, '', '', '', '', '', NULL, '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, message: "hero banners deleted successfully" });
   } catch (err) {
@@ -3721,24 +3692,17 @@ const hero_bannersDelete = async (req, res) => {
   }
 };
 
-const searchHeroBanners = async (req, res) => {
-  const {
-    banner_title,
-    category_link,
-    company_code,
-    location_code,
-  } = req.body;
+const getHeroBanners = async (req, res) => {
+  const { company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool
       .request()
-      .input("mode", sql.NVarChar, "SC")
-      .input("banner_title", sql.NVarChar, banner_title)
-      .input("category_link", sql.NVarChar, category_link)
+      .input("mode", sql.NVarChar, "S")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_hero_banners @mode, '', '', '', '', '', @category_link, NULL, '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC sp_hero_banners @mode, '', '', '', '', '', '', NULL, '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset);
@@ -4255,7 +4219,7 @@ module.exports = {
   store_settingsLoopInsert, 
   store_settingsLoopUpdate, 
   store_settingsLoopDelete,
-  searchHeroBanners,
+  getHeroBanners,
   getProductWishlist
 
 };

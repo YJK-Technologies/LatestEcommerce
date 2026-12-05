@@ -44,7 +44,7 @@ const DepartmentCategoryCard: React.FC<{
 };
 
 export const HomePage: React.FC = () => {
-  const { allProducts, bannersList, categoriesList, categoriesLoading, navigate, setSelectedCategorySlug, formatPrice } = useShop();
+  const { allProducts, bannersList, categoriesList, categoriesLoading, navigate, setSelectedCategorySlug } = useShop();
 
   const [currentSlide, setCurrentSlide] = useState(0);
 

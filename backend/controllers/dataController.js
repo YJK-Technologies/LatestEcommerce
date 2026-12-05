@@ -3810,13 +3810,12 @@ const hero_bannersLoopDelete = async (req, res) => {
 };
 
 const store_settingsInsert = async (req, res) => {
-  const { setting_id, store_name, support_email, support_phone, gst_rate, free_shipping_threshold, enable_cod, enable_guest_checkout, maintenance_mode, company_code, location_code, created_by, created_date } = req.body;
+  const {  store_name, support_email, support_phone, gst_rate, free_shipping_threshold, enable_cod, enable_guest_checkout, maintenance_mode, company_code, location_code, created_by, created_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("setting_id", sql.Int, setting_id)
       .input("store_name", sql.NVarChar, store_name)
       .input("support_email", sql.NVarChar, support_email)
       .input("support_phone", sql.NVarChar, support_phone)
@@ -3829,7 +3828,7 @@ const store_settingsInsert = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_store_settings @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @company_code, @location_code, @created_by, @created_date, '', ''`);
+      .query(`EXEC sp_store_settings @mode, 0, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @company_code, @location_code, @created_by, @created_date, '', ''`);
 
     res.status(200).json({ success: true, message: "store settings inserted successfully" });
   } catch (err) {
@@ -5222,6 +5221,51 @@ const return_requestsLoopDelete = async (req, res) => {
   }
 };
 
+const offer_campaignsGet = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query( `EXEC sp_offer_campaigns @mode, '', '', '', '', NULL, 0, @company_code, @location_code, '', NULL, '', NULL`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset);
+    } else {
+      res.status(404).json("Data not found");
+    }
+  } catch (err) {
+    console.error("Error during offer campaigns search:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const store_settingsGet = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "S")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_store_settings @mode, 0, '', '', '', 0, 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset);
+    } else {
+      res.status(404).json("Data not found");
+    }
+  } catch (err) {
+    console.error("Error during store settings search:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code added By Ramya  on 05-12-2026
 
 module.exports = {
@@ -5412,7 +5456,9 @@ module.exports = {
   return_requestsUpdate, 
   return_requestsDelete,
   return_requestsLoopInsert,
-   return_requestsLoopUpdate,
-   return_requestsLoopDelete
+  return_requestsLoopUpdate,
+  return_requestsLoopDelete,
+  offer_campaignsGet,
+  store_settingsGet
 
 };

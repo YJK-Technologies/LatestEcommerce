@@ -1,22 +1,10 @@
-import React, { useState } from 'react';
+//AdminOperationsModules.tsx
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { INSERT_CONFIG } from '../../config/insertConfig';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import {
-  Star,
-  CheckCircle2,
-  EyeOff,
-  Trash2,
-  MessageSquare,
-  RotateCcw,
-  Search,
-  CreditCard,
-  Truck,
-  MapPin,
-  Download,
-  BarChart3,
-  Save,
-  Sliders,
-} from 'lucide-react';
+import { getStoreSettingsApi, insertStoreSettingsApi, } from '../../services/storeSettingsService';
+import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, } from 'lucide-react';
 
 export const AdminReviewsModule: React.FC = () => {
   const { adminReviews, adminModerateReview, adminDeleteReview } = useShop();
@@ -554,12 +542,66 @@ export const AdminReportsModule: React.FC = () => {
 };
 
 export const AdminSettingsModule: React.FC = () => {
-  const { storeSettings, adminUpdateStoreSettings } = useShop();
+  const { storeSettings, adminUpdateStoreSettings, authUser, showToast } = useShop();
   const [form, setForm] = useState(storeSettings);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+const updateSettingsRef = useRef(adminUpdateStoreSettings);
+  updateSettingsRef.current = adminUpdateStoreSettings;
+
+  const loadStoreSettings = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const saved = await getStoreSettingsApi(
+        INSERT_CONFIG.company_code,
+        INSERT_CONFIG.location_code
+      );
+      if (saved) {
+        setForm(saved);
+        updateSettingsRef.current(saved);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStoreSettings();
+  }, [loadStoreSettings]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    adminUpdateStoreSettings(form);
+    if (isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const res = await insertStoreSettingsApi({
+        store_name: form.storeName.trim(),
+        support_email: form.supportEmail.trim(),
+        support_phone: form.supportPhone.trim(),
+        gst_rate: Number(form.gstRate) || 0,
+        free_shipping_threshold: Number(form.freeShippingThreshold) || 0,
+        enable_cod: form.enableCod ? 1 : 0,
+        enable_guest_checkout: form.enableGuestCheckout ? 1 : 0,
+        maintenance_mode: form.maintenanceMode ? 1 : 0,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: String(authUser?.id || 'ADMIN'),
+        created_date: new Date().toISOString(),
+      });
+
+      if (!res.success) {
+        showToast('Save Failed', res.message || 'Could not save store configuration', 'error');
+        return;
+      }
+
+      adminUpdateStoreSettings(form);
+      showToast('Settings Saved', res.message || 'Store configuration updated', 'success');
+      await loadStoreSettings();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -567,11 +609,14 @@ export const AdminSettingsModule: React.FC = () => {
       onSubmit={handleSave}
       className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-w-3xl space-y-5 text-xs"
     >
-      <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
-        <Sliders className="w-4 h-4 text-indigo-600" />
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-          Global Store Configuration & Checkout Rules
-        </h3>
+      <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Sliders className="w-4 h-4 text-indigo-600" />
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            Global Store Configuration & Checkout Rules
+          </h3>
+        </div>
+        {isLoading && <span className="text-[11px] text-slate-400">Syncing...</span>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -580,6 +625,7 @@ export const AdminSettingsModule: React.FC = () => {
           <input
             type="text"
             required
+            disabled={isSaving}
             value={form.storeName}
             onChange={(e) => setForm({ ...form, storeName: e.target.value })}
             className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -590,6 +636,7 @@ export const AdminSettingsModule: React.FC = () => {
           <input
             type="email"
             required
+            disabled={isSaving}
             value={form.supportEmail}
             onChange={(e) => setForm({ ...form, supportEmail: e.target.value })}
             className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -600,6 +647,7 @@ export const AdminSettingsModule: React.FC = () => {
           <input
             type="text"
             required
+            disabled={isSaving}
             value={form.supportPhone}
             onChange={(e) => setForm({ ...form, supportPhone: e.target.value })}
             className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
@@ -612,6 +660,7 @@ export const AdminSettingsModule: React.FC = () => {
               type="number"
               min={0}
               max={28}
+              disabled={isSaving}
               value={form.gstRate}
               onChange={(e) => setForm({ ...form, gstRate: Number(e.target.value) })}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 tabular-nums"
@@ -622,6 +671,7 @@ export const AdminSettingsModule: React.FC = () => {
             <input
               type="number"
               min={0}
+              disabled={isSaving}
               value={form.freeShippingThreshold}
               onChange={(e) =>
                 setForm({ ...form, freeShippingThreshold: Number(e.target.value) })
@@ -644,6 +694,7 @@ export const AdminSettingsModule: React.FC = () => {
           </div>
           <input
             type="checkbox"
+            disabled={isSaving}
             checked={form.enableCod}
             onChange={(e) => setForm({ ...form, enableCod: e.target.checked })}
             className="w-4 h-4 accent-indigo-600"
@@ -661,6 +712,7 @@ export const AdminSettingsModule: React.FC = () => {
           </div>
           <input
             type="checkbox"
+            disabled={isSaving}
             checked={form.enableGuestCheckout}
             onChange={(e) => setForm({ ...form, enableGuestCheckout: e.target.checked })}
             className="w-4 h-4 accent-indigo-600"
@@ -678,6 +730,7 @@ export const AdminSettingsModule: React.FC = () => {
           </div>
           <input
             type="checkbox"
+            disabled={isSaving}
             checked={form.maintenanceMode}
             onChange={(e) => setForm({ ...form, maintenanceMode: e.target.checked })}
             className="w-4 h-4 accent-indigo-600"
@@ -688,10 +741,11 @@ export const AdminSettingsModule: React.FC = () => {
       <div className="pt-2">
         <button
           type="submit"
-          className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center gap-2 cursor-pointer"
+          disabled={isSaving}
+          className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold flex items-center gap-2 cursor-pointer"
         >
           <Save className="w-4 h-4" />
-          <span>Save Store Configuration</span>
+          <span>{isSaving ? 'Saving...' : 'Save Store Configuration'}</span>
         </button>
       </div>
     </form>

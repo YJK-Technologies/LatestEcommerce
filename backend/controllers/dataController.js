@@ -4512,13 +4512,12 @@ const faqsLoopDelete = async (req, res) => {
 };
 
 const offer_campaignsInsert = async (req, res) => {
-  const { campaign_id, campaign_title, campaign_type, discount_label, valid_until, is_active, company_code, location_code, created_by, created_date } = req.body;
+  const {  campaign_title, campaign_type, discount_label, valid_until, is_active, company_code, location_code, created_by, created_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("campaign_id", sql.NVarChar, campaign_id)
       .input("campaign_title", sql.NVarChar, campaign_title)
       .input("campaign_type", sql.NVarChar, campaign_type)
       .input("discount_label", sql.NVarChar, discount_label)
@@ -4528,7 +4527,7 @@ const offer_campaignsInsert = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_offer_campaigns @mode, @campaign_id, @campaign_title, @campaign_type, @discount_label, @valid_until, @is_active, @company_code, @location_code, @created_by, @created_date, '', ''`);
+      .query(`EXEC sp_offer_campaigns @mode, '', @campaign_title, @campaign_type, @discount_label, @valid_until, @is_active, @company_code, @location_code, @created_by, @created_date, '', ''`);
 
     res.status(200).json({ success: true, message: "offer campaigns inserted successfully" });
   } catch (err) {

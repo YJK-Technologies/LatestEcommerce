@@ -56,6 +56,7 @@ import {
   insertProductApi,
   updateProductApi,
   deleteProductApi,
+  fetchStorefrontProducts
 } from '../services/productService';
 import {
   insertProductHighlightApi,
@@ -90,6 +91,12 @@ import {
   ProductVariantSearchPayload,
   ProductVariantRow,
 } from '../services/productVariantsService';
+import {
+  fetchUserCartApi,
+  insertCartItemApi,
+  updateCartItemApi,
+  deleteCartItemApi,
+} from '../services/cartService';
 
 export interface Toast {
   id: string;
@@ -435,25 +442,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [storeSettings]);
 
+  const activeCompanyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const activeLocationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
   // Products, Categories, Brands, Banners
-  const [allProducts, setAllProducts] = useState<Product[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_products');
-      return saved ? JSON.parse(saved) : initialProducts;
-    } catch {
-      return initialProducts;
-    }
-  });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('yjk_products', JSON.stringify(allProducts));
-    } catch {
-      // ignore
-    }
-  }, [allProducts]);
-
-  const [productsLoading, setProductsLoading] = useState<boolean>(false);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState<boolean>(true);
 
   const refreshProducts = async (companyCode?: string, locationCode?: string) => {
     const targetCompanyCode = companyCode || activeCompanyCode;
@@ -469,6 +470,27 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProductsLoading(false);
     }
   };
+
+  useEffect(() => {
+    const loadStorefrontCatalog = async () => {
+      setProductsLoading(true);
+      try {
+        const storefrontProducts = await fetchStorefrontProducts(
+          activeCompanyCode,
+          activeLocationCode
+        );
+        if (storefrontProducts.length > 0) {
+          setAllProducts(storefrontProducts);
+        }
+      } catch (err) {
+        console.error('Error loading storefront products:', err);
+      } finally {
+        setProductsLoading(false);
+      }
+    };
+
+    loadStorefrontCatalog();
+  }, [activeCompanyCode, activeLocationCode]);
 
   //With Default Localstorage Function
   // const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
@@ -606,6 +628,53 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [savedForLater, setSavedForLater] = useState<CartItem[]>([]);
 
+  const loadUserCart = async () => {
+    if (!isAuthenticated || !authUser?.id) return;
+    try {
+      const rows = await fetchUserCartApi({
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+
+      const activeItems: CartItem[] = [];
+      const savedItems: CartItem[] = [];
+
+      for (const row of rows) {
+        const matchedProduct = allProducts.find(
+          (p) => p.id.toLowerCase() === String(row.product_id || '').trim().toLowerCase()
+        );
+        if (!matchedProduct) continue;
+
+        const mapped: CartItem = {
+          cartItemId: Number(row.cart_item_id),
+          product: matchedProduct,
+          quantity: Number(row.product_quantity) || 1,
+          selectedColor: row.selected_color || undefined,
+          selectedSize: row.selected_size || undefined,
+          selectedStorage: row.selected_storage || undefined,
+        };
+
+        if (row.is_saved_for_later === true || row.is_saved_for_later === 1) {
+          savedItems.push(mapped);
+        } else {
+          activeItems.push(mapped);
+        }
+      }
+
+      setCart(activeItems);
+      setSavedForLater(savedItems);
+    } catch (err) {
+      console.error('Failed to load cart from backend:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthenticated && authUser?.id && allProducts.length > 0) {
+      loadUserCart();
+    }
+  }, [isAuthenticated, authUser?.id, allProducts.length]);
+
   useEffect(() => {
     try {
       localStorage.setItem('yjk_cart', JSON.stringify(cart));
@@ -614,52 +683,142 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [cart]);
 
-  const addToCart = (
+  const addToCart = async (
     product: Product,
     quantity = 1,
     color?: string,
     size?: string,
     storage?: string
   ) => {
+    const finalColor = color || product.colors?.[0]?.name || '';
+    const finalSize = size || product.sizes?.[0] || '';
+    const finalStorage = storage || product.storage?.[0] || '';
+
+    const existing = cart.find(
+      (item) =>
+        item.product.id === product.id &&
+        (item.selectedColor || '') === finalColor &&
+        (item.selectedSize || '') === finalSize &&
+        (item.selectedStorage || '') === finalStorage
+    );
+
+    if (isAuthenticated && authUser?.id) {
+      try {
+        if (existing?.cartItemId) {
+          await updateCartItemApi({
+            cart_item_id: existing.cartItemId,
+            user_id: authUser.id,
+            product_id: product.id,
+            product_quantity: existing.quantity + quantity,
+            selected_color: finalColor,
+            selected_size: finalSize,
+            selected_storage: finalStorage,
+            is_saved_for_later: 0,
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+            modified_by: authUser.id,
+          });
+        } else {
+          await insertCartItemApi({
+            user_id: authUser.id,
+            product_id: product.id,
+            product_quantity: quantity,
+            selected_color: finalColor,
+            selected_size: finalSize,
+            selected_storage: finalStorage,
+            is_saved_for_later: 0,
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+            created_by: authUser.id,
+          });
+        }
+        await loadUserCart();
+        showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
+        return;
+      } catch (err) {
+        console.error('Error saving cart item:', err);
+        showToast('Cart Error', 'Could not save item to your cart', 'error');
+        return;
+      }
+    }
+
+    // Guest fallback (localStorage)
     setCart((prev) => {
       const existingIndex = prev.findIndex(
         (item) =>
           item.product.id === product.id &&
-          item.selectedColor === (color || product.colors?.[0]?.name) &&
-          item.selectedSize === (size || product.sizes?.[0]) &&
-          item.selectedStorage === (storage || product.storage?.[0])
+          (item.selectedColor || '') === finalColor &&
+          (item.selectedSize || '') === finalSize &&
+          (item.selectedStorage || '') === finalStorage
       );
-
       if (existingIndex > -1) {
         const updated = [...prev];
-        updated[existingIndex].quantity += quantity;
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: updated[existingIndex].quantity + quantity,
+        };
         return updated;
       }
-
       return [
         ...prev,
         {
           product,
           quantity,
-          selectedColor: color || product.colors?.[0]?.name,
-          selectedSize: size || product.sizes?.[0],
-          selectedStorage: storage || product.storage?.[0],
+          selectedColor: finalColor || undefined,
+          selectedSize: finalSize || undefined,
+          selectedStorage: finalStorage || undefined,
         },
       ];
     });
-
     showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
   };
 
-  const removeFromCart = (productId: string) => {
+  const removeFromCart = async (productId: string) => {
+    const target = cart.find((item) => item.product.id === productId);
+    if (isAuthenticated && authUser?.id && target?.cartItemId) {
+      try {
+        await deleteCartItemApi({
+          cart_item_id: target.cartItemId,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
+        await loadUserCart();
+        showToast('Removed from Cart', 'Item removed from your shopping bag', 'info');
+        return;
+      } catch (err) {
+        console.error('Error deleting cart item:', err);
+      }
+    }
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
     showToast('Removed from Cart', 'Item removed from your shopping bag', 'info');
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = async (productId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(productId);
+      await removeFromCart(productId);
       return;
+    }
+    const target = cart.find((item) => item.product.id === productId);
+    if (isAuthenticated && authUser?.id && target?.cartItemId) {
+      try {
+        await updateCartItemApi({
+          cart_item_id: target.cartItemId,
+          user_id: authUser.id,
+          product_id: target.product.id,
+          product_quantity: quantity,
+          selected_color: target.selectedColor || '',
+          selected_size: target.selectedSize || '',
+          selected_storage: target.selectedStorage || '',
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+        await loadUserCart();
+        return;
+      } catch (err) {
+        console.error('Error updating cart quantity:', err);
+      }
     }
     setCart((prev) =>
       prev.map((item) =>
@@ -668,18 +827,81 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
-  const clearCart = () => setCart([]);
-
-  const saveForLater = (productId: string) => {
-    const item = cart.find((i) => i.product.id === productId);
-    if (item) {
-      setSavedForLater((prev) => [...prev, item]);
-      setCart((prev) => prev.filter((i) => i.product.id !== productId));
-      showToast('Saved for Later', 'Moved to saved items', 'info');
+  const clearCart = async () => {
+    if (isAuthenticated && authUser?.id) {
+      try {
+        await Promise.all(
+          cart
+            .filter((item) => item.cartItemId)
+            .map((item) =>
+              deleteCartItemApi({
+                cart_item_id: item.cartItemId!,
+                company_code: activeCompanyCode,
+                location_code: activeLocationCode,
+              })
+            )
+        );
+      } catch (err) {
+        console.error('Error clearing cart:', err);
+      }
     }
+    setCart([]);
   };
 
-  const moveToCartFromSaved = (item: CartItem) => {
+  const saveForLater = async (productId: string) => {
+    const item = cart.find((i) => i.product.id === productId);
+    if (!item) return;
+
+    if (isAuthenticated && authUser?.id && item.cartItemId) {
+      try {
+        await updateCartItemApi({
+          cart_item_id: item.cartItemId,
+          user_id: authUser.id,
+          product_id: item.product.id,
+          product_quantity: item.quantity,
+          selected_color: item.selectedColor || '',
+          selected_size: item.selectedSize || '',
+          selected_storage: item.selectedStorage || '',
+          is_saved_for_later: 1,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+        await loadUserCart();
+        showToast('Saved for Later', 'Moved to saved items', 'info');
+        return;
+      } catch (err) {
+        console.error('Error saving item for later:', err);
+      }
+    }
+    setSavedForLater((prev) => [...prev, item]);
+    setCart((prev) => prev.filter((i) => i.product.id !== productId));
+    showToast('Saved for Later', 'Moved to saved items', 'info');
+  };
+
+  const moveToCartFromSaved = async (item: CartItem) => {
+    if (isAuthenticated && authUser?.id && item.cartItemId) {
+      try {
+        await updateCartItemApi({
+          cart_item_id: item.cartItemId,
+          user_id: authUser.id,
+          product_id: item.product.id,
+          product_quantity: item.quantity,
+          selected_color: item.selectedColor || '',
+          selected_size: item.selectedSize || '',
+          selected_storage: item.selectedStorage || '',
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+        await loadUserCart();
+        showToast('Restored to Cart', 'Item returned to shopping cart', 'success');
+        return;
+      } catch (err) {
+        console.error('Error moving saved item to cart:', err);
+      }
+    }
     setSavedForLater((prev) => prev.filter((i) => i.product.id !== item.product.id));
     setCart((prev) => [...prev, item]);
     showToast('Restored to Cart', 'Item returned to shopping cart', 'success');
@@ -1187,14 +1409,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>([]);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
 
-  const activeCompanyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
-  const activeLocationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+  // const activeCompanyCode =
+  //   (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+  //   (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+  //   'YJKT';
+  // const activeLocationCode =
+  //   (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+  //   (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+  //   'PON001';
 
   const loadRecentSearches = async () => {
     if (!isAuthenticated || !authUser?.id) {

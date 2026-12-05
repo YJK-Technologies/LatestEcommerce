@@ -82,6 +82,7 @@ export interface Brand {
 }
 
 export interface CartItem {
+  cartItemId?: number;
   product: Product;
   quantity: number;
   selectedColor?: string;

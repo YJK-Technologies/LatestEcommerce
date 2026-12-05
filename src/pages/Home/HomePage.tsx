@@ -299,7 +299,7 @@ export const HomePage: React.FC = () => {
           {/* Flash Sale Product Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {flashSaleItems.map((prod) => (
-              <ProductCard key={prod.id} product={prod} />
+              <ProductCard key={`${prod.id}-${prod.image ? '1' : '0'}`} product={prod} />
             ))}
           </div>
         </div>
@@ -327,7 +327,7 @@ export const HomePage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {featuredBestSellers.map((prod) => (
-            <ProductCard key={prod.id} product={prod} />
+            <ProductCard key={`${prod.id}-${prod.image ? '1' : '0'}`} product={prod} />
           ))}
         </div>
       </section>
@@ -398,7 +398,7 @@ export const HomePage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {newArrivals.map((prod) => (
-            <ProductCard key={prod.id} product={prod} />
+            <ProductCard key={`${prod.id}-${prod.image ? '1' : '0'}`} product={prod} />
           ))}
         </div>
       </section>

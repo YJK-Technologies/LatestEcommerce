@@ -2722,7 +2722,26 @@ const productGetAll = async (req, res) => {
         @tempstr1='', @tempstr2='', @tempstr3='', @tempstr4='',
         @datetime1=NULL, @datetime2=NULL, @datetime3=NULL, @datetime4=NULL`);
 
-    res.status(200).json({ success: true, data: result.recordset || [] });
+    const products = result.recordsets?.[0] || [];
+    const stockRows = result.recordsets?.[1] || [];
+
+    const stockMap = new Map();
+    for (const row of stockRows) {
+      const code = String(row.Item_code || "").trim().toUpperCase();
+      if (code) {
+        stockMap.set(code, Number(row.stock_qty) || 0);
+      }
+    }
+
+    const mergedProducts = products.map((item) => {
+      const code = String(item.Item_code || "").trim().toUpperCase();
+      return {
+        ...item,
+        stock_count: stockMap.has(code) ? stockMap.get(code) : 0,
+      };
+    });
+
+    res.status(200).json({ success: true, data: mergedProducts });
   } catch (err) {
     console.error("Error during productGetAll:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
@@ -2774,6 +2793,144 @@ const searchProductColors = async (req, res) => {
   }
 };
 //Code Ended By Pavun on 05-12-2026
+
+//Code added By Dinesh Gokul on 05-12-2026
+const cartGetAll = async (req, res) => {
+  const { user_id, company_code, location_code } = req.body;
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_cart_items] @mode, 0, @user_id, '', 0, '', '', '', 0, @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error in cartGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cartInsert = async (req, res) => {
+  const {
+    user_id,
+    product_id,
+    product_quantity,
+    selected_color,
+    selected_size,
+    selected_storage,
+    is_saved_for_later,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("product_quantity", sql.Int, Number(product_quantity) || 1)
+      .input("selected_color", sql.NVarChar, selected_color || "")
+      .input("selected_size", sql.NVarChar, selected_size || "")
+      .input("selected_storage", sql.NVarChar, selected_storage || "")
+      .input("is_saved_for_later", sql.Bit, is_saved_for_later ? 1 : 0)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by || user_id)
+      .query(`EXEC [dbo].[sp_cart_items] @mode, 0, @user_id, @product_id, @product_quantity, @selected_color, @selected_size, @selected_storage, @is_saved_for_later, @company_code, @location_code, @created_by, '', '', ''`);
+
+    const cartItemId = result.recordset?.[0]?.cart_item_id || null;
+    res.status(200).json({ success: true, cart_item_id: cartItemId, message: "Cart item inserted" });
+  } catch (err) {
+    console.error("Error in cartInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cartUpdate = async (req, res) => {
+  const {
+    cart_item_id,
+    user_id,
+    product_id,
+    product_quantity,
+    selected_color,
+    selected_size,
+    selected_storage,
+    is_saved_for_later,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("cart_item_id", sql.Int, Number(cart_item_id))
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("product_quantity", sql.Int, Number(product_quantity) || 1)
+      .input("selected_color", sql.NVarChar, selected_color || "")
+      .input("selected_size", sql.NVarChar, selected_size || "")
+      .input("selected_storage", sql.NVarChar, selected_storage || "")
+      .input("is_saved_for_later", sql.Bit, is_saved_for_later ? 1 : 0)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by || user_id)
+      .query(`EXEC [dbo].[sp_cart_items] @mode, @cart_item_id, @user_id, @product_id, @product_quantity, @selected_color, @selected_size, @selected_storage, @is_saved_for_later, @company_code, @location_code, '', '', @modified_by, ''`);
+
+    res.status(200).json({ success: true, message: "Cart item updated" });
+  } catch (err) {
+    console.error("Error in cartUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const cartDelete = async (req, res) => {
+  const { cart_item_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("cart_item_id", sql.Int, Number(cart_item_id))
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_cart_items] @mode, @cart_item_id, '', '', 0, '', '', '', 0, @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "Cart item deleted" });
+  } catch (err) {
+    console.error("Error in cartDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const productStorefrontGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SF")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+
+    if (result.recordsets && result.recordsets[0]?.length > 0) {
+      return res.status(200).json(result.recordsets);
+    }
+    return res.status(404).json({ message: "Data not found" });
+  } catch (err) {
+    console.error("productStorefrontGetAll Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 05-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -2877,6 +3034,10 @@ module.exports = {
   searchProductVariants,
   getMeasurementType,
   productSearch,
-  searchProductColors
-
+  searchProductColors,
+  cartGetAll,
+  cartInsert,
+  cartUpdate,
+  cartDelete,
+  productStorefrontGetAll
 };

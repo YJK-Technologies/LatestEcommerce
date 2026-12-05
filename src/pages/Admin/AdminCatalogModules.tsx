@@ -350,7 +350,7 @@ export const AdminProductsModule: React.FC = () => {
       discount: calcDiscount,
       rating: 4.8,
       reviewsCount: 0,
-      inStock: newProd.inStock && Number(newProd.stockCount) > 0,
+      inStock: newProd.inStock,
       stockCount: Number(newProd.stockCount) || 0,
       gallery: newProd.image ? [newProd.image] : [],
       highlights: [],
@@ -378,7 +378,7 @@ export const AdminProductsModule: React.FC = () => {
           : mrp > 0
             ? Math.round(((mrp - sellingPrice) / mrp) * 100)
             : 0,
-      inStock: editingProduct.inStock && Number(editingProduct.stockCount) > 0,
+      inStock: editingProduct.inStock,
       tags: editingProduct.tagName
         ? editingProduct.tagName.split(',').map((t) => t.trim()).filter(Boolean)
         : editingProduct.tags,
@@ -974,11 +974,11 @@ export const AdminProductsModule: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Row 6: Register Brand, Our Brand, Item Group Code, Initial Stock */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {/* Row 6: Register Brand, Our Brand, Item Group Code */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                    <label className="font-semibold block mb-1">Register Brand *</label>
-                   <select
+                   <select  
                      required
                      disabled={productAttrsLoading}
                      value={newProd.registerBrand}
@@ -1033,16 +1033,6 @@ export const AdminProductsModule: React.FC = () => {
                      ))}
                    </select>
                  </div>
-                    <div>
-                      <label className="font-semibold block mb-1">Initial Stock</label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={newProd.stockCount}
-                        onChange={(e) => setNewProd({ ...newProd, stockCount: Number(e.target.value) })}
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                      />
-                    </div>
                   </div>
 
                   {/* Row 7: Delivery Estimate, Tag Name */}
@@ -1589,8 +1579,8 @@ export const AdminProductsModule: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Row 6: Register Brand, Our Brand, Item Group Code, Stock Count */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {/* Row 6: Register Brand, Our Brand, Item Group Code */}
+               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                    <label className="font-semibold block mb-1">Register Brand *</label>
                    <select
@@ -1654,21 +1644,6 @@ export const AdminProductsModule: React.FC = () => {
                      ))}
                    </select>
                  </div>
-                    <div>
-                      <label className="font-semibold block mb-1">Stock Count</label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={editingProduct.stockCount}
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            stockCount: Number(e.target.value),
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                      />
-                    </div>
                   </div>
 
                   {/* Row 7: Delivery Estimate, Tag Name */}

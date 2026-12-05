@@ -65,6 +65,7 @@ export const Header: React.FC = () => {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -93,6 +94,17 @@ export const Header: React.FC = () => {
     addRecentSearch(searchQuery.trim(), selectedSearchCat);
     setIsSearchFocused(false);
     navigate('products', { q: searchQuery.trim(), cat: selectedSearchCat });
+  };
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      setIsAccountOpen(false);
+      await signOut();
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const currentAddress =
@@ -572,14 +584,13 @@ export const Header: React.FC = () => {
                         </button>
 
                         <button
-                          onClick={() => {
-                            setIsAccountOpen(false);
-                            signOut();
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-semibold text-left transition-colors cursor-pointer"
+                          type="button"
+                          disabled={isLoggingOut}
+                          onClick={handleLogout}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-50 font-semibold text-left transition-colors cursor-pointer"
                         >
                           <LogOut className="w-4 h-4" />
-                          Sign Out / Logout
+                          <span>{isLoggingOut ? 'Signing Out...' : 'Sign Out / Logout'}</span>
                         </button>
                       </div>
                     </div>

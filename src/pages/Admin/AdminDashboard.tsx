@@ -128,7 +128,7 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   },
   categories: {
     title: 'Department & Category Hierarchy',
-    subtitle: 'Manage all 28+ storefront categories, subcategories, and visibility.',
+    subtitle: 'Manage all 28+ storefront departments, subcategories, and visibility.',
   },
   subcategories: {
     title: 'Subcategory Management',
@@ -206,12 +206,23 @@ export const AdminDashboard: React.FC = () => {
 
   const [activeModule, setActiveModule] = useState<AdminModuleId>('dashboard');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Admin Portal Login Gate State (User enters Email ID & Password)
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPass, setAdminPass] = useState('');
   const [authError, setAuthError] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -746,9 +757,11 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <button
-              onClick={signOut}
-              title="Sign Out"
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+              type="button"
+              disabled={isLoggingOut}
+              onClick={handleLogout}
+              title={isLoggingOut ? 'Signing Out...' : 'Sign Out'}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-50 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>

@@ -19,14 +19,76 @@ import {
   insertCategoryApi,
   updateCategoryApi,
   deleteCategoryApi,
+  searchSubcategoriesApi,
+  insertSubcategory,
+  updateSubcategoryApi,
+  deleteSubcategoryApi,
+  SubcategorySearchParams,
+  SubcategoryInsertPayload,
+  SubcategoryUpdatePayload,
+  SubcategoryDeletePayload,
 } from '../services/categoryService';
-import { loginUserByEmail, registerUserApi, RegisterUserPayload } from '../services/authService';
+import {
+  loginUserByEmail,
+  registerUserApi,
+  logoutUserApi,
+  RegisterUserPayload,
+} from '../services/authService';
 import { insertBrandApi, searchBrandsApi, updateBrandApi, deleteBrandApi, BrandInsertPayload, BrandUpdatePayload, BrandDeletePayload, } from '../services/brandService';
-
+import {
+  insertProductGalleryApi,
+  updateProductGalleryApi,
+  deleteProductGalleryApi,
+  searchProductGalleryApi,
+  ProductGalleryInsertPayload,
+  ProductGalleryUpdatePayload,
+  ProductGalleryDeletePayload,
+  ProductGallerySearchPayload,
+  ProductGalleryRow,
+} from '../services/productGalleryService';
 import {
   RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
   deleteUserRecentSearch,
 } from '../services/recentSearchService';
+import {
+  fetchAllProductsAdmin,
+  insertProductApi,
+  updateProductApi,
+  deleteProductApi,
+} from '../services/productService';
+import {
+  insertProductHighlightApi,
+  updateProductHighlightApi,
+  deleteProductHighlightApi,
+  searchProductHighlightsApi,
+  ProductHighlightInsertPayload,
+  ProductHighlightUpdatePayload,
+  ProductHighlightDeletePayload,
+  ProductHighlightSearchPayload,
+  ProductHighlightRow,
+} from '../services/productHighlightsService';
+import {
+  insertProductColorApi,
+  updateProductColorApi,
+  deleteProductColorApi,
+  searchProductColorsApi,
+  ProductColorInsertPayload,
+  ProductColorUpdatePayload,
+  ProductColorDeletePayload,
+  ProductColorSearchPayload,
+  ProductColorRow,
+} from '../services/productColorsService';
+import {
+  insertProductVariantApi,
+  updateProductVariantApi,
+  deleteProductVariantApi,
+  searchProductVariantsApi,
+  ProductVariantInsertPayload,
+  ProductVariantUpdatePayload,
+  ProductVariantDeletePayload,
+  ProductVariantSearchPayload,
+  ProductVariantRow,
+} from '../services/productVariantsService';
 
 export interface Toast {
   id: string;
@@ -49,10 +111,12 @@ interface ShopContextType {
   signIn: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
   signUp: (data: RegisterUserPayload) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
   quickDemoLogin: (role: 'customer' | 'admin') => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 
   // Products & Categories & Banners (Shared between Storefront & Admin)
   allProducts: Product[];
+  productsLoading: boolean;
+  refreshProducts: (companyCode?: string, locationCode?: string) => Promise<void>;
   categoriesList: Category[];
   categoriesLoading: boolean;
   refreshCategories: (companyCode?: string) => Promise<void>;
@@ -157,28 +221,39 @@ interface ShopContextType {
   toggleCurrency: () => void;
   formatPrice: (amount: number) => string;
 
-  //Brand
-  brandsLoading: boolean;
-  refreshBrands: (companyCode: string, locationCode: string, searchTerm?: string) => Promise<void>;
-
   // Admin Full-Fledged CRUD & Store Operations
   adminAddProduct: (product: Omit<Product, 'id'>) => void;
   adminUpdateProduct: (product: Product) => void;
   adminDeleteProduct: (productId: string) => void;
+
+  //category
   adminAddCategory: (category: Omit<Category, 'id'>) => void;
   adminUpdateCategory: (category: Category) => void;
   adminDeleteCategory: (id: string) => void;
-  adminAddSubcategory: (subcategory: Omit<Subcategory, 'id'>) => void;
-  adminUpdateSubcategory: (subcategory: Subcategory) => void;
-  adminDeleteSubcategory: (id: string) => void;
+
+  //subcategory
+  subcategoriesLoading: boolean;
+  refreshSubcategories: (params: SubcategorySearchParams) => Promise<void>;
+  adminAddSubcategory: (payload: SubcategoryInsertPayload, displayMeta?: { categoryName?: string; description?: string }) => Promise<{ success: boolean; message: string; subcategory?: Subcategory }>;
+  adminUpdateSubcategory: (payload: SubcategoryUpdatePayload, displaySubcategory?: Subcategory) => Promise<{ success: boolean; message: string }>;
+  adminDeleteSubcategory: (payload: SubcategoryDeletePayload) => Promise<{ success: boolean; message: string }>;
+
+  //brand
   adminAddBrand: (payload: BrandInsertPayload) => Promise<{ success: boolean; message: string; brand?: Brand }>;
   adminUpdateBrand: (payload: BrandUpdatePayload) => Promise<{ success: boolean; message: string }>;
   adminDeleteBrand: (payload: BrandDeletePayload) => Promise<{ success: boolean; message: string }>;
+  brandsLoading: boolean;
+  refreshBrands: (companyCode: string, locationCode: string, searchTerm?: string) => Promise<void>;
+
+  //coupon
   adminAddCoupon: (coupon: Coupon) => void;
   adminToggleCoupon: (code: string) => void;
   adminDeleteCoupon: (code: string) => void;
+
+  //banner
   adminAddBanner: (banner: Omit<BannerSlide, 'id'>) => void;
   adminDeleteBanner: (id: string) => void;
+
   adminUpdateUserStatus: (userId: string, status: 'Active' | 'Close') => void;
   adminUpdateUserTier: (userId: string, tier: 'Diamond VIP' | 'Gold' | 'Standard') => void;
   adminReviews: Review[];
@@ -194,6 +269,57 @@ interface ShopContextType {
   adminToggleOfferCampaign: (id: string) => void;
   storeSettings: StoreSettings;
   adminUpdateStoreSettings: (settings: StoreSettings) => void;
+
+  //product gallery
+  adminAddProductGallery: (payload: ProductGalleryInsertPayload) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
+  adminUpdateProductGallery: (payload: ProductGalleryUpdatePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
+  adminDeleteProductGallery: (payload: ProductGalleryDeletePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductGallery: (payload: ProductGallerySearchPayload, options?: { silent?: boolean }) => Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }>;
+
+  //product highlights
+  adminAddProductHighlight: (
+    payload: ProductHighlightInsertPayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminUpdateProductHighlight: (
+    payload: ProductHighlightUpdatePayload & { product_id?: string }
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteProductHighlight: (
+    payload: ProductHighlightDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductHighlights: (
+    payload: ProductHighlightSearchPayload,
+    options?: { silent?: boolean }
+  ) => Promise<{ success: boolean; message: string; rows: ProductHighlightRow[] }>;
+
+  //product colors
+  adminAddProductColor: (
+    payload: ProductColorInsertPayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminUpdateProductColor: (
+    payload: ProductColorUpdatePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteProductColor: (
+    payload: ProductColorDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductColors: (
+    payload: ProductColorSearchPayload,
+    options?: { silent?: boolean }
+  ) => Promise<{ success: boolean; message: string; rows: ProductColorRow[] }>;
+
+  //product measurement
+  adminAddProductVariant: (
+    payload: ProductVariantInsertPayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminUpdateProductVariant: (
+    payload: ProductVariantUpdatePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteProductVariant: (
+    payload: ProductVariantDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductVariants: (
+    payload: ProductVariantSearchPayload,
+    options?: { silent?: boolean }
+  ) => Promise<{ success: boolean; message: string; rows: ProductVariantRow[] }>;
 }
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
@@ -326,6 +452,23 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [allProducts]);
 
+  const [productsLoading, setProductsLoading] = useState<boolean>(false);
+
+  const refreshProducts = async (companyCode?: string, locationCode?: string) => {
+    const targetCompanyCode = companyCode || activeCompanyCode;
+    const targetLocationCode = locationCode || activeLocationCode;
+
+    setProductsLoading(true);
+    try {
+      const apiProducts = await fetchAllProductsAdmin(targetCompanyCode, targetLocationCode);
+      setAllProducts(apiProducts);
+    } catch (err) {
+      console.error('Error fetching products:', err);
+    } finally {
+      setProductsLoading(false);
+    }
+  };
+
   //With Default Localstorage Function
   // const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
   //   try {
@@ -356,7 +499,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const targetLocationCode =
       (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
       (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-      'LOC001';
+      'PON001';
 
     setCategoriesLoading(true);
     try {
@@ -730,7 +873,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (cart.length === 0) return null;
 
     const deliveryAddress =
-      addresses.find((a) => a.id === selectedAddressId) || addresses[0] || DEFAULT_ADDRESSES[0];
+      addresses.find((a) => a.id === selectedAddressId) || addresses[0];
 
     const orderNumber = `YJK-2026-${Math.floor(10000 + Math.random() * 90000)}`;
     const isCod = paymentMethod.toLowerCase().includes('cash');
@@ -1001,11 +1144,24 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     navigate(role === 'admin' ? 'admin' : 'home');
   };
 
-  const signOut = () => {
-    setAuthUser(null);
-    showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
-    if (activeRoute === 'admin' || activeRoute === 'account') {
-      navigate('auth');
+  const signOut = async () => {
+    const currentUser = authUser;
+
+    try {
+      await logoutUserApi({
+        email_id: currentUser?.email || '',
+        company_code: activeCompanyCode,
+        user_code: currentUser?.id || '',
+      });
+    } catch (err) {
+      console.error('Logout API error:', err);
+    } finally {
+      setAuthUser(null);
+      setRecentSearches([]);
+      showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
+      if (activeRoute === 'admin' || activeRoute === 'account') {
+        navigate('auth');
+      }
     }
   };
 
@@ -1165,23 +1321,117 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Admin Modules CRUD State & Handlers
-  const adminAddProduct = (prod: Omit<Product, 'id'>) => {
-    const newProduct: Product = {
-      ...prod,
-      id: 'prod-admin-' + Date.now(),
-    };
-    setAllProducts((prev) => [newProduct, ...prev]);
-    showToast('Catalog Updated', `Added "${prod.title.slice(0, 24)}" to store inventory`, 'success');
+  const adminAddProduct = async (prod: Omit<Product, 'id'>) => {
+    try {
+      await insertProductApi({
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        Item_variant: prod.category || '',
+        Item_name: prod.title,
+        Item_wigh: Number(prod.itemWeight) || 0,
+        Item_BaseUOM: prod.baseUom || '',
+        Item_SecondaryUOM: prod.secondaryUom || '',
+        Item_short_name: prod.shortName || '',
+        Item_Last_salesRate_ExTax: Number(prod.salesRateExTax) || 0,
+        Item_Last_salesRate_IncludingTax: Number(prod.salesRateIncTax) || 0,
+        Item_std_purch_price: Number(prod.purchasePrice) || 0,
+        Item_std_sales_price: Number(prod.price) || 0,
+        Item_purch_tax_type: prod.localPurchaseTaxType || '',
+        Item_sales_tax_type: prod.localSalesTaxType || '',
+        hsn: prod.hsnCode || '',
+        Item_Register_Brand: prod.registerBrand || '',
+        Item_Our_Brand: prod.ourBrand || '',
+        status: prod.status || 'Active',
+        item_images: prod.image || '',
+        Item_other_purch_taxtype: prod.otherPurchaseTaxType || '',
+        Item_other_sales_taxtype: prod.otherSalesTaxType || '',
+        MRP_Price: Number(prod.originalPrice) || 0,
+        discount_Percentage: Number(prod.discount) || 0,
+        item_group_code: prod.itemGroupCode || '',
+        brand_id: Number(prod.brand) || 0,
+        subcategory_id: Number(prod.subcategory) || 0,
+        in_stock: prod.inStock ? 1 : 0,
+        stock_count: Number(prod.stockCount) || 0,
+        is_best_seller: prod.isBestSeller ? 1 : 0,
+        is_new_arrival: prod.isNewArrival ? 1 : 0,
+        is_limited_offer: prod.isLimitedOffer ? 1 : 0,
+        free_delivery: prod.freeDelivery ? 1 : 0,
+        delivery_estimate: prod.deliveryEstimate || '',
+        product_description: prod.description || '',
+        tag_name: prod.tagName || (prod.tags || []).join(', '),
+        created_by: authUser?.id || 'admin',
+      });
+      await refreshProducts();
+      showToast('Catalog Updated', `Added "${prod.title.slice(0, 24)}" to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting product:', err);
+      showToast('Insert Failed', (err as Error).message || 'Could not save product', 'error');
+    }
   };
 
-  const adminUpdateProduct = (prod: Product) => {
-    setAllProducts((prev) => prev.map((p) => (p.id === prod.id ? prod : p)));
-    showToast('Product Updated', `Saved changes to ${prod.title.slice(0, 24)}`, 'success');
+  const adminUpdateProduct = async (prod: Product) => {
+    try {
+      await updateProductApi({
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        Item_code: prod.id,
+        Item_variant: prod.category || '',
+        Item_name: prod.title,
+        Item_wigh: Number(prod.itemWeight) || 0,
+        Item_BaseUOM: prod.baseUom || '',
+        Item_SecondaryUOM: prod.secondaryUom || '',
+        Item_short_name: prod.shortName || '',
+        Item_Last_salesRate_ExTax: Number(prod.salesRateExTax) || 0,
+        Item_Last_salesRate_IncludingTax: Number(prod.salesRateIncTax) || 0,
+        Item_std_purch_price: Number(prod.purchasePrice) || 0,
+        Item_std_sales_price: Number(prod.price) || 0,
+        Item_purch_tax_type: prod.localPurchaseTaxType || '',
+        Item_sales_tax_type: prod.localSalesTaxType || '',
+        hsn: prod.hsnCode || '',
+        Item_Register_Brand: prod.registerBrand || '',
+        Item_Our_Brand: prod.ourBrand || '',
+        status: prod.status || 'Active',
+        item_images: prod.image || '',
+        Item_other_purch_taxtype: prod.otherPurchaseTaxType || '',
+        Item_other_sales_taxtype: prod.otherSalesTaxType || '',
+        MRP_Price: Number(prod.originalPrice) || 0,
+        discount_Percentage: Number(prod.discount) || 0,
+        item_group_code: prod.itemGroupCode || '',
+        brand_id: Number(prod.brand) || 0,
+        subcategory_id: Number(prod.subcategory) || 0,
+        in_stock: prod.inStock ? 1 : 0,
+        stock_count: Number(prod.stockCount) || 0,
+        is_best_seller: prod.isBestSeller ? 1 : 0,
+        is_new_arrival: prod.isNewArrival ? 1 : 0,
+        is_limited_offer: prod.isLimitedOffer ? 1 : 0,
+        free_delivery: prod.freeDelivery ? 1 : 0,
+        delivery_estimate: prod.deliveryEstimate || '',
+        product_description: prod.description || '',
+        tag_name: prod.tagName || (prod.tags || []).join(', '),
+        modified_by: authUser?.id || 'admin',
+      });
+      await refreshProducts();
+      showToast('Product Updated', `Saved changes to ${prod.title.slice(0, 24)}`, 'success');
+    } catch (err) {
+      console.error('Error updating product:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update product', 'error');
+    }
   };
 
-  const adminDeleteProduct = (productId: string) => {
-    setAllProducts((prev) => prev.filter((p) => p.id !== productId));
-    showToast('Product Removed', 'Removed item from store inventory', 'info');
+  const adminDeleteProduct = async (productId: string) => {
+    try {
+      await deleteProductApi({
+        Item_code: productId,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await refreshProducts();
+      showToast('Product Removed', 'Removed item from database', 'info');
+    } catch (err) {
+      console.error('Error deleting product:', err);
+      showToast('Delete Failed', (err as Error).message || 'Could not delete product', 'error');
+    }
   };
 
   const adminAddCategory = async (cat: Omit<Category, 'id'>) => {
@@ -1242,20 +1492,100 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const adminAddSubcategory = (sub: Omit<Subcategory, 'id'>) => {
-    const newSub: Subcategory = { ...sub, id: 'sub-' + Date.now() };
-    setSubcategoriesList((prev) => [newSub, ...prev]);
-    showToast('Subcategory Added', `${sub.name} added under ${sub.categoryName}`, 'success');
+  //Subcategory
+  const [subcategoriesLoading, setSubcategoriesLoading] = useState<boolean>(false);
+
+  const refreshSubcategories = async (params: SubcategorySearchParams) => {
+    setSubcategoriesLoading(true);
+    try {
+      const list = await searchSubcategoriesApi(params, categoriesList);
+      setSubcategoriesList(list);
+    } finally {
+      setSubcategoriesLoading(false);
+    }
   };
 
-  const adminUpdateSubcategory = (sub: Subcategory) => {
-    setSubcategoriesList((prev) => prev.map((s) => (s.id === sub.id ? sub : s)));
-    showToast('Subcategory Updated', `${sub.name} details saved`, 'success');
+  const adminUpdateSubcategory = async (
+    payload: SubcategoryUpdatePayload,
+    displaySubcategory?: Subcategory
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateSubcategoryApi(payload);
+
+    if (!result.success) {
+      showToast('Subcategory Update Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setSubcategoriesList((prev) =>
+      prev.map((s) =>
+        String(s.id) === String(payload.subcategory_id)
+          ? {
+            ...s,
+            name: payload.subcategory_name,
+            categoryId: payload.category_id,
+            categoryName: displaySubcategory?.categoryName || s.categoryName,
+            description: payload.subcategory_description ?? s.description,
+            displayOrder: payload.Display_Order,
+            status: payload.subcategory_status === 'Active' ? 'Active' : 'Close',
+          }
+          : s
+      )
+    );
+
+    showToast('Subcategory Updated', `${payload.subcategory_name} details saved`, 'success');
+    return { success: true, message: result.message };
   };
 
-  const adminDeleteSubcategory = (id: string) => {
-    setSubcategoriesList((prev) => prev.filter((s) => s.id !== id));
+  const adminDeleteSubcategory = async (
+    payload: SubcategoryDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteSubcategoryApi(payload);
+
+    if (!result.success) {
+      showToast('Subcategory Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setSubcategoriesList((prev) =>
+      prev.filter((s) => String(s.id) !== String(payload.subcategory_id))
+    );
     showToast('Subcategory Deleted', 'Subcategory removed from catalog', 'info');
+    return { success: true, message: result.message };
+  };
+
+  const adminAddSubcategory = async (
+    payload: SubcategoryInsertPayload,
+    displayMeta?: { categoryName?: string; description?: string }
+  ): Promise<{ success: boolean; message: string; subcategory?: Subcategory }> => {
+    const result = await insertSubcategory(payload, categoriesList);
+
+    if (!result.success || !result.subcategory) {
+      showToast('Subcategory Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    const matchedCat = categoriesList.find(
+      (c) => String(c.id) === String(result.subcategory!.categoryId)
+    );
+
+    const finalSubcategory: Subcategory = {
+      ...result.subcategory,
+      categoryName:
+        displayMeta?.categoryName || matchedCat?.name || result.subcategory.categoryName,
+      description:
+        displayMeta?.description !== undefined
+          ? displayMeta.description
+          : result.subcategory.description,
+    };
+
+    setSubcategoriesList((prev) => [finalSubcategory, ...prev]);
+    showToast(
+      'Subcategory Added',
+      `${finalSubcategory.name} added under ${finalSubcategory.categoryName}`,
+      'success'
+    );
+
+    return { success: true, message: result.message, subcategory: finalSubcategory };
   };
 
   const adminAddBrand = async (
@@ -1413,6 +1743,343 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Settings Saved', 'Global commerce configuration updated', 'success');
   };
 
+  //product gallery
+  const adminAddProductGallery = async (
+    payload: ProductGalleryInsertPayload
+  ): Promise<{ success: boolean; message: string; imageUrl?: string }> => {
+    const result = await insertProductGalleryApi(payload);
+
+    if (!result.success || !result.imageUrl) {
+      showToast('Gallery Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setAllProducts((prev) =>
+      prev.map((prod) => {
+        if (String(prod.id) !== String(payload.product_id)) return prod;
+        const nextGallery = [...(prod.gallery || [])];
+        const targetIdx = Math.max(0, Number(payload.sort_order || 1) - 1);
+        if (targetIdx < nextGallery.length) {
+          nextGallery.splice(targetIdx, 0, result.imageUrl!);
+        } else {
+          nextGallery.push(result.imageUrl!);
+        }
+        return { ...prod, gallery: nextGallery };
+      })
+    );
+
+    showToast('Gallery Updated', result.message, 'success');
+    return { success: true, message: result.message, imageUrl: result.imageUrl };
+  };
+
+  // In ShopProvider:
+  const adminUpdateProductGallery = async (
+    payload: ProductGalleryUpdatePayload & { product_id: string; index: number }
+  ): Promise<{ success: boolean; message: string; imageUrl?: string }> => {
+    const result = await updateProductGalleryApi(payload);
+
+    if (!result.success || !result.imageUrl) {
+      showToast('Gallery Update Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setAllProducts((prev) =>
+      prev.map((prod) => {
+        if (String(prod.id) !== String(payload.product_id)) return prod;
+        const nextGallery = [...(prod.gallery || [])];
+        if (payload.index >= 0 && payload.index < nextGallery.length) {
+          nextGallery[payload.index] = result.imageUrl!;
+        } else {
+          nextGallery.push(result.imageUrl!);
+        }
+        return { ...prod, gallery: nextGallery };
+      })
+    );
+
+    showToast('Gallery Updated', result.message, 'success');
+    return { success: true, message: result.message, imageUrl: result.imageUrl };
+  };
+
+  const adminDeleteProductGallery = async (
+    payload: ProductGalleryDeletePayload & { product_id: string; index: number }
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductGalleryApi({
+      gallery_id: payload.gallery_id,
+      company_code: payload.company_code,
+      location_code: payload.location_code,
+    });
+
+    if (!result.success) {
+      showToast('Gallery Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    setAllProducts((prev) =>
+      prev.map((prod) => {
+        if (String(prod.id) !== String(payload.product_id)) return prod;
+        const nextGallery = (prod.gallery || []).filter((_, i) => i !== payload.index);
+        return { ...prod, gallery: nextGallery };
+      })
+    );
+
+    showToast('Gallery Deleted', result.message, 'success');
+    return { success: true, message: result.message };
+  };
+
+  const adminSearchProductGallery = async (
+    payload: ProductGallerySearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }> => {
+    const result = await searchProductGalleryApi(payload);
+
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Gallery Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    const targetProductId = String(payload.product_id || '').trim();
+    if (targetProductId && result.rows.length > 0) {
+      const sortedUrls = [...result.rows]
+        .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+        .map((r) => r.image_url)
+        .filter(Boolean);
+
+      setAllProducts((prev) =>
+        prev.map((prod) =>
+          String(prod.id) === targetProductId ? { ...prod, gallery: sortedUrls } : prod
+        )
+      );
+    }
+
+    return result;
+  };
+
+  //product highlights
+  const adminAddProductHighlight = async (
+    payload: ProductHighlightInsertPayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await insertProductHighlightApi(payload);
+    if (!result.success) {
+      showToast('Highlight Insert Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Highlight Added', result.message, 'success');
+    return result;
+  };
+
+  const adminUpdateProductHighlight = async (
+    payload: ProductHighlightUpdatePayload & { product_id?: string }
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateProductHighlightApi(payload);
+    if (!result.success) {
+      showToast('Highlight Update Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Highlight Updated', result.message, 'success');
+    return result;
+  };
+
+  const adminDeleteProductHighlight = async (
+    payload: ProductHighlightDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductHighlightApi(payload);
+    if (!result.success) {
+      showToast('Highlight Delete Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Highlight Deleted', result.message, 'success');
+    return result;
+  };
+
+  const adminSearchProductHighlights = async (
+    payload: ProductHighlightSearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductHighlightRow[] }> => {
+    const result = await searchProductHighlightsApi(payload);
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Highlight Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    if (result.rows.length > 0) {
+      const byProduct = new Map<string, ProductHighlightRow[]>();
+      result.rows.forEach((row) => {
+        const pid = String(row.product_id || '').trim();
+        if (!pid) return;
+        const arr = byProduct.get(pid) || [];
+        arr.push(row);
+        byProduct.set(pid, arr);
+      });
+
+      if (byProduct.size > 0) {
+        setAllProducts((prev) =>
+          prev.map((prod) => {
+            const matched = byProduct.get(String(prod.id));
+            if (!matched) return prod;
+            const sortedTexts = [...matched]
+              .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+              .map((r) => r.highlight_text)
+              .filter(Boolean);
+            return { ...prod, highlights: sortedTexts };
+          })
+        );
+      }
+    }
+
+    return result;
+  };
+
+  //product colors
+  const adminAddProductColor = async (
+    payload: ProductColorInsertPayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await insertProductColorApi(payload);
+    if (!result.success) {
+      showToast('Color Insert Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Color Added', result.message, 'success');
+    return result;
+  };
+
+  const adminUpdateProductColor = async (
+    payload: ProductColorUpdatePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateProductColorApi(payload);
+    if (!result.success) {
+      showToast('Color Update Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Color Updated', result.message, 'success');
+    return result;
+  };
+
+  const adminDeleteProductColor = async (
+    payload: ProductColorDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductColorApi(payload);
+    if (!result.success) {
+      showToast('Color Delete Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Color Deleted', result.message, 'success');
+    return result;
+  };
+
+  const adminSearchProductColors = async (
+    payload: ProductColorSearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductColorRow[] }> => {
+    const result = await searchProductColorsApi(payload);
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Color Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    const targetProductId = String(payload.product_id || '').trim();
+    if (targetProductId && result.rows.length > 0) {
+      const sortedColors = [...result.rows]
+        .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
+        .map((r) => ({
+          name: r.color_name,
+          hex: r.color_hex,
+        }));
+
+      setAllProducts((prev) =>
+        prev.map((prod) =>
+          String(prod.id) === targetProductId ? { ...prod, colors: sortedColors } : prod
+        )
+      );
+    }
+
+    return result;
+  };
+
+  //product measurement
+  const adminAddProductVariant = async (
+    payload: ProductVariantInsertPayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await insertProductVariantApi(payload);
+    if (!result.success) {
+      showToast('Measurement Insert Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Measurement Added', result.message, 'success');
+    return result;
+  };
+
+  const adminUpdateProductVariant = async (
+    payload: ProductVariantUpdatePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateProductVariantApi(payload);
+    if (!result.success) {
+      showToast('Measurement Update Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Measurement Updated', result.message, 'success');
+    return result;
+  };
+
+  const adminDeleteProductVariant = async (
+    payload: ProductVariantDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductVariantApi(payload);
+    if (!result.success) {
+      showToast('Measurement Delete Failed', result.message, 'error');
+      return result;
+    }
+    showToast('Measurement Deleted', result.message, 'success');
+    return result;
+  };
+
+  const adminSearchProductVariants = async (
+    payload: ProductVariantSearchPayload,
+    options?: { silent?: boolean }
+  ): Promise<{ success: boolean; message: string; rows: ProductVariantRow[] }> => {
+    const result = await searchProductVariantsApi(payload);
+    if (!result.success) {
+      if (!options?.silent) {
+        showToast('Measurement Search Failed', result.message, 'error');
+      }
+      return { success: false, message: result.message, rows: [] };
+    }
+
+    const targetProductId = String(payload.product_id || '').trim();
+    if (targetProductId && result.rows.length > 0) {
+      const sorted = [...result.rows].sort(
+        (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)
+      );
+      const sizes = sorted
+        .filter((r) => String(r.variant_type || '').toLowerCase() === 'sizes')
+        .map((r) => r.variant_value)
+        .filter(Boolean);
+      const storage = sorted
+        .filter((r) => String(r.variant_type || '').toLowerCase() === 'storage')
+        .map((r) => r.variant_value)
+        .filter(Boolean);
+
+      setAllProducts((prev) =>
+        prev.map((prod) =>
+          String(prod.id) === targetProductId
+            ? {
+              ...prod,
+              ...(sizes.length > 0 ? { sizes } : {}),
+              ...(storage.length > 0 ? { storage } : {}),
+            }
+            : prod
+        )
+      );
+    }
+
+    return result;
+  };
+
   return (
     <ShopContext.Provider
       value={{
@@ -1428,6 +2095,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         quickDemoLogin,
         signOut,
         allProducts,
+        productsLoading,
+        refreshProducts,
         categoriesList,
         categoriesLoading,
         refreshCategories,
@@ -1506,6 +2175,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminAddCategory,
         adminUpdateCategory,
         adminDeleteCategory,
+        subcategoriesLoading,
+        refreshSubcategories,
         adminAddSubcategory,
         adminUpdateSubcategory,
         adminDeleteSubcategory,
@@ -1533,7 +2204,23 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         storeSettings,
         adminUpdateStoreSettings,
         refreshBrands,
-        brandsLoading
+        brandsLoading,
+        adminAddProductGallery,
+        adminUpdateProductGallery,
+        adminDeleteProductGallery,
+        adminSearchProductGallery,
+        adminAddProductHighlight,
+        adminUpdateProductHighlight,
+        adminDeleteProductHighlight,
+        adminSearchProductHighlights,
+        adminAddProductColor,
+        adminUpdateProductColor,
+        adminDeleteProductColor,
+        adminSearchProductColors,
+        adminAddProductVariant,
+        adminUpdateProductVariant,
+        adminDeleteProductVariant,
+        adminSearchProductVariants
       }}
     >
       {children}

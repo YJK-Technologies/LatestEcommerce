@@ -25,6 +25,25 @@ export interface Product {
   sizes?: string[];
   storage?: string[];
   tags: string[];
+
+  // ERP Item Master (tbl_item_brand_info & tbl_item_add_info) fields
+  itemWeight?: number;
+  baseUom?: string;
+  secondaryUom?: string;
+  shortName?: string;
+  salesRateExTax?: number;
+  salesRateIncTax?: number;
+  purchasePrice?: number;
+  localPurchaseTaxType?: string;
+  otherPurchaseTaxType?: string;
+  localSalesTaxType?: string;
+  otherSalesTaxType?: string;
+  hsnCode?: string;
+  registerBrand?: string;
+  ourBrand?: string;
+  status?: string;
+  itemGroupCode?: string;
+  tagName?: string;
 }
 
 export interface Category {
@@ -48,7 +67,7 @@ export interface Subcategory {
   categoryName: string;
   description?: string;
   displayOrder: number;
-  status: 'Active' | 'Inactive';
+  status: 'Active' | 'Close';
 }
 
 export interface Brand {

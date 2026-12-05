@@ -97,6 +97,18 @@ import {
   updateCartItemApi,
   deleteCartItemApi,
 } from '../services/cartService';
+import {
+  fetchAllCouponsApi,
+  insertCouponApi,
+  updateCouponApi,
+  deleteCouponApi,
+} from '../services/couponService';
+import {
+  fetchAllDeliveryCarriersApi,
+  insertDeliveryCarrierApi,
+  updateDeliveryCarrierApi,
+  deleteDeliveryCarrierApi,
+} from '../services/deliveryCarrierService';
 
 export interface Toast {
   id: string;
@@ -255,6 +267,7 @@ interface ShopContextType {
 
   //coupon
   adminAddCoupon: (coupon: Coupon) => void;
+  adminUpdateCoupon: (coupon: Coupon) => void;
   adminToggleCoupon: (code: string) => void;
   adminDeleteCoupon: (code: string) => void;
 
@@ -271,7 +284,10 @@ interface ShopContextType {
   adminUpdateReturnStatus: (id: string, status: ReturnRequest['status']) => void;
   transactions: PaymentTransaction[];
   deliveryCarriers: DeliveryCarrier[];
-  adminToggleCarrierStatus: (id: string) => void;
+  adminAddCarrier: (carrier: Omit<DeliveryCarrier, 'id'>) => Promise<void>;
+  adminUpdateCarrier: (carrier: DeliveryCarrier) => Promise<void>;
+  adminDeleteCarrier: (id: string) => Promise<void>;
+  adminToggleCarrierStatus: (id: string) => Promise<void>;
   offerCampaigns: OfferCampaign[];
   adminAddOfferCampaign: (campaign: Omit<OfferCampaign, 'id'>) => void;
   adminToggleOfferCampaign: (id: string) => void;
@@ -908,10 +924,21 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Coupons
-  const [couponsList, setCouponsList] = useState<Coupon[]>(() =>
-    initialCoupons.map((c) => ({ ...c, active: true }))
-  );
-  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(() => initialCoupons[0]);
+  const [couponsList, setCouponsList] = useState<Coupon[]>([]);
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+
+  const refreshCoupons = async () => {
+    try {
+      const apiCoupons = await fetchAllCouponsApi(activeCompanyCode, activeLocationCode);
+      setCouponsList(apiCoupons);
+    } catch (err) {
+      console.error('Error fetching coupons:', err);
+    }
+  };
+
+  useEffect(() => {
+    refreshCoupons();
+  }, [activeCompanyCode, activeLocationCode]);
 
   const applyCoupon = (code: string) => {
     const found = couponsList.find(
@@ -1863,21 +1890,106 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message };
   };
 
-  const adminAddCoupon = (coupon: Coupon) => {
-    setCouponsList((prev) => [{ ...coupon, active: true }, ...prev]);
-    showToast('Coupon Created', `Code ${coupon.code} is now live`, 'success');
+  const adminAddCoupon = async (coupon: Coupon) => {
+    try {
+      await insertCouponApi({
+        coupon_code: coupon.code.trim().toUpperCase(),
+        coupon_title: coupon.title.trim(),
+        discount_percent: Number(coupon.discountPercent) || 0,
+        flat_discount: Number(coupon.flatDiscount) || 0,
+        max_discount: Number(coupon.maxDiscount) || 0,
+        min_spend: Number(coupon.minSpend) || 0,
+        expiry_date: coupon.expiryDate,
+        coupon_description: coupon.description || '',
+        terms_and_conditions: coupon.terms || '',
+        category_id: coupon.category || '',
+        is_active: coupon.active === false ? 0 : 1,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser?.id || 'admin',
+        created_date: new Date().toISOString(),
+      });
+      await refreshCoupons();
+      showToast('Coupon Created', `Code ${coupon.code} saved to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting coupon:', err);
+      showToast('Insert Failed', (err as Error).message || 'Could not create coupon', 'error');
+    }
   };
 
-  const adminToggleCoupon = (code: string) => {
-    setCouponsList((prev) =>
-      prev.map((c) => (c.code === code ? { ...c, active: c.active === false } : c))
-    );
-    showToast('Coupon Updated', `Updated status for ${code}`, 'info');
+  const adminUpdateCoupon = async (coupon: Coupon) => {
+    try {
+      await updateCouponApi({
+        coupon_code: coupon.code.trim().toUpperCase(),
+        coupon_title: coupon.title.trim(),
+        discount_percent: Number(coupon.discountPercent) || 0,
+        flat_discount: Number(coupon.flatDiscount) || 0,
+        max_discount: Number(coupon.maxDiscount) || 0,
+        min_spend: Number(coupon.minSpend) || 0,
+        expiry_date: coupon.expiryDate,
+        coupon_description: coupon.description || '',
+        terms_and_conditions: coupon.terms || '',
+        category_id: coupon.category || '',
+        is_active: coupon.active === false ? 0 : 1,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+        modified_date: new Date().toISOString(),
+      });
+      await refreshCoupons();
+      showToast('Coupon Updated', `Saved changes to ${coupon.code}`, 'success');
+    } catch (err) {
+      console.error('Error updating coupon:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update coupon', 'error');
+    }
   };
 
-  const adminDeleteCoupon = (code: string) => {
-    setCouponsList((prev) => prev.filter((c) => c.code !== code));
-    showToast('Coupon Deleted', `Removed ${code}`, 'info');
+  const adminToggleCoupon = async (code: string) => {
+    const target = couponsList.find((c) => c.code === code);
+    if (!target) return;
+    const nextActive = target.active === false;
+
+    try {
+      await updateCouponApi({
+        coupon_code: target.code,
+        coupon_title: target.title,
+        discount_percent: Number(target.discountPercent) || 0,
+        flat_discount: Number(target.flatDiscount) || 0,
+        max_discount: Number(target.maxDiscount) || 0,
+        min_spend: Number(target.minSpend) || 0,
+        expiry_date: target.expiryDate,
+        coupon_description: target.description || '',
+        terms_and_conditions: target.terms || '',
+        category_id: target.category || '',
+        is_active: nextActive ? 1 : 0,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+        modified_date: new Date().toISOString(),
+      });
+      await refreshCoupons();
+      showToast('Coupon Updated', `${code} is now ${nextActive ? 'Active' : 'Paused'}`, 'info');
+    } catch (err) {
+      console.error('Error updating coupon:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update coupon', 'error');
+    }
+  };
+
+  const adminDeleteCoupon = async (code: string) => {
+    const target = couponsList.find((c) => c.code === code);
+    try {
+      await deleteCouponApi({
+        coupon_code: code,
+        category_id: target?.category || '',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      await refreshCoupons();
+      showToast('Coupon Deleted', `Removed ${code} from database`, 'info');
+    } catch (err) {
+      console.error('Error deleting coupon:', err);
+      showToast('Delete Failed', (err as Error).message || 'Could not delete coupon', 'error');
+    }
   };
 
   const adminAddBanner = (banner: Omit<BannerSlide, 'id'>) => {
@@ -1936,15 +2048,87 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Return Updated', `Return request updated to "${status}"`, 'success');
   };
 
-  const [deliveryCarriers, setDeliveryCarriers] = useState<DeliveryCarrier[]>(initialCarriers);
+  const [deliveryCarriers, setDeliveryCarriers] = useState<DeliveryCarrier[]>([]);
 
-  const adminToggleCarrierStatus = (id: string) => {
-    setDeliveryCarriers((prev) =>
-      prev.map((c) =>
-        c.id === id ? { ...c, status: c.status === 'Active' ? 'Paused' : 'Active' } : c
-      )
-    );
-    showToast('Carrier Updated', 'Logistics partner availability toggled', 'info');
+  const refreshDeliveryCarriers = async () => {
+    try {
+      const list = await fetchAllDeliveryCarriersApi(activeCompanyCode, activeLocationCode);
+      setDeliveryCarriers(list);
+    } catch (err) {
+      console.error('Error fetching delivery carriers:', err);
+    }
+  };
+
+  useEffect(() => {
+    refreshDeliveryCarriers();
+  }, [activeCompanyCode, activeLocationCode]);
+
+  const adminAddCarrier = async (carrier: Omit<DeliveryCarrier, 'id'>) => {
+    try {
+      await insertDeliveryCarrierApi({
+        carrier_id: '',
+        carrier_name: carrier.name.trim(),
+        service_type: carrier.serviceType.trim(),
+        avg_delivery_days: Number(carrier.avgDeliveryDays) || 1,
+        active_shipments: Number(carrier.activeShipments) || 1,
+        on_time_rate: carrier.onTimeRate.trim(),
+        carrier_status: carrier.status || 'Active',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser?.id || 'admin',
+        created_date: new Date().toISOString(),
+      });
+      await refreshDeliveryCarriers();
+      showToast('Partner Added', `${carrier.name} saved to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting delivery carrier:', err);
+      showToast('Insert Failed', (err as Error).message || 'Could not add delivery partner', 'error');
+    }
+  };
+
+  const adminUpdateCarrier = async (carrier: DeliveryCarrier) => {
+    try {
+      await updateDeliveryCarrierApi({
+        carrier_id: carrier.id,
+        carrier_name: carrier.name.trim(),
+        service_type: carrier.serviceType.trim(),
+        avg_delivery_days: Number(carrier.avgDeliveryDays) || 1,
+        active_shipments: Number(carrier.activeShipments) || 1,
+        on_time_rate: carrier.onTimeRate.trim(),
+        carrier_status: carrier.status || 'Active',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+        modified_date: new Date().toISOString(),
+      });
+      await refreshDeliveryCarriers();
+      showToast('Partner Updated', `Saved changes to ${carrier.name}`, 'success');
+    } catch (err) {
+      console.error('Error updating delivery carrier:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update delivery partner', 'error');
+    }
+  };
+
+  const adminDeleteCarrier = async (id: string) => {
+    try {
+      await deleteDeliveryCarrierApi({
+        carrier_id: id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      await refreshDeliveryCarriers();
+      showToast('Partner Deleted', `Removed carrier ${id}`, 'info');
+    } catch (err) {
+      console.error('Error deleting delivery carrier:', err);
+      showToast('Delete Failed', (err as Error).message || 'Could not delete delivery partner', 'error');
+    }
+  };
+
+  const adminToggleCarrierStatus = async (id: string) => {
+    const target = deliveryCarriers.find((c) => c.id === id);
+    if (!target) return;
+    const nextStatus: 'Active' | 'Paused' = target.status === 'Active' ? 'Paused' : 'Active';
+    await adminUpdateCarrier({ ...target, status: nextStatus });
   };
 
   const [offerCampaigns, setOfferCampaigns] = useState<OfferCampaign[]>(initialOfferCampaigns);
@@ -2407,6 +2591,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminUpdateBrand,
         adminDeleteBrand,
         adminAddCoupon,
+        adminUpdateCoupon,
         adminToggleCoupon,
         adminDeleteCoupon,
         adminAddBanner,
@@ -2420,6 +2605,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminUpdateReturnStatus,
         transactions,
         deliveryCarriers,
+        adminAddCarrier,
+        adminUpdateCarrier,
+        adminDeleteCarrier,
         adminToggleCarrierStatus,
         offerCampaigns,
         adminAddOfferCampaign,

@@ -1,0 +1,111 @@
+import { apiRequest } from "./apiClient";
+import { Coupon } from "../types";
+
+export interface CouponApiRow {
+  coupon_code?: string;
+  coupon_title?: string;
+  discount_percent?: number;
+  flat_discount?: number;
+  max_discount?: number;
+  min_spend?: number;
+  expiry_date?: string;
+  coupon_description?: string;
+  terms_and_conditions?: string;
+  category_id?: string;
+  is_active?: boolean | number;
+  company_code?: string;
+  location_code?: string;
+}
+
+export async function fetchAllCouponsApi(
+  companyCode: string,
+  locationCode: string
+): Promise<Coupon[]> {
+  const res = await apiRequest<{ success: boolean; data: CouponApiRow[] }>(
+    "/couponsGetAll",
+    {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: companyCode,
+        location_code: locationCode,
+      }),
+    }
+  );
+
+  const rows = res?.data || [];
+  return rows.map((row) => ({
+    code: String(row.coupon_code || "").trim().toUpperCase(),
+    title: String(row.coupon_title || "").trim(),
+    discountPercent: Number(row.discount_percent) > 0 ? Number(row.discount_percent) : undefined,
+    flatDiscount: Number(row.flat_discount) > 0 ? Number(row.flat_discount) : undefined,
+    maxDiscount: Number(row.max_discount) > 0 ? Number(row.max_discount) : undefined,
+    minSpend: Number(row.min_spend) || 0,
+    expiryDate: row.expiry_date ? String(row.expiry_date).split("T")[0] : "",
+    description: String(row.coupon_description || "").trim(),
+    terms: String(row.terms_and_conditions || "").trim(),
+    category: String(row.category_id || "").trim() || undefined,
+    active: row.is_active === true || row.is_active === 1,
+  }));
+}
+
+export async function insertCouponApi(payload: {
+  coupon_code: string;
+  coupon_title: string;
+  discount_percent: number;
+  flat_discount: number;
+  max_discount: number;
+  min_spend: number;
+  expiry_date: string;
+  coupon_description: string;
+  terms_and_conditions: string;
+  category_id: string;
+  is_active: number;
+  company_code: string;
+  location_code: string;
+  created_by: string;
+  created_date: string;
+}): Promise<void> {
+  await apiRequest("/couponsInsert", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateCouponApi(payload: {
+  coupon_code: string;
+  coupon_title: string;
+  discount_percent: number;
+  flat_discount: number;
+  max_discount: number;
+  min_spend: number;
+  expiry_date: string;
+  coupon_description: string;
+  terms_and_conditions: string;
+  category_id: string;
+  is_active: number;
+  company_code: string;
+  location_code: string;
+  modified_by: string;
+  modified_date: string;
+}): Promise<void> {
+  await apiRequest("/couponsUpdate", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCouponApi(payload: {
+  coupon_code: string;
+  category_id: string;
+  company_code: string;
+  location_code: string;
+}): Promise<void> {
+  await apiRequest("/couponsDelete", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}

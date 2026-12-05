@@ -5398,6 +5398,92 @@ const productStorefrontGetAll = async (req, res) => {
     return res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const couponsGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC sp_coupons @mode, '', '', 0, 0, 0, 0, NULL, '', '', '', 0, @company_code, @location_code, '', NULL, '', NULL`);
+
+    const rows = (result.recordset || []).filter((r) => {
+      const matchCompany = !company_code || String(r.company_code || "").trim() === String(company_code).trim();
+      const matchLocation = !location_code || String(r.location_code || "").trim() === String(location_code).trim();
+      return matchCompany && matchLocation;
+    });
+
+    res.status(200).json({ success: true, data: rows });
+  } catch (err) {
+    console.error("Error during couponsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const delivery_carriersGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC sp_delivery_carriers @mode, '', '', '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    const rows = (result.recordset || []).filter((r) => {
+      const matchCompany = !company_code || String(r.company_code || "").trim() === String(company_code).trim();
+      const matchLocation = !location_code || String(r.location_code || "").trim() === String(location_code).trim();
+      return matchCompany && matchLocation;
+    });
+
+    res.status(200).json({ success: true, data: rows });
+  } catch (err) {
+    console.error("Error during delivery_carriersGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const notification_masterGetAll = async (req, res) => {
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .query(`EXEC sp_notification_master @mode, '', '', '', '', '', '', ''`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during notification_masterGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const serviceable_pincodesGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC sp_serviceable_pincodes @mode, 0, '', '', '', 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`);
+
+    const rows = (result.recordset || []).filter((r) => {
+      const matchCompany = !company_code || String(r.company_code || "").trim() === String(company_code).trim();
+      const matchLocation = !location_code || String(r.location_code || "").trim() === String(location_code).trim();
+      return matchCompany && matchLocation;
+    });
+
+    res.status(200).json({ success: true, data: rows });
+  } catch (err) {
+    console.error("Error during serviceable_pincodesGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul on 05-12-2026
 
 module.exports = {
@@ -5596,5 +5682,10 @@ module.exports = {
   cartInsert,
   cartUpdate,
   cartDelete,
+  productStorefrontGetAll,
+  couponsGetAll,
+  delivery_carriersGetAll,
+  notification_masterGetAll,
+  serviceable_pincodesGetAll
 
 };

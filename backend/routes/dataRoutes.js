@@ -206,6 +206,10 @@ router.post("/cartInsert", verifyToken, dataController.cartInsert);
 router.post("/cartUpdate", verifyToken, dataController.cartUpdate);
 router.post("/cartDelete", verifyToken, dataController.cartDelete);
 router.post("/productStorefrontGetAll", dataController.productStorefrontGetAll);
+router.post("/couponsGetAll", dataController.couponsGetAll);
+router.post("/delivery_carriersGetAll", dataController.delivery_carriersGetAll);
+router.post("/notification_masterGetAll", dataController.notification_masterGetAll);
+router.post("/serviceable_pincodesGetAll", dataController.serviceable_pincodesGetAll);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

@@ -3,6 +3,7 @@ export interface Product {
   title: string;
   brand: string;
   category: string;
+  categoryName?: string;
   subcategory: string;
   price: number;
   originalPrice: number;

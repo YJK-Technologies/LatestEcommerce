@@ -2730,6 +2730,25 @@ const productGetAll = async (req, res) => {
 };
 //Code ended By Dinesh Gokul on 04-12-2026
 
+const productSearch = async (req, res) => {
+  const { Item_name, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "ASC")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("Item_name", sql.NVarChar, Item_name || "")
+      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, '', '', @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during productSearch:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
@@ -2830,6 +2849,7 @@ module.exports = {
   getItemCode,
   searchProductHighlights,
   searchProductVariants,
-  getMeasurementType
+  getMeasurementType,
+  productSearch
 
 };

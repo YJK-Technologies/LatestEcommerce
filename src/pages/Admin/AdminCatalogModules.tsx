@@ -18,6 +18,7 @@ import {
   AttributeOption,
 } from '../../services/attributeMasterService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
+import { searchProductsAdmin } from '../../services/productService';
 
 const PRODUCTS_PER_PAGE = 10;
 
@@ -284,20 +285,41 @@ export const AdminProductsModule: React.FC = () => {
     e.target.value = '';
   };
 
-  const filtered = allProducts.filter((p) => {
-    if (catFilter !== 'All' && p.category !== catFilter) return false;
+  const [searchedProducts, setSearchedProducts] = useState<Product[]>(allProducts);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setSearchedProducts(allProducts);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchProductsAdmin({
+          searchText: trimmed,
+          companyCode: INSERT_CONFIG.company_code,
+          locationCode: INSERT_CONFIG.location_code,
+        });
+        if (!cancelled) setSearchedProducts(results);
+      } catch (err) {
+        console.error('Error searching products:', err);
+        if (!cancelled) setSearchedProducts([]);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, allProducts]);
+
+  const filtered = searchedProducts.filter((p) => {
+    if (catFilter !== 'All' && p.category !== catFilter && p.categoryName !== catFilter) return false;
     if (stockFilter === 'in' && p.stockCount <= 0) return false;
     if (stockFilter === 'low' && (p.stockCount <= 0 || p.stockCount >= 10)) return false;
     if (stockFilter === 'out' && p.stockCount > 0) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.id.toLowerCase().includes(q)
-      );
-    }
     return true;
   });
 
@@ -488,7 +510,7 @@ export const AdminProductsModule: React.FC = () => {
                     <th className="py-3 px-4">Category</th>
                     <th className="py-3 px-4">Price</th>
                     <th className="py-3 px-4">Stock</th>
-                    <th className="py-3 px-4">Rating</th>
+                    {/* <th className="py-3 px-4">Rating</th> */}
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -526,7 +548,7 @@ export const AdminProductsModule: React.FC = () => {
                         </td>
                         <td className="py-3 px-4">
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                            {p.category}
+                            {p.categoryName || p.category || '—'}
                           </span>
                         </td>
                         <td className="py-3 px-4 tabular-nums">
@@ -554,9 +576,9 @@ export const AdminProductsModule: React.FC = () => {
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-4 tabular-nums font-semibold text-slate-700 dark:text-slate-300">
+                        {/* <td className="py-3 px-4 tabular-nums font-semibold text-slate-700 dark:text-slate-300">
                           ★ {p.rating} ({p.reviewsCount})
-                        </td>
+                        </td> */}
                         <td className="py-3 px-4">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
@@ -1819,7 +1841,7 @@ export const AdminProductsModule: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
-                        {viewingProduct.brand} · {viewingProduct.category}
+                        {viewingProduct.brand} · {viewingProduct.categoryName || viewingProduct.category}
                       </span>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                         {viewingProduct.title}

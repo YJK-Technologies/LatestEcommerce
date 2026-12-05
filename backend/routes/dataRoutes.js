@@ -107,6 +107,13 @@ router.post("/productUpdate", verifyToken, dataController.productUpdate);
 router.post("/productDelete", verifyToken, dataController.productDelete);
 router.post("/productGetAll", dataController.productGetAll);
 router.post("/productSearch", dataController.productSearch);
+router.post("/searchProductGallery", dataController.searchProductGallery);
+router.post("/searchProductSpecifications", dataController.searchProductSpecifications);
+router.post("/getItemCode", dataController.getItemCode);
+router.post("/searchProductHighlights", dataController.searchProductHighlights);
+router.post("/searchProductVariants", dataController.searchProductVariants);
+router.post("/getMeasurementType", dataController.getMeasurementType);
+router.post("/searchProductColors", dataController.searchProductColors);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

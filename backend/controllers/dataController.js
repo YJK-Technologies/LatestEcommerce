@@ -330,7 +330,7 @@ const product_galleryInsert = async (req, res) => {
     await pool.request()
       .input("mode", sql.NVarChar, "I")
       .input("product_id", sql.NVarChar, product_id)
-      .input("image_url", sql.NVarChar, image_url)
+      .input("image_url", sql.VarBinary(sql.MAX), toImageBuffer(image_url))
       .input("sort_order", sql.Int, sort_order)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
@@ -352,7 +352,7 @@ const product_galleryUpdate = async (req, res) => {
     await pool.request()
       .input("mode", sql.NVarChar, "U")
       .input("gallery_id", sql.Int, gallery_id)
-      .input("image_url", sql.NVarChar, image_url)
+      .input("image_url", sql.VarBinary(sql.MAX), toImageBuffer(image_url))
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
@@ -2251,7 +2251,7 @@ const searchProductGallery = async (req, res) => {
       .input("product_id", sql.NVarChar, product_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_product_gallery @mode, 0, @product_id, '', 0, @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_product_gallery @mode, 0, @product_id, NULL, 0, @company_code, @location_code, '', '', '', ''`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); 
@@ -2749,6 +2749,32 @@ const productSearch = async (req, res) => {
   }
 };
 
+//Code Added By Pavun on 05-12-2026
+const searchProductColors = async (req, res) => {
+  const { product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("product_id", sql.NVarChar, product_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_colors @mode, 0, @product_id, '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during product gallery delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By Pavun on 05-12-2026
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
@@ -2850,6 +2876,7 @@ module.exports = {
   searchProductHighlights,
   searchProductVariants,
   getMeasurementType,
-  productSearch
+  productSearch,
+  searchProductColors
 
 };

@@ -311,3 +311,91 @@ export async function searchProductsAdmin(params: {
     };
   });
 }
+
+//Item Code Dropdown
+export interface ItemCodeOption {
+  item_code: string;
+  item_name: string;
+  label: string;
+}
+
+interface RawItemCodeRecord {
+  Item_code?: string;
+  item_code?: string;
+  ItemCode?: string;
+  Item_name?: string;
+  item_name?: string;
+  ItemName?: string;
+}
+
+const itemCodeCache = new Map<string, ItemCodeOption[]>();
+const itemCodeInFlight = new Map<string, Promise<ItemCodeOption[]>>();
+
+export async function fetchItemCodes(
+  companyCode: string,
+  options?: { forceRefresh?: boolean }
+): Promise<ItemCodeOption[]> {
+  const cleanCompany = String(companyCode || "").trim();
+  if (!cleanCompany) return [];
+
+  if (!options?.forceRefresh && itemCodeCache.has(cleanCompany)) {
+    return itemCodeCache.get(cleanCompany)!;
+  }
+
+  if (!options?.forceRefresh && itemCodeInFlight.has(cleanCompany)) {
+    return itemCodeInFlight.get(cleanCompany)!;
+  }
+
+  const requestPromise = (async (): Promise<ItemCodeOption[]> => {
+    const res = await apiRequest<
+      RawItemCodeRecord[] | { data?: RawItemCodeRecord[]; recordset?: RawItemCodeRecord[] }
+    >("/getItemCode", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({ company_code: cleanCompany }),
+    });
+
+    const list = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    const seen = new Set<string>();
+    const normalized: ItemCodeOption[] = [];
+
+    for (const row of list) {
+      const code = String(row.Item_code ?? row.item_code ?? row.ItemCode ?? "").trim();
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+
+      const name = String(row.Item_name ?? row.item_name ?? row.ItemName ?? "").trim();
+      normalized.push({
+        item_code: code,
+        item_name: name,
+        label: name ? `${name}` : code,
+      });
+    }
+
+    itemCodeCache.set(cleanCompany, normalized);
+    return normalized;
+  })();
+
+  itemCodeInFlight.set(cleanCompany, requestPromise);
+
+  try {
+    return await requestPromise;
+  } finally {
+    itemCodeInFlight.delete(cleanCompany);
+  }
+}
+
+export function clearItemCodesCache(companyCode?: string): void {
+  if (companyCode) {
+    itemCodeCache.delete(String(companyCode).trim());
+  } else {
+    itemCodeCache.clear();
+  }
+}

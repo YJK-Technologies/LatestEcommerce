@@ -44,13 +44,20 @@ interface ApiActionResponse {
   message?: string;
 }
 
-export async function getOfferCampaignsApi(): Promise<OfferCampaignItem[]> {
+export async function getOfferCampaignsApi(
+  companyCode: string,
+  locationCode: string
+): Promise<OfferCampaignItem[]> {
   try {
     const res = await apiRequest<
       OfferCampaignApiRow[] | { data?: OfferCampaignApiRow[]; recordset?: OfferCampaignApiRow[] }
     >("/offer_campaignsGet", {
-      method: "GET",
+      method: "POST",
       requiresAuth: false,
+      body: JSON.stringify({
+        company_code: companyCode,
+        location_code: locationCode,
+      }),
     });
 
     const rows = Array.isArray(res)
@@ -70,6 +77,7 @@ export async function getOfferCampaignsApi(): Promise<OfferCampaignItem[]> {
       active: row.is_active === true || row.is_active === 1,
     }));
   } catch (err) {
+    // Handles 404 "Data not found" cleanly by returning an empty list
     console.error("Error fetching offer campaigns:", err);
     return [];
   }

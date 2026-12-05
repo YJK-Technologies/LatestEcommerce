@@ -22,6 +22,8 @@ import {
   AdminDeliveryModule,
   AdminReportsModule,
   AdminSettingsModule,
+  AdminNotificationsModule,
+  AdminServiceablePincodesModule,
 } from './AdminOperationsModules';
 import {
   LayoutDashboard,
@@ -53,6 +55,8 @@ import {
   Lock,
   ShieldCheck,
   ArrowRight,
+  Bell,
+  MapPin,
 } from 'lucide-react';
 
 type AdminModuleId =
@@ -72,7 +76,9 @@ type AdminModuleId =
   | 'payments'
   | 'delivery'
   | 'reports'
-  | 'settings';
+  | 'settings'
+  | 'notifications'
+  | 'pincodes';
 
 interface SidebarGroup {
   label: string;
@@ -87,7 +93,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
   {
     label: 'Catalog & Stock',
     items: [
-      { id: 'products', label: 'Products', icon: Package },
+      { id: 'products', label: 'Products', icon: Package }, 
       { id: 'categories', label: 'Categories', icon: Layers },
       { id: 'subcategories', label: 'Subcategories', icon: ListTree },
       { id: 'brands', label: 'Brands', icon: Award },
@@ -113,6 +119,8 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'delivery', label: 'Delivery Partners', icon: Truck },
       { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
       { id: 'settings', label: 'Store Settings', icon: Settings },
+      { id: 'notifications', label: 'Notifications', icon: Bell },
+      { id: 'pincodes', label: 'Serviceable Pincodes', icon: MapPin },
     ],
   },
 ];
@@ -128,7 +136,7 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   },
   categories: {
     title: 'Department & Category Hierarchy',
-    subtitle: 'Manage all 28+ storefront departments, subcategories, and visibility.',
+    subtitle: 'Manage all 28+ storefront categories, subcategories, and visibility.',
   },
   subcategories: {
     title: 'Subcategory Management',
@@ -185,6 +193,14 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   settings: {
     title: 'Global Storefront Settings',
     subtitle: 'Configure GST rates, free shipping thresholds, COD, and guest checkout.',
+  },
+  notifications: {
+    title: 'Notification Master',
+    subtitle: 'Create, update, and manage system alert templates and target routes.',
+  },
+  pincodes: {
+    title: 'Serviceable Pincodes',
+    subtitle: 'Manage deliverable postal codes, Express Air, White-Glove, and COD coverage.',
   },
 };
 
@@ -618,7 +634,11 @@ export const AdminDashboard: React.FC = () => {
       case 'reports':
         return <AdminReportsModule />;
       case 'settings':
-        return <AdminSettingsModule />;
+        return <AdminSettingsModule />;  
+      case 'notifications':
+        return <AdminNotificationsModule />;
+      case 'pincodes':
+        return <AdminServiceablePincodesModule />;
       default:
         return renderDashboardOverview();
     }

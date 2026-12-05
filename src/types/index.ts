@@ -3,6 +3,7 @@ export interface Product {
   title: string;
   brand: string;
   category: string;
+  categoryName?: string;
   subcategory: string;
   price: number;
   originalPrice: number;
@@ -81,6 +82,7 @@ export interface Brand {
 }
 
 export interface CartItem {
+  cartItemId?: number;
   product: Product;
   quantity: number;
   selectedColor?: string;

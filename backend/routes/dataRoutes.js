@@ -90,8 +90,6 @@ router.post("/userRegister", dataController.userRegister);
 router.post("/getCountry", dataController.getCountry);
 router.post("/searchBrands", dataController.searchBrands);
 router.post("/categorySearch", dataController.categorySearch);
-router.post("/userCustomerCreateLink", dataController.userCustomerCreateLink);
-router.post("/getUserCustomerDetails", dataController.getUserCustomerDetails);
 router.post("/getCategoriesCodeName", dataController.getCategoriesCodeName);
 router.post("/getStatus", dataController.getStatus);
 router.post("/getuom", dataController.getuom);
@@ -108,6 +106,7 @@ router.post("/productInsert", verifyToken, dataController.productInsert);
 router.post("/productUpdate", verifyToken, dataController.productUpdate);
 router.post("/productDelete", verifyToken, dataController.productDelete);
 router.post("/productGetAll", dataController.productGetAll);
+router.post("/productSearch", dataController.productSearch);
 router.post("/searchProductGallery", dataController.searchProductGallery);
 router.post("/searchProductSpecifications", dataController.searchProductSpecifications);
 router.post("/getItemCode", dataController.getItemCode);
@@ -202,6 +201,17 @@ router.post("/return_requestsLoopUpdate", dataController.return_requestsLoopUpda
 router.post("/return_requestsLoopDelete", dataController.return_requestsLoopDelete);router.post("/productWishlistInsert", dataController.productWishlistInsert);
 router.post("/productWishlistDelete", dataController.productWishlistDelete);
 router.post("/getProductWishlist", dataController.getProductWishlist);
+router.post("/cartGetAll", verifyToken, dataController.cartGetAll);
+router.post("/cartInsert", verifyToken, dataController.cartInsert);
+router.post("/cartUpdate", verifyToken, dataController.cartUpdate);
+router.post("/cartDelete", verifyToken, dataController.cartDelete);
+router.post("/productStorefrontGetAll", dataController.productStorefrontGetAll);
+router.post("/couponsGetAll", dataController.couponsGetAll);
+router.post("/delivery_carriersGetAll", dataController.delivery_carriersGetAll);
+router.post("/notification_masterGetAll", dataController.notification_masterGetAll);
+router.post("/serviceable_pincodesGetAll", dataController.serviceable_pincodesGetAll);
+router.post("/offer_campaignsGet", dataController.offer_campaignsGet);
+router.post("/store_settingsGet", dataController.store_settingsGet);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

@@ -332,7 +332,7 @@ export const AdminCustomersModule: React.FC = () => {
                         onClick={() =>
                           adminUpdateUserStatus(
                             usr.id,
-                            usr.status === 'Active' ? 'Blocked' : 'Active'
+                            usr.status === 'Active' ? 'Close' : 'Active'
                           )
                         }
                         className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${

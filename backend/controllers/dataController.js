@@ -2754,6 +2754,51 @@ const searchProductColors = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const productWishlistInsert = async (req, res) => {
+  const { product_id, user_id, Type, added_price, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("user_id", sql.NVarChar, user_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("added_price", sql.Decimal(18,2), added_price)
+      .input("Type", sql.NVarChar, Type)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_wishlist_items @mode, 0, @user_id, @product_id, @added_price, @Type, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "wishlist item inserted successfully" });
+  } catch (err) {
+    console.error("Error during wishlist item insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const productWishlistDelete = async (req, res) => {
+  const { wishlist_id, user_id, Type, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("wishlist_id", sql.Int, wishlist_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("Type", sql.NVarChar, Type)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_wishlist_items @mode, @wishlist_id, @user_id, '', 0, @Type, @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "wishlist item deleted successfully" });
+  } catch (err) {
+    console.error("Error during wishlist item delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code Ended By Pavun on 05-12-2026
 
 module.exports = {
@@ -2857,6 +2902,8 @@ module.exports = {
   searchProductHighlights,
   searchProductVariants,
   getMeasurementType,
-  searchProductColors
+  searchProductColors,
+  productWishlistInsert,
+  productWishlistDelete
 
 };

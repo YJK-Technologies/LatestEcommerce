@@ -3712,7 +3712,7 @@ const hero_bannersDelete = async (req, res) => {
       .input("category_link", sql.NVarChar, category_link)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_hero_banners @mode, @banner_id, '', '', '', '', @category_link, '', '', '', 0, '', @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_hero_banners @mode, @banner_id, '', '', '', '', @category_link, NULL, '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, message: "hero banners deleted successfully" });
   } catch (err) {
@@ -3738,8 +3738,7 @@ const searchHeroBanners = async (req, res) => {
       .input("category_link", sql.NVarChar, category_link)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(` EXEC sp_hero_banners @mode, '', '', @banner_title, '', '', @category_link,
-       NULL, '', '', 0, '', @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_hero_banners @mode, '', '', '', '', '', @category_link, NULL, '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset);

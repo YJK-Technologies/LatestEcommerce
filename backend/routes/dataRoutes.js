@@ -160,6 +160,7 @@ router.post("/searchProductColors", dataController.searchProductColors);
 router.post("/searchHeroBanners", dataController.searchHeroBanners);
 router.post("/productWishlistInsert", dataController.productWishlistInsert);
 router.post("/productWishlistDelete", dataController.productWishlistDelete);
+router.post("/getProductWishlist", dataController.getProductWishlist);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

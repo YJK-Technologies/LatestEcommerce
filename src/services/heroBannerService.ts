@@ -1,5 +1,33 @@
+import { Banner } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
 import { bufferToImageSrc } from "./categoryService";
+
+export interface HeroBannerSearchRow {
+  banner_id?: string | number;
+  badge_text?: string;
+  banner_title?: string;
+  banner_subtitle?: string;
+  cta_text?: string;
+  category_link?: string;
+  image_url?:
+    | {
+        type?: string;
+        data?: number[];
+      }
+    | string
+    | null;
+  banner_theme?: string;
+  accent_color?: string;
+  display_order?: number;
+  is_active?: boolean | number;
+}
+
+export interface HeroBannerSearchParams {
+  banner_title?: string;
+  category_link?: string;
+  company_code: string;
+  location_code: string;
+}
 
 export interface InsertHeroBannerPayload {
   banner_id: string;
@@ -25,49 +53,28 @@ export interface DeleteHeroBannerPayload {
   location_code: string;
 }
 
-export interface SearchHeroBannerParams {
-  banner_title?: string;
-  category_link?: string;
-  company_code: string;
-  location_code: string;
-}
-
-export interface HeroBannerSearchRow {
-  banner_id?: string;
-  badge_text?: string;
-  banner_title?: string;
-  banner_subtitle?: string;
-  cta_text?: string;
-  category_link?: string;
-  image_url?: { type?: string; data?: number[] } | string | null;
-  banner_theme?: string;
-  accent_color?: string;
-  display_order?: number;
-  is_active?: boolean | number;
-}
-
-export interface HeroBannerItem {
-  id: string;
-  badge: string;
-  title: string;
-  subtitle: string;
-  ctaText: string;
-  categoryLink: string;
-  image: string;
-  theme: "dark" | "light";
-  accentColor: string;
-  displayOrder: number;
-  isActive: boolean;
-}
-
 export interface HeroBannerApiResponse {
   success?: boolean;
   message?: string;
 }
 
-export async function searchHeroBanners(
-  params: SearchHeroBannerParams
-): Promise<HeroBannerItem[]> {
+export function mapHeroBannerRow(row: HeroBannerSearchRow, index: number): Banner {
+  return {
+    id: String(row.banner_id ?? `BNR-${index + 1}`),
+    badge: String(row.badge_text ?? "").trim(),
+    title: String(row.banner_title ?? "").trim(),
+    subtitle: String(row.banner_subtitle ?? "").trim(),
+    ctaText: String(row.cta_text ?? "Shop Now").trim(),
+    categoryLink: String(row.category_link ?? "").trim(),
+    image: bufferToImageSrc(row.image_url),
+    theme: row.banner_theme === "light" ? "light" : "dark",
+    accentColor: String(row.accent_color ?? "#4f46e5").trim() || "#4f46e5",
+  };
+}
+
+export async function searchHeroBannersApi(
+  params: HeroBannerSearchParams
+): Promise<Banner[]> {
   try {
     const res = await apiRequest<
       | HeroBannerSearchRow[]
@@ -95,24 +102,13 @@ export async function searchHeroBanners(
           : [];
 
     return rows
+      .filter((r) => r && (r.banner_id !== undefined || r.banner_title))
       .sort((a, b) => (Number(a.display_order) || 0) - (Number(b.display_order) || 0))
-      .map((row, index): HeroBannerItem => ({
-        id: String(row.banner_id || `BNR-${index + 1}`).trim(),
-        badge: String(row.badge_text || "").trim(),
-        title: String(row.banner_title || "").trim(),
-        subtitle: String(row.banner_subtitle || "").trim(),
-        ctaText: String(row.cta_text || "Shop Now").trim(),
-        categoryLink: String(row.category_link || "").trim(),
-        image: bufferToImageSrc(row.image_url),
-        theme: row.banner_theme === "light" ? "light" : "dark",
-        accentColor: String(row.accent_color || "#4f46e5").trim(),
-        displayOrder: Number(row.display_order) || index + 1,
-        isActive: row.is_active === true || row.is_active === 1 || row.is_active === undefined,
-      }));
+      .map((row, idx) => mapHeroBannerRow(row, idx));
   } catch (err) {
     const apiErr = err as ApiError;
     if (apiErr?.status === 404) return [];
-    console.error("Error in searchHeroBanners:", apiErr?.message || err);
+    console.error("Error in searchHeroBannersApi:", apiErr?.message || err);
     return [];
   }
 }

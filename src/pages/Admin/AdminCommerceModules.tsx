@@ -1,12 +1,15 @@
 //AdminCommerceModules.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { Order, OrderStatus } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
 import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import { HeroBannerItem, searchHeroBanners, insertHeroBanner, deleteHeroBanner, } from '../../services/heroBannerService';
-
+import { Order, OrderStatus, Banner } from '../../types';
+import {
+  searchHeroBannersApi,
+  insertHeroBanner,
+  deleteHeroBanner,
+} from '../../services/heroBannerService';
 const ALL_ORDER_STATUSES: OrderStatus[] = [
   'Order Placed',
   'Confirmed',
@@ -738,9 +741,8 @@ export const AdminBannersModule: React.FC = () => {
     showToast,
   } = useShop();
 
-  const [banners, setBanners] = useState<HeroBannerItem[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
   const [isLoadingBanners, setIsLoadingBanners] = useState(false);
-  const [search, setSearch] = useState('');
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -757,11 +759,12 @@ export const AdminBannersModule: React.FC = () => {
     'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&auto=format&fit=crop&q=80'
   );
 
-  const loadBanners = useCallback(async (searchText = '') => {
+  const loadBanners = useCallback(async () => {
     setIsLoadingBanners(true);
     try {
-      const list = await searchHeroBanners({
-        banner_title: searchText,
+      const list = await searchHeroBannersApi({
+        banner_title: '',
+        category_link: '',
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
@@ -772,11 +775,8 @@ export const AdminBannersModule: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadBanners(search);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [search, loadBanners]);
+    loadBanners();
+  }, [loadBanners]);
 
   const handleImageFileChange = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -840,13 +840,13 @@ export const AdminBannersModule: React.FC = () => {
       showToast?.(res.message || 'Hero banner published successfully', 'success');
       setIsAddOpen(false);
       setTitle('');
-      await loadBanners(search);
+      await loadBanners();
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleRemove = async (banner: HeroBannerItem) => {
+  const handleRemove = async (banner: Banner) => {
     if (deletingId === banner.id) return;
 
     setDeletingId(banner.id);
@@ -865,7 +865,7 @@ export const AdminBannersModule: React.FC = () => {
 
       adminDeleteBanner(banner.id);
       showToast?.(res.message || 'Hero banner removed successfully', 'success');
-      await loadBanners(search);
+      await loadBanners();
     } finally {
       setDeletingId(null);
     }
@@ -873,16 +873,9 @@ export const AdminBannersModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search hero banners..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
-          />
+      <div className="flex justify-between items-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div className="text-xs text-slate-500">
+          Hero banners added or removed here sync directly with the Homepage Carousel.
         </div>
         <button
           type="button"
@@ -901,7 +894,7 @@ export const AdminBannersModule: React.FC = () => {
         </div>
       ) : banners.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
-          No hero banners found. Click "Add Hero Banner" to publish one.
+          No hero banners found. Click "Add Hero Banner" to create one.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

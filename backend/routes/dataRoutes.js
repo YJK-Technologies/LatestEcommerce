@@ -197,7 +197,8 @@ router.post("/return_requestsUpdate", dataController.return_requestsUpdate);
 router.post("/return_requestsDelete", dataController.return_requestsDelete);
 router.post("/return_requestsLoopInsert", dataController.return_requestsLoopInsert);
 router.post("/return_requestsLoopUpdate", dataController.return_requestsLoopUpdate);
-router.post("/return_requestsLoopDelete", dataController.return_requestsLoopDelete);router.post("/productWishlistInsert", dataController.productWishlistInsert);
+router.post("/return_requestsLoopDelete", dataController.return_requestsLoopDelete);
+router.post("/productWishlistInsert", dataController.productWishlistInsert);
 router.post("/productWishlistDelete", dataController.productWishlistDelete);
 router.post("/getProductWishlist", dataController.getProductWishlist);
 router.post("/cartGetAll", verifyToken, dataController.cartGetAll);
@@ -211,6 +212,8 @@ router.post("/notification_masterGetAll", dataController.notification_masterGetA
 router.post("/serviceable_pincodesGetAll", dataController.serviceable_pincodesGetAll);
 router.post("/offer_campaignsGet", dataController.offer_campaignsGet);
 router.post("/store_settingsGet", dataController.store_settingsGet);
+router.post("/getUserCustomerDetails", dataController.getUserCustomerDetails);
+router.post("/userCustomerCreateLink", dataController.userCustomerCreateLink);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

@@ -262,3 +262,48 @@ export async function deleteBrandApi(
     };
   }
 }
+
+//Product List Brand Section
+export interface BrandNamePayload {
+  company_code: string;
+  location_code: string;
+}
+
+export interface BrandNameOption {
+  id: string;
+  name: string;
+}
+
+export async function fetchBrandNameListApi(
+  payload: BrandNamePayload
+): Promise<BrandNameOption[]> {
+  const res = await apiRequest<
+    | Array<{ brand_id?: string | number; brand_name?: string }>
+    | {
+        data?: Array<{ brand_id?: string | number; brand_name?: string }>;
+        recordset?: Array<{ brand_id?: string | number; brand_name?: string }>;
+      }
+  >("/getBrandName", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify({
+      company_code: String(payload.company_code || "").trim(),
+      location_code: String(payload.location_code || "").trim(),
+    }),
+  });
+
+  const rows = Array.isArray(res)
+    ? res
+    : Array.isArray(res?.data)
+      ? res.data
+      : Array.isArray(res?.recordset)
+        ? res.recordset
+        : [];
+
+  return rows
+    .map((row) => ({
+      id: String(row.brand_id ?? "").trim(),
+      name: String(row.brand_name ?? "").trim(),
+    }))
+    .filter((item) => item.id.length > 0 && item.name.length > 0);
+}

@@ -3,6 +3,7 @@ export interface Product {
   title: string;
   brand: string;
   category: string;
+  categoryName?: string;
   subcategory: string;
   price: number;
   originalPrice: number;
@@ -81,6 +82,7 @@ export interface Brand {
 }
 
 export interface CartItem {
+  cartItemId?: number;
   product: Product;
   quantity: number;
   selectedColor?: string;
@@ -262,4 +264,18 @@ export interface StoreSettings {
   enableCod: boolean;
   enableGuestCheckout: boolean;
   maintenanceMode: boolean;
+}
+
+export interface Banner {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaText: string;
+  categoryLink: string;
+  image: string;
+  theme: 'dark' | 'light';
+  accentColor: string;
+  displayOrder?: number;
+  isActive?: boolean;
 }

@@ -1,6 +1,9 @@
+// ProductListingPage.tsx
 import React, { useState, useMemo, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductCard } from '../../components/Product/ProductCard';
+import { fetchBrandNameListApi, BrandNameOption } from '../../services/brandService';
+import { INSERT_CONFIG } from '../../config/insertConfig';
 import {
   Grid,
   List,
@@ -28,6 +31,40 @@ export const ProductListingPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
+  // Brand options from /getBrandName (brand_id + brand_name)
+  const [brandOptions, setBrandOptions] = useState<BrandNameOption[]>([]);
+  const [brandsLoading, setBrandsLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadBrandNames = async () => {
+      setBrandsLoading(true);
+      try {
+        const list = await fetchBrandNameListApi({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        });
+        if (active) {
+          setBrandOptions(list);
+        }
+      } catch (err) {
+        console.error('Error fetching brand names:', err);
+        if (active) {
+          setBrandOptions([]);
+        }
+      } finally {
+        if (active) {
+          setBrandsLoading(false);
+        }
+      }
+    };
+
+    loadBrandNames();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Sorting
   const [sortBy, setSortBy] = useState<
     'recommended' | 'price-asc' | 'price-desc' | 'rating' | 'discount' | 'newest'
@@ -43,6 +80,7 @@ export const ProductListingPage: React.FC = () => {
     return 'All';
   });
 
+  // Stores brand_id values
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [minPrice, setMinPrice] = useState<number>(0);
   const [maxPrice, setMaxPrice] = useState<number>(350000);
@@ -58,16 +96,21 @@ export const ProductListingPage: React.FC = () => {
     }
   }, [routeParams.cat]);
 
-  // Extract all unique brands from products
-  const availableBrands = useMemo(() => {
-    const brandSet = new Set<string>();
-    allProducts.forEach((p) => brandSet.add(p.brand));
-    return Array.from(brandSet).sort();
-  }, [allProducts]);
+  const getProductBrandId = (product: unknown): string => {
+    const p = product as {
+      brand_id?: string | number;
+      brandId?: string | number;
+      brand?: string;
+    };
+    return String(p.brand_id ?? p.brandId ?? p.brand ?? '').trim();
+  };
 
-  const handleBrandToggle = (brand: string) => {
+  const handleBrandToggle = (brandId: string) => {
+    const normalizedId = String(brandId).trim();
     setSelectedBrands((prev) =>
-      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
+      prev.includes(normalizedId)
+        ? prev.filter((id) => id !== normalizedId)
+        : [...prev, normalizedId]
     );
   };
 
@@ -109,9 +152,12 @@ export const ProductListingPage: React.FC = () => {
         return false;
       }
 
-      // Brand filter
-      if (selectedBrands.length > 0 && !selectedBrands.includes(product.brand)) {
-        return false;
+      // Brand filter by brand_id
+      if (selectedBrands.length > 0) {
+        const productBrandId = getProductBrandId(product);
+        if (!selectedBrands.includes(productBrandId)) {
+          return false;
+        }
       }
 
       // Price filter
@@ -212,7 +258,7 @@ export const ProductListingPage: React.FC = () => {
       {/* Category Filter */}
       <div>
         <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] mb-2">
-          Department
+          Category
         </h4>
         <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
           <button
@@ -226,7 +272,7 @@ export const ProductListingPage: React.FC = () => {
                 : 'hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <span>All Departments</span>
+            <span>All Categories</span>
             <span className="text-slate-400 text-[10px]">{allProducts.length}</span>
           </button>
           {categoriesList.filter((c) => c.status !== 'Hidden').map((c) => (
@@ -297,29 +343,36 @@ export const ProductListingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Brand Checkboxes */}
+      {/* Brand Checkboxes (displays brand_name, passes brand_id) */}
       <div>
         <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] mb-2">
           Brand Atelier
         </h4>
         <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-          {availableBrands.map((brand) => {
-            const isChecked = selectedBrands.includes(brand);
-            return (
-              <label
-                key={brand}
-                className="flex items-center gap-2 cursor-pointer hover:text-slate-900 dark:hover:text-white"
-              >
-                <input
-                  type="checkbox"
-                  checked={isChecked}
-                  onChange={() => handleBrandToggle(brand)}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-                />
-                <span className="truncate">{brand}</span>
-              </label>
-            );
-          })}
+          {brandsLoading ? (
+            <p className="text-[11px] text-slate-400">Loading brands...</p>
+          ) : brandOptions.length === 0 ? (
+            <p className="text-[11px] text-slate-400">No brands available</p>
+          ) : (
+            brandOptions.map((brand) => {
+              const isChecked = selectedBrands.includes(brand.id);
+              return (
+                <label
+                  key={brand.id}
+                  className="flex items-center gap-2 cursor-pointer hover:text-slate-900 dark:hover:text-white"
+                >
+                  <input
+                    type="checkbox"
+                    value={brand.id}
+                    checked={isChecked}
+                    onChange={() => handleBrandToggle(brand.id)}
+                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  />
+                  <span className="truncate">{brand.name}</span>
+                </label>
+              );
+            })
+          )}
         </div>
       </div>
 

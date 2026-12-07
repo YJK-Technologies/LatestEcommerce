@@ -1,7 +1,10 @@
-import React from 'react';
+// ProductCard.tsx
+import React, { useState } from 'react';
 import { Product } from '../../types';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../Common/ProductImage';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import { insertWishlistItemApi } from '../../services/wishlistService';
 import { Heart, Eye, SlidersHorizontal, Star, ShoppingBag, Check } from 'lucide-react';
 
 interface ProductCardProps {
@@ -23,14 +26,53 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     isInCompare,
     setQuickViewProduct,
     formatPrice,
+    authUser,
+    showToast,
   } = useShop();
+
+  const [isWishlistBusy, setIsWishlistBusy] = useState(false);
 
   const isFavorited = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
   const cartItem = cart.find((item) => item.product.id === product.id);
 
+  const handleWishlistClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isWishlistBusy) return;
+
+    // Already in wishlist -> remove/toggle locally
+    if (isFavorited) {
+      toggleWishlist(product);
+      return;
+    }
+
+    setIsWishlistBusy(true);
+    try {
+      const actorId = String(authUser?.id || authUser?.email || 'GUEST').trim();
+      const apiRes = await insertWishlistItemApi({
+        product_id: String(product.id),
+        user_id: actorId,
+        Type: 'WISHLIST',
+        added_price: product.price,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: actorId,
+        created_date: new Date().toISOString(),
+      });
+
+      if (!apiRes.success) {
+        showToast?.('Wishlist Error', apiRes.message, 'error');
+        return;
+      }
+
+      toggleWishlist(product);
+      showToast?.('Saved to Wishlist', `${product.title} added to your wishlist`, 'success');
+    } finally {
+      setIsWishlistBusy(false);
+    }
+  };
+
   const handleCardClick = (e: React.MouseEvent) => {
-    // If not clicking a button inside
     if ((e.target as HTMLElement).closest('button')) return;
     navigate('product-detail', { id: product.id });
   };
@@ -70,11 +112,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleWishlist(product);
-                  }}
-                  className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                  disabled={isWishlistBusy}
+                  onClick={handleWishlistClick}
+                  className={`p-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-60 ${
                     isFavorited
                       ? 'border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:border-rose-800'
                       : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white'
@@ -181,13 +221,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     );
   }
 
-  // Grid Card
   return (
     <div
       onClick={handleCardClick}
       className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500/30 hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
     >
-      {/* Product Image Area */}
       <div className="relative h-56 w-full shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800/50">
         <ProductImage
           src={product.image}
@@ -196,7 +234,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           className="w-full h-full group-hover:scale-105 transition-transform duration-500"
         />
 
-        {/* Badges */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
           {product.isBestSeller && (
             <span className="bg-slate-950/90 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider backdrop-blur-xs shadow-xs">
@@ -215,15 +252,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </div>
 
-        {/* Quick Action Floating Pill */}
         <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10 transition-opacity duration-200">
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleWishlist(product);
-            }}
-            className={`p-2 rounded-xl backdrop-blur-md shadow-md transition-all cursor-pointer ${
+            disabled={isWishlistBusy}
+            onClick={handleWishlistClick}
+            className={`p-2 rounded-xl backdrop-blur-md shadow-md transition-all cursor-pointer disabled:opacity-60 ${
               isFavorited
                 ? 'bg-rose-500 text-white'
                 : 'bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 hover:text-rose-500'
@@ -264,7 +298,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
       </div>
 
-      {/* Info Content */}
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between text-[11px] mb-1">
@@ -283,7 +316,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </h3>
         </div>
 
-        {/* Pricing & Add to Cart */}
         <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
           <div className="flex items-baseline gap-2 mb-2">
             <span className="text-base font-extrabold text-slate-900 dark:text-white tabular-nums">

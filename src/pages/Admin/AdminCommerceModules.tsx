@@ -5,7 +5,7 @@ import { ProductImage } from '../../components/Common/ProductImage';
 import {Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner } from '../../types';
-import {getHeroBannersApi,insertHeroBanner,deleteHeroBanner,} from '../../services/heroBannerService';
+import {getHeroBannersApi,insertHeroBannerApi,deleteHeroBannerApi,} from '../../services/heroBannerService';
 import {getOfferCampaignsApi,insertOfferCampaignApi,updateOfferCampaignApi,deleteOfferCampaignApi,OfferCampaignItem,} from '../../services/offerCampaignService';
 
 const ALL_ORDER_STATUSES: OrderStatus[] = [
@@ -1106,15 +1106,10 @@ export const AdminOffersModule: React.FC = () => {
 };
 
 export const AdminBannersModule: React.FC = () => {
-  const {
-    categoriesList,
-    adminAddBanner,
-    adminDeleteBanner,
-    authUser,
-    showToast,
-  } = useShop();
+  const { categoriesList, authUser, showToast } = useShop();
 
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [hasLoadedBanners, setHasLoadedBanners] = useState(false);
   const [isLoadingBanners, setIsLoadingBanners] = useState(false);
 
@@ -1128,10 +1123,18 @@ export const AdminBannersModule: React.FC = () => {
     'Curated luxury arrivals with complimentary insured next-day courier delivery.'
   );
   const [ctaText, setCtaText] = useState('Shop Now');
-  const [categoryLink, setCategoryLink] = useState(categoriesList[0]?.slug || 'mobiles-tablets');
+  const [categoryLink, setCategoryLink] = useState(
+    categoriesList[0]?.slug || 'mobiles-tablets'
+  );
   const [image, setImage] = useState(
     'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&auto=format&fit=crop&q=80'
   );
+
+  useEffect(() => {
+    if (!categoryLink && categoriesList[0]?.slug) {
+      setCategoryLink(categoriesList[0].slug);
+    }
+  }, [categoriesList, categoryLink]);
 
   const loadBanners = useCallback(async () => {
     setIsLoadingBanners(true);
@@ -1171,13 +1174,10 @@ export const AdminBannersModule: React.FC = () => {
     e.preventDefault();
     if (!title.trim() || !image || isSaving) return;
 
-    const generatedBannerId = `BNR-${Date.now()}`;
-    const displayOrder = banners.length + 1;
-
     setIsSaving(true);
     try {
-      const res = await insertHeroBanner({
-        banner_id: generatedBannerId,
+      const res = await insertHeroBannerApi({
+        banner_id: `BNR-${Date.now()}`,
         badge_text: badge.trim(),
         banner_title: title.trim(),
         banner_subtitle: subtitle.trim(),
@@ -1186,7 +1186,7 @@ export const AdminBannersModule: React.FC = () => {
         image_url: image,
         banner_theme: 'dark',
         accent_color: '#4f46e5',
-        display_order: displayOrder,
+        display_order: banners.length + 1,
         is_active: 1,
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
@@ -1194,23 +1194,11 @@ export const AdminBannersModule: React.FC = () => {
       });
 
       if (!res.success) {
-        showToast?.(res.message || 'Failed to publish banner', 'error');
+        showToast(res.message || 'Failed to publish banner', 'error');
         return;
       }
 
-      adminAddBanner({
-        id: generatedBannerId,
-        badge: badge.trim(),
-        title: title.trim(),
-        subtitle: subtitle.trim(),
-        ctaText: ctaText.trim(),
-        categoryLink,
-        image,
-        theme: 'dark',
-        accentColor: '#4f46e5',
-      } as any);
-
-      showToast?.(res.message || 'Hero banner published successfully', 'success');
+      showToast(res.message || 'Hero banner inserted successfully', 'success');
       setIsAddOpen(false);
       setTitle('');
       await loadBanners();
@@ -1224,7 +1212,7 @@ export const AdminBannersModule: React.FC = () => {
 
     setDeletingId(banner.id);
     try {
-      const res = await deleteHeroBanner({
+      const res = await deleteHeroBannerApi({
         banner_id: String(banner.id),
         category_link: banner.categoryLink || '',
         company_code: INSERT_CONFIG.company_code,
@@ -1232,52 +1220,88 @@ export const AdminBannersModule: React.FC = () => {
       });
 
       if (!res.success) {
-        showToast?.(res.message || 'Failed to remove banner', 'error');
+        showToast(res.message || 'Failed to remove banner', 'error');
         return;
       }
 
-      adminDeleteBanner(banner.id);
-      showToast?.(res.message || 'Hero banner removed successfully', 'success');
+      showToast(res.message || 'Hero banner deleted successfully', 'success');
       await loadBanners();
     } finally {
       setDeletingId(null);
     }
   };
 
+  const filteredBanners = banners.filter((b) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      b.title.toLowerCase().includes(q) ||
+      b.badge.toLowerCase().includes(q) ||
+      b.categoryLink.toLowerCase().includes(q) ||
+      b.id.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-5">
-      <div className="flex justify-between items-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-        <div className="text-xs text-slate-500">
-          Hero banners added or removed here sync directly with the Homepage Carousel.
+      {/* Top Toolbar (Brand Screen Style: Search + Refresh + Add) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search hero banner title, badge, category..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+          />
         </div>
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={() => setIsAddOpen(true)}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Hero Banner</span>
-        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={isLoadingBanners || isSaving}
+            onClick={loadBanners}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+          >
+            {isLoadingBanners ? 'Refreshing...' : 'Refresh'}
+          </button>
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => setIsAddOpen(true)}
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Hero Banner</span>
+          </button>
+        </div>
       </div>
 
+      {/* Banners List */}
       {isLoadingBanners && !hasLoadedBanners ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
           Loading hero banners...
         </div>
-      ) : banners.length === 0 ? (
+      ) : filteredBanners.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
-          No hero banners found. Click "Add Hero Banner" to create one.
+          {searchQuery.trim()
+            ? 'No matching hero banners found.'
+            : 'No hero banners found. Click "Add Hero Banner" to create one.'}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {banners.map((b) => (
+          {filteredBanners.map((b) => (
             <div
               key={b.id}
               className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
             >
               <div className="h-44 relative overflow-hidden">
-                <ProductImage src={b.image} alt={b.title} className="w-full h-full object-cover" />
+                <ProductImage
+                  src={b.image}
+                  alt={b.title}
+                  className="w-full h-full object-cover"
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex flex-col justify-end p-4 text-white">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">
                     {b.badge}
@@ -1287,7 +1311,9 @@ export const AdminBannersModule: React.FC = () => {
               </div>
               <div className="p-4 flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
-                  <p className="text-slate-600 dark:text-slate-400 line-clamp-1">{b.subtitle}</p>
+                  <p className="text-slate-600 dark:text-slate-400 line-clamp-1">
+                    {b.subtitle}
+                  </p>
                   <span className="text-[11px] text-slate-400">
                     CTA: "{b.ctaText}" → /{b.categoryLink}
                   </span>
@@ -1307,12 +1333,13 @@ export const AdminBannersModule: React.FC = () => {
         </div>
       )}
 
+      {/* Add Hero Banner Modal */}
       {isAddOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
               <ImageIcon className="w-4 h-4 text-indigo-600" />
-              Publish Homepage Hero Banner
+              Add Hero Banner
             </h3>
             <form onSubmit={handleAdd} className="space-y-3 text-xs">
               <div>

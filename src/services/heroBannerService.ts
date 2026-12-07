@@ -29,17 +29,17 @@ export interface HeroBannerSearchParams {
 }
 
 export interface InsertHeroBannerPayload {
-  banner_id: string;
+  banner_id?: string;
   badge_text: string;
   banner_title: string;
   banner_subtitle: string;
   cta_text: string;
   category_link: string;
   image_url: string;
-  banner_theme: string;
-  accent_color: string;
-  display_order: number;
-  is_active: number;
+  banner_theme?: string;
+  accent_color?: string;
+  display_order?: number;
+  is_active?: number;
   company_code: string;
   location_code: string;
   created_by: string;
@@ -47,7 +47,7 @@ export interface InsertHeroBannerPayload {
 
 export interface DeleteHeroBannerPayload {
   banner_id: string;
-  category_link: string;
+  category_link?: string;
   company_code: string;
   location_code: string;
 }
@@ -110,11 +110,12 @@ export async function getHeroBannersApi(
   }
 }
 
-export async function insertHeroBanner(
+export async function insertHeroBannerApi(
   payload: InsertHeroBannerPayload
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; banner?: Banner }> {
+  const generatedId = (payload.banner_id || `BNR-${Date.now()}`).trim();
   const body = {
-    banner_id: payload.banner_id.trim(),
+    banner_id: generatedId,
     badge_text: payload.badge_text.trim(),
     banner_title: payload.banner_title.trim(),
     banner_subtitle: payload.banner_subtitle.trim(),
@@ -144,9 +145,22 @@ export async function insertHeroBanner(
       };
     }
 
+    const createdBanner: Banner = {
+      id: generatedId,
+      badge: body.badge_text,
+      title: body.banner_title,
+      subtitle: body.banner_subtitle,
+      ctaText: body.cta_text,
+      categoryLink: body.category_link,
+      image: body.image_url,
+      theme: body.banner_theme === "light" ? "light" : "dark",
+      accentColor: body.accent_color,
+    };
+
     return {
       success: true,
       message: res?.message || "Hero banner inserted successfully",
+      banner: createdBanner,
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -157,7 +171,7 @@ export async function insertHeroBanner(
   }
 }
 
-export async function deleteHeroBanner(
+export async function deleteHeroBannerApi(
   payload: DeleteHeroBannerPayload
 ): Promise<{ success: boolean; message: string }> {
   const body = {

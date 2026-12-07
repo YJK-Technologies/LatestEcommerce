@@ -67,20 +67,23 @@ export const Header: React.FC = () => {
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const searchRef = useRef<HTMLDivElement>(null);
+  const desktopSearchRef = useRef<HTMLDivElement>(null);
+  const mobileSearchRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const clickedDesktopSearch = desktopSearchRef.current?.contains(target);
+      const clickedMobileSearch = mobileSearchRef.current?.contains(target);
+      if (!clickedDesktopSearch && !clickedMobileSearch) {
         setIsSearchFocused(false);
       }
-      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+      if (accountRef.current && !accountRef.current.contains(target)) {
         setIsAccountOpen(false);
       }
-      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+      if (notifRef.current && !notifRef.current.contains(target)) {
         setIsNotifOpen(false);
       }
     };
@@ -112,41 +115,137 @@ export const Header: React.FC = () => {
 
   const visibleCategoriesCount = categoriesList.filter((c) => c.status !== 'Hidden').length;
 
+  const renderSearchDropdown = () => {
+    if (!isSearchFocused) return null;
+
+    return (
+      <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 z-50">
+        {isAuthenticated && recentSearches.length > 0 && (
+          <div className="mb-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> Recent Searches
+              </span>
+              <button
+                type="button"
+                onClick={clearRecentSearches}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-[11px] normal-case cursor-pointer"
+              >
+                Clear All
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              {recentSearches.map((item) => (
+                <div
+                  key={item.search_id}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery(item.search_query);
+                      setIsSearchFocused(false);
+                      navigate('products', {
+                        q: item.search_query,
+                        ...(item.search_category && item.search_category !== 'All'
+                          ? { cat: item.search_category }
+                          : {}),
+                      });
+                    }}
+                    className="cursor-pointer"
+                  >
+                    {item.search_query}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeRecentSearchItem(item.search_id);
+                    }}
+                    className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                    aria-label={`Remove ${item.search_query}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div>
+          <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <TrendingUp className="w-3.5 h-3.5 text-indigo-500" /> Trending Searches
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 text-xs text-slate-600 dark:text-slate-300">
+            {[
+              'Sony WH-1000XM5 ANC',
+              'MacBook Pro M3 Max',
+              'Breville Barista Espresso',
+              'Mulberry Silk Midi Dress',
+              'Garmin Fenix 8 Solar',
+              'PS5 Pro 2TB Console',
+            ].map((item, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  setSearchQuery(item);
+                  setIsSearchFocused(false);
+                  navigate('products', { q: item });
+                }}
+                className="text-left py-1.5 px-2 rounded-md hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate cursor-pointer"
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
       {/* Top Announcement Bar */}
-      <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white text-xs py-2 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 overflow-hidden text-ellipsis whitespace-nowrap">
-            <span className="flex items-center gap-1.5 font-semibold text-amber-400">
-              <Sparkles className="w-3.5 h-3.5" /> Grand Festive Gala
+      <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-6">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
+            <span className="flex items-center gap-1 font-semibold text-amber-400 shrink-0">
+              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> Grand Festive Gala
             </span>
-            <span className="hidden md:inline text-slate-300">
+            <span className="hidden md:inline text-slate-300 truncate">
               Use code <strong className="text-white underline decoration-amber-400">FESTIVAL50</strong> for up to ₹7,500 instant discount on flagships.
             </span>
             <span className="hidden lg:inline text-slate-400">·</span>
-            <span className="hidden lg:inline text-slate-300">Complimentary White-Glove Delivery over ₹1,000</span>
+            <span className="hidden lg:inline text-slate-300 truncate">
+              Complimentary White-Glove Delivery over ₹1,000
+            </span>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0 text-slate-300">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0 text-slate-300">
             <button
+              type="button"
               onClick={() => navigate('offers')}
-              className="hover:text-amber-300 transition-colors cursor-pointer"
+              className="hover:text-amber-300 transition-colors cursor-pointer whitespace-nowrap"
             >
               Today&apos;s Deals
             </button>
             <span className="text-slate-600">|</span>
             <button
+              type="button"
               onClick={toggleCurrency}
-              className="hover:text-white transition-colors cursor-pointer font-medium"
+              className="hover:text-white transition-colors cursor-pointer font-medium whitespace-nowrap"
               title="Switch Currency"
             >
-              Currency: <span className="text-white font-bold">{currency}</span>
+              <span className="hidden sm:inline">Currency: </span>
+              <span className="text-white font-bold">{currency}</span>
             </button>
-            <span className="text-slate-600">|</span>
+            <span className="hidden sm:inline text-slate-600">|</span>
             <button
+              type="button"
               onClick={() => navigate('support')}
-              className="hover:text-white transition-colors cursor-pointer hidden sm:inline"
+              className="hover:text-white transition-colors cursor-pointer hidden sm:inline whitespace-nowrap"
             >
               24/7 Concierge
             </button>
@@ -155,33 +254,35 @@ export const Header: React.FC = () => {
       </div>
 
       {/* Main Header Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
-        <div className="flex items-center justify-between gap-4 sm:gap-6">
-          {/* Brand Logo */}
-          <div className="flex items-center gap-4 shrink-0">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5">
+        <div className="flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
+          {/* Brand Logo + Location */}
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0 min-w-0">
             <button
+              type="button"
               onClick={() => {
                 setSelectedCategorySlug(null);
                 setSearchQuery('');
                 navigate('home');
               }}
-              className="flex items-center gap-2 group cursor-pointer text-left"
+              className="flex items-center gap-1.5 sm:gap-2 group cursor-pointer text-left shrink-0"
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-bold text-xl shadow-md group-hover:scale-105 transition-transform">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-bold text-lg sm:text-xl shadow-md group-hover:scale-105 transition-transform">
                 Y
               </div>
               <div>
-                <span className="text-2xl font-extrabold tracking-tight font-display bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-slate-200 bg-clip-text text-transparent">
+                <span className="text-xl sm:text-2xl font-extrabold tracking-tight font-display bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-slate-200 bg-clip-text text-transparent leading-none block">
                   YJK
                 </span>
-                <span className="block text-[9px] uppercase tracking-widest font-semibold text-indigo-800 dark:text-indigo-400 -mt-1">
+                <span className="block text-[8px] sm:text-[9px] uppercase tracking-widest font-semibold text-indigo-800 dark:text-indigo-400 mt-0.5">
                   Grand Luxury
                 </span>
               </div>
             </button>
 
-            {/* Delivery Location Selector */}
+            {/* Delivery Location Selector (Tablet & Desktop) */}
             <button
+              type="button"
               onClick={() => setIsLocationModalOpen(true)}
               className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
             >
@@ -197,17 +298,17 @@ export const Header: React.FC = () => {
             </button>
           </div>
 
-          {/* Search Bar with live autocomplete */}
-          <div ref={searchRef} className="flex-1 max-w-2xl relative">
+          {/* Desktop / Tablet Search Bar */}
+          <div ref={desktopSearchRef} className="hidden sm:block flex-1 max-w-2xl relative min-w-0">
             <form
               onSubmit={handleSearchSubmit}
               className="flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all overflow-hidden shadow-xs"
             >
-              <div className="hidden sm:block border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <div className="hidden md:block border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0">
                 <select
                   value={selectedSearchCat}
                   onChange={(e) => setSelectedSearchCat(e.target.value)}
-                  className="bg-transparent outline-none cursor-pointer pr-1"
+                  className="bg-transparent outline-none cursor-pointer pr-1 max-w-[130px]"
                 >
                   <option value="All" className="dark:bg-slate-800">All Categories</option>
                   {categoriesList.slice(0, 12).map((c) => (
@@ -220,18 +321,19 @@ export const Header: React.FC = () => {
 
               <input
                 type="text"
-                placeholder="Search iPhone 16 Pro, Herman Miller, Tissot, Silk Couture..."
+                placeholder="Search iPhone 16 Pro, Herman Miller, Tissot..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setIsSearchFocused(true)}
-                className="w-full bg-transparent px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
+                className="w-full min-w-0 bg-transparent px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
               />
 
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 mr-1 cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 mr-1 cursor-pointer shrink-0"
+                  aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -246,98 +348,15 @@ export const Header: React.FC = () => {
               </button>
             </form>
 
-            {/* Predictive Autocomplete Dropdown */}
-            {isSearchFocused && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                {isAuthenticated && recentSearches.length > 0 && (
-                  <div className="mb-4">
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                      <span className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5" /> Recent Searches
-                      </span>
-                      <button
-                        type="button"
-                        onClick={clearRecentSearches}
-                        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-[11px] normal-case cursor-pointer"
-                      >
-                        Clear All
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {recentSearches.map((item) => (
-                        <div
-                          key={item.search_id}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg transition-colors"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSearchQuery(item.search_query);
-                              setIsSearchFocused(false);
-                              navigate('products', {
-                                q: item.search_query,
-                                ...(item.search_category && item.search_category !== 'All'
-                                  ? { cat: item.search_category }
-                                  : {}),
-                              });
-                            }}
-                            className="cursor-pointer"
-                          >
-                            {item.search_query}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeRecentSearchItem(item.search_id);
-                            }}
-                            className="text-slate-400 hover:text-rose-500 cursor-pointer"
-                            aria-label={`Remove ${item.search_query}`}
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <TrendingUp className="w-3.5 h-3.5 text-indigo-500" /> Trending Searches
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    {[
-                      'Sony WH-1000XM5 ANC',
-                      'MacBook Pro M3 Max',
-                      'Breville Barista Espresso',
-                      'Mulberry Silk Midi Dress',
-                      'Garmin Fenix 8 Solar',
-                      'PS5 Pro 2TB Console',
-                    ].map((item, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => {
-                          setSearchQuery(item);
-                          setIsSearchFocused(false);
-                          navigate('products', { q: item });
-                        }}
-                        className="text-left py-1 px-2 rounded-md hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate cursor-pointer"
-                      >
-                        {item}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+            {renderSearchDropdown()}
           </div>
 
-          {/* Action Zone: Compare, Wishlist, Notifications, Cart, Account, Theme */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Action Zone */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Compare Badge */}
             {comparedProducts.length > 0 && (
               <button
+                type="button"
                 onClick={() => navigate('compare')}
                 className="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold hover:bg-indigo-100 transition-colors cursor-pointer"
                 title="Compare Products"
@@ -349,23 +368,29 @@ export const Header: React.FC = () => {
 
             {/* Theme Switcher */}
             <button
+              type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               aria-label="Toggle Dark Mode"
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
             </button>
 
             {/* Wishlist */}
             <button
+              type="button"
               onClick={() => navigate('wishlist')}
-              className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
+              className="hidden xs:flex sm:flex p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
               title="Wishlist"
               aria-label="Wishlist"
             >
-              <Heart className="w-5 h-5" />
+              <Heart className="w-4 h-4 sm:w-5 sm:h-5" />
               {wishlist.length > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                   {wishlist.length}
                 </span>
               )}
@@ -374,21 +399,22 @@ export const Header: React.FC = () => {
             {/* Notification Bell Dropdown */}
             <div ref={notifRef} className="relative">
               <button
+                type="button"
                 onClick={() => setIsNotifOpen(!isNotifOpen)}
-                className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
+                className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
                 title="Notifications"
                 aria-label="Notifications"
               >
-                <Bell className="w-5 h-5" />
+                <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 bg-indigo-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+                  <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-indigo-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
                     {unreadNotificationsCount}
                   </span>
                 )}
               </button>
 
               {isNotifOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-50">
+                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 mt-2 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-50">
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                       Notifications
@@ -400,6 +426,7 @@ export const Header: React.FC = () => {
                     </div>
                     {unreadNotificationsCount > 0 && (
                       <button
+                        type="button"
                         onClick={markAllNotificationsAsRead}
                         className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                       >
@@ -409,32 +436,41 @@ export const Header: React.FC = () => {
                   </div>
 
                   <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto mt-2">
-                    {notifications.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => {
-                          markNotificationAsRead(item.id);
-                          if (item.link) {
-                            setIsNotifOpen(false);
-                            navigate(item.link);
-                          }
-                        }}
-                        className={`py-3 px-2 rounded-lg cursor-pointer transition-colors ${!item.read
-                            ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                    {notifications.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-slate-400">
+                        No notifications yet.
+                      </p>
+                    ) : (
+                      notifications.map((item) => (
+                        <div
+                          key={item.id}
+                          onClick={() => {
+                            markNotificationAsRead(item.id);
+                            if (item.link) {
+                              setIsNotifOpen(false);
+                              navigate(item.link);
+                            }
+                          }}
+                          className={`py-3 px-2 rounded-lg cursor-pointer transition-colors ${
+                            !item.read
+                              ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                           }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                            {item.title}
-                          </span>
-                          <span className="text-[10px] text-slate-400 shrink-0">{item.date}</span>
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                              {item.title}
+                            </span>
+                            <span className="text-[10px] text-slate-400 shrink-0">
+                              {item.date}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            {item.message}
+                          </p>
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                          {item.message}
-                        </p>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
               )}
@@ -442,19 +478,21 @@ export const Header: React.FC = () => {
 
             {/* Shopping Cart Button */}
             <button
+              type="button"
               onClick={() => navigate('cart')}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 transition-all shadow-xs cursor-pointer group"
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 transition-all shadow-xs cursor-pointer group shrink-0"
               title="Shopping Cart"
+              aria-label="Shopping Cart"
             >
               <div className="relative">
-                <ShoppingBag className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 group-hover:scale-110 transition-transform" />
                 {cartTotalCount > 0 && (
                   <span className="absolute -top-2 -right-2 w-4 h-4 bg-amber-500 text-slate-950 text-[10px] font-black rounded-full flex items-center justify-center">
                     {cartTotalCount}
                   </span>
                 )}
               </div>
-              <div className="hidden sm:block text-left text-xs leading-none">
+              <div className="hidden md:block text-left text-xs leading-none">
                 <span className="block text-[10px] opacity-75">Cart</span>
                 <span className="font-bold">{formatPrice(cartGrandTotal)}</span>
               </div>
@@ -462,26 +500,29 @@ export const Header: React.FC = () => {
 
             {/* Account & Auth Zone */}
             {!isAuthenticated ? (
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 <button
+                  type="button"
                   onClick={() => navigate('auth', { mode: 'signin' })}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <LogIn className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   <span>Sign In</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => navigate('auth', { mode: 'signup' })}
-                  className="hidden sm:flex items-center px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+                  className="hidden md:flex items-center px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
                 >
                   Register
                 </button>
               </div>
             ) : (
-              <div ref={accountRef} className="relative">
+              <div ref={accountRef} className="relative shrink-0">
                 <button
+                  type="button"
                   onClick={() => setIsAccountOpen(!isAccountOpen)}
-                  className="flex items-center gap-2 p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 p-1 sm:px-2.5 sm:py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   {userProfile?.avatar ? (
                     <img
@@ -503,7 +544,7 @@ export const Header: React.FC = () => {
                 </button>
 
                 {isAccountOpen && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-3 z-50">
+                  <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 mt-2 sm:w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-3 z-50">
                     <div className="p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/40 dark:to-purple-950/40 rounded-xl mb-2">
                       <div className="text-xs font-bold text-slate-900 dark:text-white">
                         {userProfile.name}
@@ -518,6 +559,7 @@ export const Header: React.FC = () => {
 
                     <div className="space-y-1 text-xs font-medium text-slate-700 dark:text-slate-300">
                       <button
+                        type="button"
                         onClick={() => {
                           setIsAccountOpen(false);
                           navigate('account');
@@ -528,6 +570,7 @@ export const Header: React.FC = () => {
                         My Profile & Settings
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setIsAccountOpen(false);
                           navigate('orders');
@@ -538,6 +581,7 @@ export const Header: React.FC = () => {
                         My Orders & Live Tracking
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setIsAccountOpen(false);
                           navigate('wishlist');
@@ -548,6 +592,7 @@ export const Header: React.FC = () => {
                         My Wishlist ({wishlist.length})
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setIsAccountOpen(false);
                           navigate('offers');
@@ -558,6 +603,7 @@ export const Header: React.FC = () => {
                         Coupons & Privileges
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setIsAccountOpen(false);
                           navigate('support');
@@ -570,6 +616,7 @@ export const Header: React.FC = () => {
 
                       <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
                         <button
+                          type="button"
                           onClick={() => {
                             setIsAccountOpen(false);
                             navigate('admin');
@@ -600,23 +647,68 @@ export const Header: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* Dedicated Mobile Search & Location Strip (< 640px) */}
+        <div ref={mobileSearchRef} className="sm:hidden mt-2.5 flex items-center gap-2 relative">
+          <button
+            type="button"
+            onClick={() => setIsLocationModalOpen(true)}
+            className="flex items-center gap-1 px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 max-w-[104px]"
+            title="Select Delivery Location"
+          >
+            <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span className="truncate">{currentAddress?.city || 'Location'}</span>
+          </button>
+
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex-1 min-w-0 flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all overflow-hidden"
+          >
+            <input
+              type="text"
+              placeholder="Search products..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setIsSearchFocused(true)}
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer shrink-0"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="submit"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 transition-colors flex items-center justify-center cursor-pointer shrink-0"
+              aria-label="Search"
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+          </form>
+
+          {renderSearchDropdown()}
+        </div>
       </div>
 
       {/* Mega Menu Navigation Bar */}
       <div className="border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between text-xs font-semibold overflow-x-auto no-scrollbar py-2 gap-4">
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            {/* All 28 Categories Button */}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between text-[11px] sm:text-xs font-semibold overflow-x-auto no-scrollbar py-2 gap-3 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
             <button
+              type="button"
               onClick={() => setIsMegaMenuOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
             >
-              <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-indigo-400" />
               <span>All {visibleCategoriesCount} Categories</span>
               <ChevronDown className="w-3.5 h-3.5 opacity-70" />
             </button>
 
-            {/* Quick Category Ribbon Links */}
             {[
               { label: 'Mobiles & Tablets', slug: 'mobiles-tablets' },
               { label: 'Laptops', slug: 'laptops-computers' },
@@ -630,29 +722,32 @@ export const Header: React.FC = () => {
             ].map((cat) => (
               <button
                 key={cat.slug}
+                type="button"
                 onClick={() => {
                   setSelectedCategorySlug(cat.slug);
                   navigate('products', { cat: cat.label });
                 }}
-                className="whitespace-nowrap px-2.5 py-1 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                className="whitespace-nowrap px-2 py-1 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
               >
                 {cat.label}
               </button>
             ))}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
+              type="button"
               onClick={() => navigate('offers')}
-              className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+              className="flex items-center gap-1 text-amber-600 dark:text-amber-400 hover:underline cursor-pointer whitespace-nowrap"
             >
               <Percent className="w-3.5 h-3.5" />
               <span>Festival Offers</span>
             </button>
             <span className="text-slate-300 dark:text-slate-700">|</span>
             <button
+              type="button"
               onClick={() => navigate('admin')}
-              className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-bold"
+              className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-bold whitespace-nowrap"
             >
               Admin Dashboard
             </button>
@@ -662,73 +757,79 @@ export const Header: React.FC = () => {
 
       {/* Mega Menu Modal / Full Catalog Drawer */}
       {isMegaMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-start justify-center pt-16 px-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-6xl max-h-[85vh] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-            <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-start justify-center sm:pt-16 p-0 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-6xl max-h-[85vh] rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display truncate">
                   YJK Department Directory
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   Browse over {visibleCategoriesCount} luxury curated departments and premium international brand boutiques.
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsMegaMenuOpen(false)}
-                className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+                className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer shrink-0"
+                aria-label="Close categories"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {categoriesList.filter((c) => c.status !== 'Hidden').map((cat) => (
-                <div
-                  key={cat.id}
-                  className="group p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
-                >
-                  <button
-                    onClick={() => {
-                      setSelectedCategorySlug(cat.slug);
-                      setIsMegaMenuOpen(false);
-                      navigate('products', { cat: cat.name });
-                    }}
-                    className="flex items-center gap-3 w-full text-left cursor-pointer mb-2"
+            <div className="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              {categoriesList
+                .filter((c) => c.status !== 'Hidden')
+                .map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="group p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                   >
-                    <img
-                      src={cat.image}
-                      alt={cat.name}
-                      referrerPolicy="no-referrer"
-                      className="w-10 h-10 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700"
-                    />
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                        {cat.name}
-                      </h4>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                        {cat.productCount} Items
-                      </span>
-                    </div>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategorySlug(cat.slug);
+                        setIsMegaMenuOpen(false);
+                        navigate('products', { cat: cat.name });
+                      }}
+                      className="flex items-center gap-3 w-full text-left cursor-pointer mb-2"
+                    >
+                      <img
+                        src={cat.image}
+                        alt={cat.name}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                          {cat.name}
+                        </h4>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                          {cat.productCount} Items
+                        </span>
+                      </div>
+                    </button>
 
-                  <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
-                    {cat.subcategories.slice(0, 4).map((sub, i) => (
-                      <li key={i}>
-                        <button
-                          onClick={() => {
-                            setSelectedCategorySlug(cat.slug);
-                            setIsMegaMenuOpen(false);
-                            navigate('products', { cat: cat.name, sub });
-                          }}
-                          className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left block truncate w-full"
-                        >
-                          {sub}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+                    <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
+                      {cat.subcategories.slice(0, 4).map((sub, i) => (
+                        <li key={i}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCategorySlug(cat.slug);
+                              setIsMegaMenuOpen(false);
+                              navigate('products', { cat: cat.name, sub });
+                            }}
+                            className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left block truncate w-full"
+                          >
+                            {sub}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
             </div>
           </div>
         </div>
@@ -736,16 +837,18 @@ export const Header: React.FC = () => {
 
       {/* Location Modal */}
       {isLocationModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
               <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-indigo-600" />
                 Select Delivery Destination
               </h3>
               <button
+                type="button"
                 onClick={() => setIsLocationModalOpen(false)}
                 className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+                aria-label="Close location modal"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -763,17 +866,18 @@ export const Header: React.FC = () => {
                     setSelectedAddressId(addr.id);
                     setIsLocationModalOpen(false);
                   }}
-                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${selectedAddressId === addr.id
+                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+                    selectedAddressId === addr.id
                       ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                    }`}
+                  }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {addr.name} ({addr.type})
                     </span>
                     {addr.isDefault && (
-                      <span className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-1.5 py-0.5 rounded font-medium">
+                      <span className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-1.5 py-0.5 rounded font-medium shrink-0">
                         Default
                       </span>
                     )}
@@ -789,6 +893,7 @@ export const Header: React.FC = () => {
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 setIsLocationModalOpen(false);
                 navigate('account');

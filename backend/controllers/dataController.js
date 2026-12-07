@@ -2040,7 +2040,7 @@ const categorySearch = async (req, res) => {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "SC")
-      .input("Item_Category_Name", sql.NVarChar, Item_Category_Name || "")
+      .input("Item_Category_Name", sql.NVarChar, Item_Category_Name)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .query(`EXEC sp_Item_Category_Master_test @mode, '', '', @Item_Category_Name, '', NULL, '', '', 0, 0, 0, 0, 0, '', '', 0, '', @company_code, @location_code, 0, '', '', '', '', ''`);
@@ -2514,14 +2514,14 @@ const productInsert = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("Item_variant", sql.NVarChar, Item_variant)
       .input("Item_name", sql.NVarChar, Item_name)
-      .input("Item_wigh", sql.Decimal(10, 2), Number(Item_wigh) || 0)
+      .input("Item_wigh", sql.Decimal(10, 2), Item_wigh || 0)
       .input("Item_BaseUOM", sql.NVarChar, Item_BaseUOM || "")
       .input("Item_SecondaryUOM", sql.NVarChar, Item_SecondaryUOM || "")
       .input("Item_short_name", sql.NVarChar, Item_short_name || "")
-      .input("Item_Last_salesRate_ExTax", sql.Decimal(12, 2), Number(Item_Last_salesRate_ExTax) || 0)
-      .input("Item_Last_salesRate_IncludingTax", sql.Decimal(12, 2), Number(Item_Last_salesRate_IncludingTax) || 0)
-      .input("Item_std_purch_price", sql.Decimal(12, 2), Number(Item_std_purch_price) || 0)
-      .input("Item_std_sales_price", sql.Decimal(12, 2), Number(Item_std_sales_price) || 0)
+      .input("Item_Last_salesRate_ExTax", sql.Decimal(12, 2), Item_Last_salesRate_ExTax|| 0)
+      .input("Item_Last_salesRate_IncludingTax", sql.Decimal(12, 2), Item_Last_salesRate_IncludingTax || 0)
+      .input("Item_std_purch_price", sql.Decimal(12, 2), Item_std_purch_price || 0)
+      .input("Item_std_sales_price", sql.Decimal(12, 2), Item_std_sales_price || 0)
       .input("Item_purch_tax_type", sql.NVarChar, Item_purch_tax_type || "")
       .input("Item_sales_tax_type", sql.NVarChar, Item_sales_tax_type || "")
       .input("hsn", sql.NVarChar, hsn || "")
@@ -2531,13 +2531,13 @@ const productInsert = async (req, res) => {
       .input("item_images", sql.VarBinary(sql.MAX), toImageBuffer(item_images))
       .input("Item_other_purch_taxtype", sql.NVarChar, Item_other_purch_taxtype || "")
       .input("Item_other_sales_taxtype", sql.NVarChar, Item_other_sales_taxtype || "")
-      .input("MRP_Price", sql.Decimal(10, 2), Number(MRP_Price) || 0)
-      .input("discount_Percentage", sql.Decimal(5, 2), Number(discount_Percentage) || 0)
+      .input("MRP_Price", sql.Decimal(10, 2), MRP_Price || 0)
+      .input("discount_Percentage", sql.Decimal(5, 2), discount_Percentage || 0)
       .input("item_group_code", sql.NVarChar, item_group_code || "")
-      .input("brand_id", sql.Int, Number(brand_id) || 0)
-      .input("subcategory_id", sql.Int, Number(subcategory_id) || 0)
+      .input("brand_id", sql.Int, brand_id || 0)
+      .input("subcategory_id", sql.Int, subcategory_id || 0)
       .input("in_stock", sql.Bit, in_stock ? 1 : 0)
-      .input("stock_count", sql.Int, Number(stock_count) || 0)
+      .input("stock_count", sql.Int, stock_count || 0)
       .input("is_best_seller", sql.Bit, is_best_seller ? 1 : 0)
       .input("is_new_arrival", sql.Bit, is_new_arrival ? 1 : 0)
       .input("is_limited_offer", sql.Bit, is_limited_offer ? 1 : 0)
@@ -2546,28 +2546,12 @@ const productInsert = async (req, res) => {
       .input("product_description", sql.NVarChar, product_description || "")
       .input("tag_name", sql.NVarChar, tag_name || "")
       .input("created_by", sql.NVarChar, created_by)
-      .query(`EXEC [dbo].[sp_item_brand_info_Test]
-        @mode=@mode, @company_code=@company_code, @location_code=@location_code,
-        @Item_code='', @Item_variant=@Item_variant, @Item_name=@Item_name,
-        @Item_wigh=@Item_wigh, @Item_BaseUOM=@Item_BaseUOM, @Item_SecondaryUOM=@Item_SecondaryUOM,
-        @Item_short_name=@Item_short_name, @Item_Last_salesRate_ExTax=@Item_Last_salesRate_ExTax,
-        @Item_Last_salesRate_IncludingTax=@Item_Last_salesRate_IncludingTax,
-        @Item_std_purch_price=@Item_std_purch_price, @Item_std_sales_price=@Item_std_sales_price,
-        @Item_stock_code='', @Item_purch_tax_type=@Item_purch_tax_type,
-        @Item_sales_tax_type=@Item_sales_tax_type, @Item_Costing_Method='',
-        @Item_stock_type='', @hsn=@hsn, @Item_Register_Brand=@Item_Register_Brand,
-        @Item_Our_Brand=@Item_Our_Brand, @status=@status, @item_images=@item_images,
-        @barcodeimg='', @Item_other_purch_taxtype=@Item_other_purch_taxtype,
-        @Item_other_sales_taxtype=@Item_other_sales_taxtype, @MRP_Price=@MRP_Price,
-        @discount_Percentage=@discount_Percentage, @type='', @transactiontype='',
-        @item_group_code=@item_group_code, @brand_id=@brand_id, @subcategory_id=@subcategory_id,
-        @in_stock=@in_stock, @stock_count=@stock_count, @is_best_seller=@is_best_seller,
-        @is_new_arrival=@is_new_arrival, @is_limited_offer=@is_limited_offer,
-        @free_delivery=@free_delivery, @delivery_estimate=@delivery_estimate,
-        @product_description=@product_description, @tag_name=@tag_name,
-        @created_by=@created_by, @modified_by='',
-        @tempstr1='', @tempstr2='', @tempstr3='', @tempstr4='',
-        @datetime1=NULL, @datetime2=NULL, @datetime3=NULL, @datetime4=NULL`);
+      .query(`EXEC [dbo].[sp_item_brand_info_Test]  @mode, @company_code, @location_code, '', @Item_variant, @Item_name,
+      @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
+      @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
+      @Item_Our_Brand, @status, @item_images, '', @Item_other_purch_taxtype, @Item_other_sales_taxtype, @MRP_Price, @discount_Percentage, '', 
+      '', @item_group_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer,
+      @free_delivery, @delivery_estimate, @product_description, @tag_name, @created_by, '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     res.status(200).json({ success: true, message: "product inserted successfully" });
   } catch (err) {
@@ -2577,13 +2561,12 @@ const productInsert = async (req, res) => {
 };
 
 const productUpdate = async (req, res) => {
-  const { company_code, location_code, Item_code, Item_variant, Item_name, Item_wigh, Item_BaseUOM, Item_SecondaryUOM, 
-    Item_short_name, Item_Last_salesRate_ExTax, Item_Last_salesRate_IncludingTax, Item_std_purch_price, 
-    Item_std_sales_price, Item_purch_tax_type, Item_sales_tax_type, hsn, Item_Register_Brand, 
-    Item_Our_Brand, status, item_images, Item_other_purch_taxtype, Item_other_sales_taxtype, MRP_Price, 
-    discount_Percentage, item_group_code, brand_id, subcategory_id, in_stock, stock_count, is_best_seller, 
-    is_new_arrival, is_limited_offer, free_delivery, delivery_estimate, product_description, tag_name, 
-    modified_by,
+  const { company_code, location_code, Item_code, Item_variant, Item_name, Item_wigh, Item_BaseUOM, Item_SecondaryUOM, Item_short_name, 
+    Item_Last_salesRate_ExTax, Item_Last_salesRate_IncludingTax, Item_std_purch_price, Item_std_sales_price, 
+    Item_purch_tax_type, Item_sales_tax_type, hsn, Item_Register_Brand, Item_Our_Brand, status, item_images, 
+    Item_other_purch_taxtype, Item_other_sales_taxtype, MRP_Price, discount_Percentage, item_group_code, 
+    brand_id, subcategory_id, in_stock, stock_count, is_best_seller, is_new_arrival, is_limited_offer, 
+    free_delivery, delivery_estimate, product_description, tag_name, modified_by,
   } = req.body;
 
   try {
@@ -2591,18 +2574,18 @@ const productUpdate = async (req, res) => {
     await pool.request()
       .input("mode", sql.NVarChar, "U")
       .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code || "")
+      .input("location_code", sql.NVarChar, location_code)
       .input("Item_code", sql.NVarChar, Item_code)
       .input("Item_variant", sql.NVarChar, Item_variant)
       .input("Item_name", sql.NVarChar, Item_name)
-      .input("Item_wigh", sql.Decimal(10, 2), Number(Item_wigh) || 0)
+      .input("Item_wigh", sql.Decimal(10, 2), Item_wigh || 0)
       .input("Item_BaseUOM", sql.NVarChar, Item_BaseUOM || "")
       .input("Item_SecondaryUOM", sql.NVarChar, Item_SecondaryUOM || "")
       .input("Item_short_name", sql.NVarChar, Item_short_name || "")
-      .input("Item_Last_salesRate_ExTax", sql.Decimal(12, 2), Number(Item_Last_salesRate_ExTax) || 0)
-      .input("Item_Last_salesRate_IncludingTax", sql.Decimal(12, 2), Number(Item_Last_salesRate_IncludingTax) || 0)
-      .input("Item_std_purch_price", sql.Decimal(12, 2), Number(Item_std_purch_price) || 0)
-      .input("Item_std_sales_price", sql.Decimal(12, 2), Number(Item_std_sales_price) || 0)
+      .input("Item_Last_salesRate_ExTax", sql.Decimal(12, 2), Item_Last_salesRate_ExTax|| 0)
+      .input("Item_Last_salesRate_IncludingTax", sql.Decimal(12, 2), Item_Last_salesRate_IncludingTax || 0)
+      .input("Item_std_purch_price", sql.Decimal(12, 2), Item_std_purch_price || 0)
+      .input("Item_std_sales_price", sql.Decimal(12, 2), Item_std_sales_price || 0)
       .input("Item_purch_tax_type", sql.NVarChar, Item_purch_tax_type || "")
       .input("Item_sales_tax_type", sql.NVarChar, Item_sales_tax_type || "")
       .input("hsn", sql.NVarChar, hsn || "")
@@ -2612,13 +2595,13 @@ const productUpdate = async (req, res) => {
       .input("item_images", sql.VarBinary(sql.MAX), toImageBuffer(item_images))
       .input("Item_other_purch_taxtype", sql.NVarChar, Item_other_purch_taxtype || "")
       .input("Item_other_sales_taxtype", sql.NVarChar, Item_other_sales_taxtype || "")
-      .input("MRP_Price", sql.Decimal(10, 2), Number(MRP_Price) || 0)
-      .input("discount_Percentage", sql.Decimal(5, 2), Number(discount_Percentage) || 0)
+      .input("MRP_Price", sql.Decimal(10, 2), MRP_Price || 0)
+      .input("discount_Percentage", sql.Decimal(5, 2), discount_Percentage || 0)
       .input("item_group_code", sql.NVarChar, item_group_code || "")
-      .input("brand_id", sql.Int, Number(brand_id) || 0)
-      .input("subcategory_id", sql.Int, Number(subcategory_id) || 0)
+      .input("brand_id", sql.Int, brand_id || 0)
+      .input("subcategory_id", sql.Int, subcategory_id || 0)
       .input("in_stock", sql.Bit, in_stock ? 1 : 0)
-      .input("stock_count", sql.Int, Number(stock_count) || 0)
+      .input("stock_count", sql.Int, stock_count || 0)
       .input("is_best_seller", sql.Bit, is_best_seller ? 1 : 0)
       .input("is_new_arrival", sql.Bit, is_new_arrival ? 1 : 0)
       .input("is_limited_offer", sql.Bit, is_limited_offer ? 1 : 0)
@@ -2626,66 +2609,115 @@ const productUpdate = async (req, res) => {
       .input("delivery_estimate", sql.NVarChar, delivery_estimate || "")
       .input("product_description", sql.NVarChar, product_description || "")
       .input("tag_name", sql.NVarChar, tag_name || "")
-      .input("modified_by", sql.NVarChar, modified_by)
-      .query(`EXEC [dbo].[sp_item_brand_info_Test]
-        @mode=@mode, @company_code=@company_code, @location_code=@location_code,
-        @Item_code=@Item_code, @Item_variant=@Item_variant, @Item_name=@Item_name,
-        @Item_wigh=@Item_wigh, @Item_BaseUOM=@Item_BaseUOM, @Item_SecondaryUOM=@Item_SecondaryUOM,
-        @Item_short_name=@Item_short_name, @Item_Last_salesRate_ExTax=@Item_Last_salesRate_ExTax,
-        @Item_Last_salesRate_IncludingTax=@Item_Last_salesRate_IncludingTax,
-        @Item_std_purch_price=@Item_std_purch_price, @Item_std_sales_price=@Item_std_sales_price,
-        @Item_stock_code='', @Item_purch_tax_type=@Item_purch_tax_type,
-        @Item_sales_tax_type=@Item_sales_tax_type, @Item_Costing_Method='',
-        @Item_stock_type='', @hsn=@hsn, @Item_Register_Brand=@Item_Register_Brand,
-        @Item_Our_Brand=@Item_Our_Brand, @status=@status, @item_images=@item_images,
-        @barcodeimg='', @Item_other_purch_taxtype=@Item_other_purch_taxtype,
-        @Item_other_sales_taxtype=@Item_other_sales_taxtype, @MRP_Price=@MRP_Price,
-        @discount_Percentage=@discount_Percentage, @type='', @transactiontype='',
-        @item_group_code=@item_group_code, @brand_id=@brand_id, @subcategory_id=@subcategory_id,
-        @in_stock=@in_stock, @stock_count=@stock_count, @is_best_seller=@is_best_seller,
-        @is_new_arrival=@is_new_arrival, @is_limited_offer=@is_limited_offer,
-        @free_delivery=@free_delivery, @delivery_estimate=@delivery_estimate,
-        @product_description=@product_description, @tag_name=@tag_name,
-        @created_by='', @modified_by=@modified_by,
-        @tempstr1='', @tempstr2='', @tempstr3='', @tempstr4='',
-        @datetime1=NULL, @datetime2=NULL, @datetime3=NULL, @datetime4=NULL`);
+      .input("created_by", sql.NVarChar, created_by)
+      .query(`EXEC [dbo].[sp_item_brand_info_Test]  @mode, @company_code, @location_code, @Item_code, @Item_variant, @Item_name,
+      @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
+      @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
+      @Item_Our_Brand, @status, @item_images, '', @Item_other_purch_taxtype, @Item_other_sales_taxtype, @MRP_Price, @discount_Percentage, '', 
+      '', @item_group_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer,
+      @free_delivery, @delivery_estimate, @product_description, @tag_name, '', @modified_by, '', '', '', '', NULL, NULL, NULL, NULL`);
 
-    res.status(200).json({ success: true, message: "product updated successfully" });
+    res.status(200).json({ success: true, message: "product inserted successfully" });
   } catch (err) {
-    console.error("Error during product update:", err);
+    console.error("Error during product insert:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
 
+// const productUpdate = async (req, res) => {
+//   const { company_code, location_code, Item_code, Item_variant, Item_name, Item_wigh, Item_BaseUOM, Item_SecondaryUOM, 
+//     Item_short_name, Item_Last_salesRate_ExTax, Item_Last_salesRate_IncludingTax, Item_std_purch_price, 
+//     Item_std_sales_price, Item_purch_tax_type, Item_sales_tax_type, hsn, Item_Register_Brand, 
+//     Item_Our_Brand, status, item_images, Item_other_purch_taxtype, Item_other_sales_taxtype, MRP_Price, 
+//     discount_Percentage, item_group_code, brand_id, subcategory_id, in_stock, stock_count, is_best_seller, 
+//     is_new_arrival, is_limited_offer, free_delivery, delivery_estimate, product_description, tag_name, 
+//     modified_by,
+//   } = req.body;
+
+//   try {
+//     const pool = await sql.connect(dbConfig);
+//     await pool.request()
+//       .input("mode", sql.NVarChar, "U")
+//       .input("company_code", sql.NVarChar, company_code)
+//       .input("location_code", sql.NVarChar, location_code || "")
+//       .input("Item_code", sql.NVarChar, Item_code)
+//       .input("Item_variant", sql.NVarChar, Item_variant)
+//       .input("Item_name", sql.NVarChar, Item_name)
+//       .input("Item_wigh", sql.Decimal(10, 2), Number(Item_wigh) || 0)
+//       .input("Item_BaseUOM", sql.NVarChar, Item_BaseUOM || "")
+//       .input("Item_SecondaryUOM", sql.NVarChar, Item_SecondaryUOM || "")
+//       .input("Item_short_name", sql.NVarChar, Item_short_name || "")
+//       .input("Item_Last_salesRate_ExTax", sql.Decimal(12, 2), Number(Item_Last_salesRate_ExTax) || 0)
+//       .input("Item_Last_salesRate_IncludingTax", sql.Decimal(12, 2), Number(Item_Last_salesRate_IncludingTax) || 0)
+//       .input("Item_std_purch_price", sql.Decimal(12, 2), Number(Item_std_purch_price) || 0)
+//       .input("Item_std_sales_price", sql.Decimal(12, 2), Number(Item_std_sales_price) || 0)
+//       .input("Item_purch_tax_type", sql.NVarChar, Item_purch_tax_type || "")
+//       .input("Item_sales_tax_type", sql.NVarChar, Item_sales_tax_type || "")
+//       .input("hsn", sql.NVarChar, hsn || "")
+//       .input("Item_Register_Brand", sql.NVarChar, Item_Register_Brand || "")
+//       .input("Item_Our_Brand", sql.NVarChar, Item_Our_Brand || "")
+//       .input("status", sql.NVarChar, status || "Active")
+//       .input("item_images", sql.VarBinary(sql.MAX), toImageBuffer(item_images))
+//       .input("Item_other_purch_taxtype", sql.NVarChar, Item_other_purch_taxtype || "")
+//       .input("Item_other_sales_taxtype", sql.NVarChar, Item_other_sales_taxtype || "")
+//       .input("MRP_Price", sql.Decimal(10, 2), Number(MRP_Price) || 0)
+//       .input("discount_Percentage", sql.Decimal(5, 2), Number(discount_Percentage) || 0)
+//       .input("item_group_code", sql.NVarChar, item_group_code || "")
+//       .input("brand_id", sql.Int, Number(brand_id) || 0)
+//       .input("subcategory_id", sql.Int, Number(subcategory_id) || 0)
+//       .input("in_stock", sql.Bit, in_stock ? 1 : 0)
+//       .input("stock_count", sql.Int, Number(stock_count) || 0)
+//       .input("is_best_seller", sql.Bit, is_best_seller ? 1 : 0)
+//       .input("is_new_arrival", sql.Bit, is_new_arrival ? 1 : 0)
+//       .input("is_limited_offer", sql.Bit, is_limited_offer ? 1 : 0)
+//       .input("free_delivery", sql.Bit, free_delivery ? 1 : 0)
+//       .input("delivery_estimate", sql.NVarChar, delivery_estimate || "")
+//       .input("product_description", sql.NVarChar, product_description || "")
+//       .input("tag_name", sql.NVarChar, tag_name || "")
+//       .input("modified_by", sql.NVarChar, modified_by)
+//       .query(`EXEC [dbo].[sp_item_brand_info_Test]
+//         @mode=@mode, @company_code=@company_code, @location_code=@location_code,
+//         @Item_code=@Item_code, @Item_variant=@Item_variant, @Item_name=@Item_name,
+//         @Item_wigh=@Item_wigh, @Item_BaseUOM=@Item_BaseUOM, @Item_SecondaryUOM=@Item_SecondaryUOM,
+//         @Item_short_name=@Item_short_name, @Item_Last_salesRate_ExTax=@Item_Last_salesRate_ExTax,
+//         @Item_Last_salesRate_IncludingTax=@Item_Last_salesRate_IncludingTax,
+//         @Item_std_purch_price=@Item_std_purch_price, @Item_std_sales_price=@Item_std_sales_price,
+//         @Item_stock_code='', @Item_purch_tax_type=@Item_purch_tax_type,
+//         @Item_sales_tax_type=@Item_sales_tax_type, @Item_Costing_Method='',
+//         @Item_stock_type='', @hsn=@hsn, @Item_Register_Brand=@Item_Register_Brand,
+//         @Item_Our_Brand=@Item_Our_Brand, @status=@status, @item_images=@item_images,
+//         @barcodeimg='', @Item_other_purch_taxtype=@Item_other_purch_taxtype,
+//         @Item_other_sales_taxtype=@Item_other_sales_taxtype, @MRP_Price=@MRP_Price,
+//         @discount_Percentage=@discount_Percentage, @type='', @transactiontype='',
+//         @item_group_code=@item_group_code, @brand_id=@brand_id, @subcategory_id=@subcategory_id,
+//         @in_stock=@in_stock, @stock_count=@stock_count, @is_best_seller=@is_best_seller,
+//         @is_new_arrival=@is_new_arrival, @is_limited_offer=@is_limited_offer,
+//         @free_delivery=@free_delivery, @delivery_estimate=@delivery_estimate,
+//         @product_description=@product_description, @tag_name=@tag_name,
+//         @created_by='', @modified_by=@modified_by,
+//         @tempstr1='', @tempstr2='', @tempstr3='', @tempstr4='',
+//         @datetime1=NULL, @datetime2=NULL, @datetime3=NULL, @datetime4=NULL`);
+
+//     res.status(200).json({ success: true, message: "product updated successfully" });
+//   } catch (err) {
+//     console.error("Error during product update:", err);
+//     res.status(500).json({ message: err.message || "Internal Server Error" });
+//   }
+// };
+
 const productDelete = async (req, res) => {
-  const { Item_code, company_code, location_code, modified_by } = req.body;
+  const { Item_code, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code || "")
+      .input("location_code", sql.NVarChar, location_code)
       .input("Item_code", sql.NVarChar, Item_code)
-      .input("modified_by", sql.NVarChar, modified_by || "")
-      .query(`EXEC [dbo].[sp_item_brand_info_Test]
-        @mode=@mode, @company_code=@company_code, @location_code=@location_code,
-        @Item_code=@Item_code, @Item_variant='', @Item_name='',
-        @Item_wigh=0, @Item_BaseUOM='', @Item_SecondaryUOM='',
-        @Item_short_name='', @Item_Last_salesRate_ExTax=0,
-        @Item_Last_salesRate_IncludingTax=0, @Item_std_purch_price=0,
-        @Item_std_sales_price=0, @Item_stock_code='', @Item_purch_tax_type='',
-        @Item_sales_tax_type='', @Item_Costing_Method='', @Item_stock_type='',
-        @hsn='', @Item_Register_Brand='', @Item_Our_Brand='', @status='',
-        @item_images=NULL, @barcodeimg='', @Item_other_purch_taxtype='',
-        @Item_other_sales_taxtype='', @MRP_Price=0, @discount_Percentage=0,
-        @type='', @transactiontype='', @item_group_code='',
-        @brand_id=0, @subcategory_id=0, @in_stock=0, @stock_count=0,
-        @is_best_seller=0, @is_new_arrival=0, @is_limited_offer=0, @free_delivery=0,
-        @delivery_estimate='', @product_description='', @tag_name='',
-        @created_by='', @modified_by=@modified_by,
-        @tempstr1='', @tempstr2='', @tempstr3='', @tempstr4='',
-        @datetime1=NULL, @datetime2=NULL, @datetime3=NULL, @datetime4=NULL`);
+      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, @Item_code, '', '', 0, '', '',
+      '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '',
+      '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     res.status(200).json({ success: true, message: "product deleted successfully" });
   } catch (err) {
@@ -2694,59 +2726,6 @@ const productDelete = async (req, res) => {
   }
 };
 
-const productGetAll = async (req, res) => {
-  const { company_code, location_code } = req.body;
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    const result = await pool.request()
-      .input("mode", sql.NVarChar, "A")
-      .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC [dbo].[sp_item_brand_info_Test]
-        @mode=@mode, @company_code=@company_code, @location_code=@location_code,
-        @Item_code='', @Item_variant='', @Item_name='',
-        @Item_wigh=0, @Item_BaseUOM='', @Item_SecondaryUOM='',
-        @Item_short_name='', @Item_Last_salesRate_ExTax=0,
-        @Item_Last_salesRate_IncludingTax=0, @Item_std_purch_price=0,
-        @Item_std_sales_price=0, @Item_stock_code='', @Item_purch_tax_type='',
-        @Item_sales_tax_type='', @Item_Costing_Method='', @Item_stock_type='',
-        @hsn='', @Item_Register_Brand='', @Item_Our_Brand='', @status='',
-        @item_images=NULL, @barcodeimg='', @Item_other_purch_taxtype='',
-        @Item_other_sales_taxtype='', @MRP_Price=0, @discount_Percentage=0,
-        @type='', @transactiontype='', @item_group_code='',
-        @brand_id=0, @subcategory_id=0, @in_stock=0, @stock_count=0,
-        @is_best_seller=0, @is_new_arrival=0, @is_limited_offer=0, @free_delivery=0,
-        @delivery_estimate='', @product_description='', @tag_name='',
-        @created_by='', @modified_by='',
-        @tempstr1='', @tempstr2='', @tempstr3='', @tempstr4='',
-        @datetime1=NULL, @datetime2=NULL, @datetime3=NULL, @datetime4=NULL`);
-
-    const products = result.recordsets?.[0] || [];
-    const stockRows = result.recordsets?.[1] || [];
-
-    const stockMap = new Map();
-    for (const row of stockRows) {
-      const code = String(row.Item_code || "").trim().toUpperCase();
-      if (code) {
-        stockMap.set(code, Number(row.stock_qty) || 0);
-      }
-    }
-
-    const mergedProducts = products.map((item) => {
-      const code = String(item.Item_code || "").trim().toUpperCase();
-      return {
-        ...item,
-        stock_count: stockMap.has(code) ? stockMap.get(code) : 0,
-      };
-    });
-
-    res.status(200).json({ success: true, data: mergedProducts });
-  } catch (err) {
-    console.error("Error during productGetAll:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
 //Code ended By Dinesh Gokul on 04-12-2026
 //Code added By SakthiGanesh J on 05-12-2026
 const orders_hdrInsert = async (req, res) => {
@@ -3630,14 +3609,13 @@ const serviceable_pincodesLoopDelete = async (req, res) => {
 };
 
 const hero_bannersInsert = async (req, res) => {
-  const { banner_id, badge_text, banner_title, banner_subtitle, cta_text, category_link, image_url, banner_theme,
+  const {  badge_text, banner_title, banner_subtitle, cta_text, category_link, image_url, banner_theme,
     accent_color, display_order, is_active, company_code, location_code, created_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("banner_id", sql.NVarChar, banner_id)
       .input("badge_text", sql.NVarChar, badge_text)
       .input("banner_title", sql.NVarChar, banner_title)
       .input("banner_subtitle", sql.NVarChar, banner_subtitle)
@@ -3651,7 +3629,7 @@ const hero_bannersInsert = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
-      .query(`EXEC sp_hero_banners @mode, @banner_id, @badge_text, @banner_title, @banner_subtitle, @cta_text, @category_link, @image_url, @banner_theme, @accent_color, @display_order, @is_active, @company_code, @location_code, @created_by, '', '', ''`);
+      .query(`EXEC sp_hero_banners @mode, '', @badge_text, @banner_title, @banner_subtitle, @cta_text, @category_link, @image_url, @banner_theme, @accent_color, @display_order, @is_active, @company_code, @location_code, @created_by, '', '', ''`);
 
     res.status(200).json({ success: true, message: "hero banners inserted successfully" });
   } catch (err) {
@@ -3659,7 +3637,6 @@ const hero_bannersInsert = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
-
 
 const hero_bannersUpdate = async (req, res) => {
   const { banner_id, badge_text, banner_title, banner_subtitle, cta_text, category_link,image_url, banner_theme, accent_color,
@@ -4003,11 +3980,15 @@ const productSearch = async (req, res) => {
     const result = await pool.request()
       .input("mode", sql.NVarChar, "ASC")
       .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code || "")
-      .input("Item_name", sql.NVarChar, Item_name || "")
-      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, '', '', @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .input("location_code", sql.NVarChar, location_code)
+      .input("Item_name", sql.NVarChar, Item_name)
+      .query(`EXEC sp_item_brand_info_Test @mode, @company_code, @location_code, '', '', @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
-    res.status(200).json({ success: true, data: result.recordset || [] });
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
   } catch (err) {
     console.error("Error during productSearch:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
@@ -5624,7 +5605,6 @@ module.exports = {
   productInsert,
   productUpdate,
   productDelete,
-  productGetAll,
   searchProductGallery,
   searchProductSpecifications,
   getItemCode,

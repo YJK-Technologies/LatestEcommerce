@@ -1,5 +1,5 @@
 // ProductImage.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShoppingBag } from 'lucide-react';
 
 interface ProductImageProps {
@@ -16,12 +16,26 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   category,
 }) => {
   const cleanSrc = typeof src === 'string' ? src.trim() : '';
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(!cleanSrc);
 
   useEffect(() => {
-    setLoaded(false);
-    setError(!cleanSrc);
+    if (!cleanSrc) {
+      setLoaded(false);
+      setError(true);
+      return;
+    }
+
+    setError(false);
+
+    // If already completed/cached by browser (e.g., base64 or fast load), show immediately
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
   }, [cleanSrc]);
 
   const showFallback = error || !cleanSrc;
@@ -47,11 +61,19 @@ export const ProductImage: React.FC<ProductImageProps> = ({
         </div>
       ) : (
         <img
+          ref={imgRef}
+          key={cleanSrc}
           src={cleanSrc}
           alt={alt}
           referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
-          onError={() => setError(true)}
+          onLoad={() => {
+            setError(false);
+            setLoaded(true);
+          }}
+          onError={() => {
+            setLoaded(false);
+            setError(true);
+          }}
           className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-200 ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}

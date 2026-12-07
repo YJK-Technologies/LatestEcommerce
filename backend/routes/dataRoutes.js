@@ -105,7 +105,6 @@ router.post("/gettaxitempur", dataController.gettaxitempur);
 router.post("/productInsert", verifyToken, dataController.productInsert);
 router.post("/productUpdate", verifyToken, dataController.productUpdate);
 router.post("/productDelete", verifyToken, dataController.productDelete);
-router.post("/productGetAll", dataController.productGetAll);
 router.post("/productSearch", dataController.productSearch);
 router.post("/searchProductGallery", dataController.searchProductGallery);
 router.post("/searchProductSpecifications", dataController.searchProductSpecifications);

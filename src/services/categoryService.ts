@@ -9,6 +9,61 @@ export interface CategoryMasterApiRow {
     type?: string;
     data?: number[];
   } | string | null;
+  product_count?: number | string | null;
+}
+
+export interface CategoryFullApiRow extends CategoryMasterApiRow {
+  Item_Category_Description?: string;
+  Is_Active?: boolean | number;
+  Display_Order?: number;
+  product_count?: number;
+  category_slug?: string;
+  Keyfield?: string;
+}
+
+export interface CategoryCodeNameRow {
+  Item_Category_Code?: string;
+  category_code?: string;
+  Item_Category_Name?: string;
+  category_name?: string;
+}
+
+export interface CategoryCodeNameOption {
+  value: string;
+  label: string;
+}
+
+export interface CategoryInsertPayload {
+  Item_Category_Name: string;
+  Item_Category_Description?: string;
+  Item_Category_Image?: string;
+  Is_Active?: boolean | number;
+  Display_Order?: number;
+  product_count?: number;
+  company_code: string;
+  location_code: string;
+  created_by: string;
+}
+
+export interface CategoryUpdatePayload {
+  Item_Category_Code: string;
+  Item_Category_Name: string;
+  Item_Category_Description?: string;
+  Item_Category_Image?: string;
+  Is_Active?: boolean | number;
+  Display_Order?: number;
+  product_count?: number;
+  Keyfield?: string;
+  company_code: string;
+  location_code: string;
+  modified_by: string;
+}
+
+export interface CategoryDeletePayload {
+  Item_Category_Code: string;
+  Keyfield?: string;
+  company_code: string;
+  location_code: string;
 }
 
 export interface SubcategoryInsertPayload {
@@ -124,6 +179,28 @@ function toSlug(name: string, code: string): string {
   return base || code.toLowerCase();
 }
 
+export function mapCategoryRow(row: CategoryFullApiRow, index: number): Category {
+  const code = String(row.Item_Category_Code ?? "").trim() || `CAT-${index + 1}`;
+  const name = String(row.Item_Category_Name ?? "").trim() || code;
+  const isActive =
+    row.Is_Active === undefined
+      ? true
+      : row.Is_Active === true || row.Is_Active === 1 || String(row.Is_Active).trim() === "1";
+
+  return {
+    id: code,
+    name,
+    slug: String(row.category_slug ?? "").trim() || toSlug(name, code),
+    description: String(row.Item_Category_Description ?? "").trim(),
+    displayOrder: Number(row.Display_Order) || 1,
+    iconName: "Tag",
+    image: bufferToImageSrc(row.Item_Category_Image),
+    subcategories: [],
+    productCount: Number(row.product_count) || 0,
+    status: isActive ? "Active" : "Hidden",
+  };
+}
+
 export function mapSubcategoryRow(
   row: SubcategorySearchRow,
   index: number,
@@ -161,37 +238,314 @@ export function mapSubcategoryRow(
   };
 }
 
-export async function fetchCategoriesMaster(
+// ==========================================
+// Category Master APIs
+// ==========================================
+
+export async function getCategoriesMasterApi(
   companyCode: string,
   locationCode: string
 ): Promise<Category[]> {
-  const rows = await apiRequest<CategoryMasterApiRow[]>("/getCategoriesMaster", {
-    method: "POST",
-    requiresAuth: false,
-    body: JSON.stringify({
-      company_code: companyCode.trim(),
-      location_code: locationCode.trim(),
-    }),
-  });
+  try {
+    const res = await apiRequest<
+      CategoryMasterApiRow[] | { data?: CategoryMasterApiRow[]; recordset?: CategoryMasterApiRow[] }
+    >("/getCategoriesMaster", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+        location_code: locationCode.trim(),
+      }),
+    });
 
-  if (!Array.isArray(rows)) return [];
+    const rows: CategoryMasterApiRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
 
-  return rows.map((row, index) => {
-    const code = row.Item_Category_Code?.trim() || `CAT-${index + 1}`;
-    const name = row.Item_Category_Name?.trim() || code;
+    return rows.map((row, index) => {
+      const code = String(row.Item_Category_Code ?? "").trim() || `CAT-${index + 1}`;
+      const name = String(row.Item_Category_Name ?? "").trim() || code;
+      const parsedCount = Number(row.product_count);
+      const productCount = Number.isFinite(parsedCount) ? parsedCount : 0;
+
+      return {
+        id: code,
+        name,
+        slug: toSlug(name, code),
+        iconName: "Tag",
+        image: bufferToImageSrc(row.Item_Category_Image),
+        subcategories: [],
+        productCount,
+        status: "Active",
+      };
+    });
+  } catch (err) {
+    const apiErr = err as ApiError;
+    if (apiErr?.status === 404) return [];
+    console.error("Error in getCategoriesMasterApi:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function getCategoriesCodeNameApi(
+  companyCode: string,
+  locationCode: string
+): Promise<CategoryCodeNameOption[]> {
+  try {
+    const res = await apiRequest<
+      CategoryCodeNameRow[] | { data?: CategoryCodeNameRow[]; recordset?: CategoryCodeNameRow[] }
+    >("/getCategoriesCodeName", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+        location_code: locationCode.trim(),
+      }),
+    });
+
+    const rows: CategoryCodeNameRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .map((r) => {
+        const value = String(r.Item_Category_Code ?? r.category_code ?? "").trim();
+        const label = String(r.Item_Category_Name ?? r.category_name ?? value).trim();
+        return { value, label };
+      })
+      .filter((o) => o.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    if (apiErr?.status === 404) return [];
+    console.error("Error in getCategoriesCodeNameApi:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function insertCategoryApi(
+  payload: CategoryInsertPayload
+): Promise<{ success: boolean; message: string; category?: Category }> {
+  const normalizedActive =
+    typeof payload.Is_Active === "boolean"
+      ? payload.Is_Active
+        ? 1
+        : 0
+      : payload.Is_Active !== undefined
+        ? Number(payload.Is_Active)
+          ? 1
+          : 0
+        : 1;
+
+  const cleanName = payload.Item_Category_Name.trim();
+  const cleanDescription = (payload.Item_Category_Description || "").trim();
+  const displayOrder = Number(payload.Display_Order) || 1;
+  const productCount = Number(payload.product_count) || 0;
+  const cleanCompany = payload.company_code.trim();
+  const cleanLocation = payload.location_code.trim();
+  const cleanCreatedBy = payload.created_by.trim();
+
+  const body = {
+    Item_Category_Name: cleanName,
+    Item_Category_Description: cleanDescription,
+    Item_Category_Image: payload.Item_Category_Image || "",
+    Is_Active: normalizedActive,
+    Display_Order: displayOrder,
+    product_count: productCount,
+    company_code: cleanCompany,
+    location_code: cleanLocation,
+    created_by: cleanCreatedBy,
+  };
+
+  try {
+    const res = await apiRequest<{ success?: boolean; message?: string }>("/categoryInsert", {
+      method: "POST",
+      requiresAuth: true,
+      body: JSON.stringify(body),
+    });
+
+    if (res && res.success === false) {
+      return {
+        success: false,
+        message: res.message || "Failed to insert category",
+      };
+    }
+
+    const createdCategory: Category = {
+      id: `CAT-${Date.now()}`,
+      name: cleanName,
+      slug: toSlug(cleanName, `CAT-${Date.now()}`),
+      description: cleanDescription,
+      displayOrder,
+      iconName: "Tag",
+      image: bufferToImageSrc(body.Item_Category_Image),
+      subcategories: [],
+      productCount,
+      status: normalizedActive === 1 ? "Active" : "Hidden",
+    };
 
     return {
-      id: code,
-      name,
-      slug: toSlug(name, code),
-      iconName: "Tag",
-      image: bufferToImageSrc(row.Item_Category_Image),
-      subcategories: [],
-      productCount: 25,
-      status: "Active",
+      success: true,
+      message: res?.message || "category inserted successfully",
+      category: createdCategory,
     };
-  });
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr?.message || "Failed to insert category",
+    };
+  }
 }
+
+export async function updateCategoryApi(
+  payload: CategoryUpdatePayload
+): Promise<{ success: boolean; message: string }> {
+  const normalizedActive =
+    typeof payload.Is_Active === "boolean"
+      ? payload.Is_Active
+        ? 1
+        : 0
+      : payload.Is_Active !== undefined
+        ? Number(payload.Is_Active)
+          ? 1
+          : 0
+        : 1;
+
+  const cleanCode = String(payload.Item_Category_Code).trim();
+  const cleanCompany = payload.company_code.trim();
+  const resolvedKeyfield =
+    payload.Keyfield?.trim() || `${cleanCode}_${cleanCompany}`;
+
+  const body = {
+    Item_Category_Code: cleanCode,
+    Item_Category_Name: payload.Item_Category_Name.trim(),
+    Item_Category_Description: (payload.Item_Category_Description || "").trim(),
+    Item_Category_Image: payload.Item_Category_Image || "",
+    Is_Active: normalizedActive,
+    Display_Order: Number(payload.Display_Order) || 1,
+    product_count: Number(payload.product_count) || 0,
+    Keyfield: resolvedKeyfield,
+    company_code: cleanCompany,
+    location_code: payload.location_code.trim(),
+    modified_by: payload.modified_by.trim(),
+  };
+
+  try {
+    const res = await apiRequest<{ success?: boolean; message?: string }>("/categoryUpdate", {
+      method: "POST",
+      requiresAuth: true,
+      body: JSON.stringify(body),
+    });
+
+    if (res && res.success === false) {
+      return {
+        success: false,
+        message: res.message || "Failed to update category",
+      };
+    }
+
+    return {
+      success: true,
+      message: res?.message || "category updated successfully",
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr?.message || "Failed to update category",
+    };
+  }
+}
+
+export async function deleteCategoryApi(
+  payload: CategoryDeletePayload
+): Promise<{ success: boolean; message: string }> {
+  const cleanCode = String(payload.Item_Category_Code).trim();
+  const cleanCompany = payload.company_code.trim();
+  const resolvedKeyfield =
+    payload.Keyfield?.trim() || `${cleanCode}_${cleanCompany}`;
+
+  const body = {
+    Item_Category_Code: cleanCode,
+    Keyfield: resolvedKeyfield,
+    company_code: cleanCompany,
+    location_code: payload.location_code.trim(),
+  };
+
+  try {
+    const res = await apiRequest<{ success?: boolean; message?: string }>("/categoryDelete", {
+      method: "POST",
+      requiresAuth: true,
+      body: JSON.stringify(body),
+    });
+
+    if (res && res.success === false) {
+      return {
+        success: false,
+        message: res.message || "Failed to delete category",
+      };
+    }
+
+    return {
+      success: true,
+      message: res?.message || "category deleted successfully",
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr?.message || "Failed to delete category",
+    };
+  }
+}
+
+export async function searchCategoriesApi(params: {
+  Item_Category_Name?: string;
+  company_code: string;
+  location_code: string;
+}): Promise<Category[]> {
+  try {
+    const res = await apiRequest<
+      CategoryFullApiRow[] | { success?: boolean; data?: CategoryFullApiRow[]; recordset?: CategoryFullApiRow[] }
+    >("/categorySearch", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        Item_Category_Name: (params.Item_Category_Name ?? "").trim(),
+        company_code: params.company_code.trim(),
+        location_code: params.location_code.trim(),
+      }),
+    });
+
+    const rows: CategoryFullApiRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((r) => r && (r.Item_Category_Code !== undefined || r.Item_Category_Name))
+      .map((row, index) => mapCategoryRow(row, index));
+  } catch (err) {
+    const apiErr = err as ApiError;
+    if (apiErr?.status === 404) return [];
+    console.error("Error in searchCategoriesApi:", apiErr?.message || err);
+    return [];
+  }
+}
+
+// ==========================================
+// Subcategory APIs (Untouched)
+// ==========================================
 
 export async function insertSubcategory(
   payload: SubcategoryInsertPayload,
@@ -373,137 +727,4 @@ export async function searchSubcategoriesApi(
     console.error("Error in searchSubcategoriesApi:", apiErr?.message || err);
     return [];
   }
-}
-
-export interface CategoryFullApiRow extends CategoryMasterApiRow {
-  Item_Category_Description?: string;
-  Is_Active?: boolean | number;
-  Display_Order?: number;
-  product_count?: number;
-  category_slug?: string;
-  Keyfield?: string;
-}
-
-export async function fetchAllCategoriesAdmin(
-  companyCode: string,
-  locationCode: string
-): Promise<Category[]> {
-  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>("/categoryGetAll", {
-    method: "POST",
-    requiresAuth: false,
-    body: JSON.stringify({
-      company_code: companyCode,
-      location_code: locationCode,
-    }),
-  });
-
-  const rows = res?.data || [];
-  return rows
-    .sort((a, b) => (Number(a.Display_Order) || 0) - (Number(b.Display_Order) || 0))
-    .map((row, index) => {
-      const code = row.Item_Category_Code?.trim() || `CAT-${index + 1}`;
-      const name = row.Item_Category_Name?.trim() || code;
-      const isActive = row.Is_Active === true || row.Is_Active === 1;
-
-      return {
-        id: code,
-        name,
-        slug: row.category_slug?.trim() || toSlug(name, code),
-        description: row.Item_Category_Description?.trim() || "",
-        displayOrder: Number(row.Display_Order) || 1,
-        iconName: "Tag",
-        image: bufferToImageSrc(row.Item_Category_Image),
-        subcategories: [],
-        productCount: Number(row.product_count) || 0,
-        status: isActive ? "Active" : "Hidden",
-      };
-    });
-}
-
-export async function insertCategoryApi(payload: {
-  Item_Category_Name: string;
-  Item_Category_Description: string;
-  Item_Category_Image: string;
-  Is_Active: number;
-  Display_Order: number;
-  product_count: number;
-  company_code: string;
-  location_code: string;
-  created_by: string;
-}): Promise<void> {
-  await apiRequest("/categoryInsert", {
-    method: "POST",
-    requiresAuth: true,
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function updateCategoryApi(payload: {
-  Item_Category_Code: string;
-  Item_Category_Name: string;
-  Item_Category_Description: string;
-  Item_Category_Image: string;
-  Is_Active: number;
-  Display_Order: number;
-  product_count: number;
-  company_code: string;
-  location_code: string;
-  modified_by: string;
-}): Promise<void> {
-  await apiRequest("/categoryUpdate", {
-    method: "POST",
-    requiresAuth: true,
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function deleteCategoryApi(payload: {
-  Item_Category_Code: string;
-  company_code: string;
-  location_code: string;
-}): Promise<void> {
-  await apiRequest("/categoryDelete", {
-    method: "POST",
-    requiresAuth: true,
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function searchCategoriesAdmin(params: {
-  searchName: string;
-  companyCode: string;
-  locationCode: string;
-}): Promise<Category[]> {
-  const res = await apiRequest<{ success: boolean; data: CategoryFullApiRow[] }>(
-    "/categorySearch",
-    {
-      method: "POST",
-      requiresAuth: false,
-      body: JSON.stringify({
-        Item_Category_Name: params.searchName.trim(),
-        company_code: params.companyCode,
-        location_code: params.locationCode,
-      }),
-    }
-  );
-
-  const rows = res?.data || [];
-  return rows.map((row, index) => {
-    const code = row.Item_Category_Code?.trim() || `CAT-${index + 1}`;
-    const name = row.Item_Category_Name?.trim() || code;
-    const isActive = row.Is_Active === true || row.Is_Active === 1;
-
-    return {
-      id: code,
-      name,
-      slug: row.category_slug?.trim() || toSlug(name, code),
-      description: row.Item_Category_Description?.trim() || "",
-      displayOrder: Number(row.Display_Order) || 1,
-      iconName: "Tag",
-      image: bufferToImageSrc(row.Item_Category_Image),
-      subcategories: [],
-      productCount: Number(row.product_count) || 0,
-      status: isActive ? "Active" : "Hidden",
-    };
-  });
 }

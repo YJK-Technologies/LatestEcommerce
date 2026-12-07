@@ -1795,7 +1795,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     await refreshCategories(targetCompany, targetLocation);
-    showToast('Department Added', result.message || `${cat.name} saved to database`, 'success');
+    showToast('Category Added', result.message || `${cat.name} saved to database`, 'success');
     return { success: true, message: result.message, category: result.category };
   };
 
@@ -1826,7 +1826,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     await refreshCategories(targetCompany, targetLocation);
-    showToast('Department Updated', result.message || `${cat.name} updated in database`, 'success');
+    showToast('Category Updated', result.message || `${cat.name} updated in database`, 'success');
     return { success: true, message: result.message };
   };
 
@@ -1850,7 +1850,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     await refreshCategories(targetCompany, targetLocation);
-    showToast('Department Deleted', result.message || 'Category removed from database', 'info');
+    showToast('Category Deleted', result.message || 'Category removed from database', 'info');
     return { success: true, message: result.message };
   };
 

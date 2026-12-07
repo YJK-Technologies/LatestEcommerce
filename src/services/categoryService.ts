@@ -421,7 +421,7 @@ export async function updateCategoryApi(
   const cleanCode = String(payload.Item_Category_Code).trim();
   const cleanCompany = payload.company_code.trim();
   const resolvedKeyfield =
-    payload.Keyfield?.trim() || `${cleanCode}_${cleanCompany}`;
+    payload.Keyfield?.trim() || `${cleanCode}${cleanCompany}`;
 
   const body = {
     Item_Category_Code: cleanCode,

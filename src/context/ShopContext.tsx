@@ -1,40 +1,79 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
-  Product, Category, Subcategory, Brand, CartItem, Address, Order, OrderStatus, Coupon, NotificationItem, UserProfile, RegisteredUser,
-  Review, ReturnRequest, PaymentTransaction, DeliveryCarrier, OfferCampaign, StoreSettings,
+  Product,
+  Category,
+  Subcategory,
+  Brand,
+  CartItem,
+  Address,
+  Order,
+  OrderStatus,
+  Coupon,
+  NotificationItem,
+  UserProfile,
+  RegisteredUser,
+  Review,
+  ReturnRequest,
+  PaymentTransaction,
+  DeliveryCarrier,
+  OfferCampaign,
+  StoreSettings,
 } from '../types';
-import { products as initialProducts } from '../data/products';
-import { heroBanners as initialBanners, BannerSlide } from '../data/banners';
-import { coupons as initialCoupons } from '../data/coupons';
-import { mockOrders as initialOrders } from '../data/mockOrders';
-import { mockNotifications as initialNotifications } from '../data/mockNotifications';
+import { BannerSlide } from '../data/banners';
 import {
-  initialRegisteredUsers, initialAdminReviews, initialReturnRequests, initialTransactions,
-  initialCarriers, initialOfferCampaigns, defaultStoreSettings,
+  initialRegisteredUsers,
+  initialAdminReviews,
+  initialReturnRequests,
+  initialTransactions,
+  initialOfferCampaigns,
+  defaultStoreSettings,
 } from '../data/adminMockData';
 
-//Services
+// Category & Subcategory Services
 import {
-  fetchAllCategoriesAdmin,
+  getCategoriesMasterApi,
   insertCategoryApi,
   updateCategoryApi,
   deleteCategoryApi,
+  searchCategoriesApi,
   searchSubcategoriesApi,
   insertSubcategory,
   updateSubcategoryApi,
   deleteSubcategoryApi,
+  CategoryInsertPayload,
+  CategoryUpdatePayload,
+  CategoryDeletePayload,
   SubcategorySearchParams,
   SubcategoryInsertPayload,
   SubcategoryUpdatePayload,
   SubcategoryDeletePayload,
 } from '../services/categoryService';
+// User Register Screen
 import {
   loginUserByEmail,
   registerUserApi,
   logoutUserApi,
   RegisterUserPayload,
 } from '../services/authService';
-import { insertBrandApi, searchBrandsApi, updateBrandApi, deleteBrandApi, BrandInsertPayload, BrandUpdatePayload, BrandDeletePayload, } from '../services/brandService';
+// Brand Screen
+import {
+  insertBrandApi,
+  searchBrandsApi,
+  updateBrandApi,
+  deleteBrandApi,
+  BrandInsertPayload,
+  BrandUpdatePayload,
+  BrandDeletePayload,
+} from '../services/brandService';
+// Hero Banner Screen (Get, Insert & Delete only)
+import {
+  getHeroBannersApi,
+  insertHeroBannerApi,
+  deleteHeroBannerApi,
+  InsertHeroBannerPayload,
+  DeleteHeroBannerPayload,
+} from '../services/heroBannerService';
+// Product Gallery Screen
 import {
   insertProductGalleryApi,
   updateProductGalleryApi,
@@ -43,19 +82,28 @@ import {
   ProductGalleryInsertPayload,
   ProductGalleryUpdatePayload,
   ProductGalleryDeletePayload,
-  ProductGallerySearchPayload,
+  resolveGalleryImageUrl,
   ProductGalleryRow,
+  ProductGallerySearchPayload,
 } from '../services/productGalleryService';
+// User Recent Search
 import {
-  RecentSearchItem, fetchUserRecentSearches, insertUserRecentSearch,
+  RecentSearchItem,
+  fetchUserRecentSearches,
+  insertUserRecentSearch,
   deleteUserRecentSearch,
 } from '../services/recentSearchService';
+// Product Screen
 import {
-  fetchAllProductsAdmin,
   insertProductApi,
   updateProductApi,
   deleteProductApi,
+  searchProductsAdmin,
+  ProductInsertPayload,
+  ProductUpdatePayload,
+  ProductDeletePayload,
 } from '../services/productService';
+// Product Highlight Screen
 import {
   insertProductHighlightApi,
   updateProductHighlightApi,
@@ -67,6 +115,7 @@ import {
   ProductHighlightSearchPayload,
   ProductHighlightRow,
 } from '../services/productHighlightsService';
+// Product Color Screen
 import {
   insertProductColorApi,
   updateProductColorApi,
@@ -78,6 +127,7 @@ import {
   ProductColorSearchPayload,
   ProductColorRow,
 } from '../services/productColorsService';
+// Product Measurement Screen
 import {
   insertProductVariantApi,
   updateProductVariantApi,
@@ -89,6 +139,27 @@ import {
   ProductVariantSearchPayload,
   ProductVariantRow,
 } from '../services/productVariantsService';
+// User Cart Screen
+import {
+  fetchUserCartApi,
+  insertCartItemApi,
+  updateCartItemApi,
+  deleteCartItemApi,
+} from '../services/cartService';
+// Coupon Screen
+import {
+  fetchAllCouponsApi,
+  insertCouponApi,
+  updateCouponApi,
+  deleteCouponApi,
+} from '../services/couponService';
+// Delivery Carriers Screen
+import {
+  fetchAllDeliveryCarriersApi,
+  insertDeliveryCarrierApi,
+  updateDeliveryCarrierApi,
+  deleteDeliveryCarrierApi,
+} from '../services/deliveryCarrierService';
 
 export interface Toast {
   id: string;
@@ -108,21 +179,48 @@ interface ShopContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   registeredUsers: RegisteredUser[];
-  signIn: (emailOrPhone: string, password?: string) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
-  signUp: (data: RegisterUserPayload) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
+  signIn: (
+    emailOrPhone: string,
+    password?: string
+  ) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
+  signUp: (
+    data: RegisterUserPayload
+  ) => Promise<{ success: boolean; message: string; user?: RegisteredUser }>;
   quickDemoLogin: (role: 'customer' | 'admin') => void;
   signOut: () => Promise<void>;
 
-  // Products & Categories & Banners (Shared between Storefront & Admin)
+  // Products
   allProducts: Product[];
   productsLoading: boolean;
-  refreshProducts: (companyCode?: string, locationCode?: string) => Promise<void>;
+  refreshProducts: (
+    companyCode?: string,
+    locationCode?: string,
+    searchTerm?: string
+  ) => Promise<void>;
+  adminAddProduct: (
+    payload: ProductInsertPayload
+  ) => Promise<{ success: boolean; message: string; productId?: string }>;
+  adminUpdateProduct: (
+    payload: ProductUpdatePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteProduct: (
+    payload: ProductDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
+
+  // Category, Subcategory, Brand, Banners
   categoriesList: Category[];
   categoriesLoading: boolean;
-  refreshCategories: (companyCode?: string) => Promise<void>;
+  refreshCategories: (companyCode?: string, locationCode?: string) => Promise<void>;
+  searchCategories: (params: {
+    Item_Category_Name: string;
+    company_code: string;
+    location_code: string;
+  }) => Promise<Category[]>;
   subcategoriesList: Subcategory[];
   brandsList: Brand[];
   bannersList: BannerSlide[];
+  bannersLoading: boolean;
+  refreshBanners: (companyCode?: string, locationCode?: string) => Promise<void>;
   recentlyViewed: Product[];
   addRecentlyViewed: (product: Product) => void;
   quickViewProduct: Product | null;
@@ -136,13 +234,13 @@ interface ShopContextType {
     color?: string,
     size?: string,
     storage?: string
-  ) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  clearCart: () => void;
+  ) => Promise<void>;
+  removeFromCart: (productId: string) => Promise<void>;
+  updateQuantity: (productId: string, quantity: number) => Promise<void>;
+  clearCart: () => Promise<void>;
   savedForLater: CartItem[];
-  saveForLater: (productId: string) => void;
-  moveToCartFromSaved: (item: CartItem) => void;
+  saveForLater: (productId: string) => Promise<void>;
+  moveToCartFromSaved: (item: CartItem) => Promise<void>;
   cartTotalCount: number;
   cartSubtotal: number;
   cartDiscount: number;
@@ -221,62 +319,108 @@ interface ShopContextType {
   toggleCurrency: () => void;
   formatPrice: (amount: number) => string;
 
-  // Admin Full-Fledged CRUD & Store Operations
-  adminAddProduct: (product: Omit<Product, 'id'>) => void;
-  adminUpdateProduct: (product: Product) => void;
-  adminDeleteProduct: (productId: string) => void;
+  // Category CRUD
+  adminAddCategory: (
+    category: Omit<Category, 'id'>,
+    extraPayload?: Partial<CategoryInsertPayload>
+  ) => Promise<{ success: boolean; message: string; category?: Category }>;
+  adminUpdateCategory: (
+    category: Category,
+    extraPayload?: Partial<CategoryUpdatePayload>
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteCategory: (
+    id: string,
+    extraPayload?: Partial<CategoryDeletePayload>
+  ) => Promise<{ success: boolean; message: string }>;
 
-  //category
-  adminAddCategory: (category: Omit<Category, 'id'>) => void;
-  adminUpdateCategory: (category: Category) => void;
-  adminDeleteCategory: (id: string) => void;
-
-  //subcategory
+  // Subcategory CRUD
   subcategoriesLoading: boolean;
   refreshSubcategories: (params: SubcategorySearchParams) => Promise<void>;
-  adminAddSubcategory: (payload: SubcategoryInsertPayload, displayMeta?: { categoryName?: string; description?: string }) => Promise<{ success: boolean; message: string; subcategory?: Subcategory }>;
-  adminUpdateSubcategory: (payload: SubcategoryUpdatePayload, displaySubcategory?: Subcategory) => Promise<{ success: boolean; message: string }>;
-  adminDeleteSubcategory: (payload: SubcategoryDeletePayload) => Promise<{ success: boolean; message: string }>;
+  adminAddSubcategory: (
+    payload: SubcategoryInsertPayload,
+    displayMeta?: { categoryName?: string; description?: string }
+  ) => Promise<{ success: boolean; message: string; subcategory?: Subcategory }>;
+  adminUpdateSubcategory: (
+    payload: SubcategoryUpdatePayload,
+    displaySubcategory?: Subcategory
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteSubcategory: (
+    payload: SubcategoryDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
 
-  //brand
-  adminAddBrand: (payload: BrandInsertPayload) => Promise<{ success: boolean; message: string; brand?: Brand }>;
-  adminUpdateBrand: (payload: BrandUpdatePayload) => Promise<{ success: boolean; message: string }>;
-  adminDeleteBrand: (payload: BrandDeletePayload) => Promise<{ success: boolean; message: string }>;
+  // Brand CRUD
+  adminAddBrand: (
+    payload: BrandInsertPayload
+  ) => Promise<{ success: boolean; message: string; brand?: Brand }>;
+  adminUpdateBrand: (
+    payload: BrandUpdatePayload
+  ) => Promise<{ success: boolean; message: string }>;
+  adminDeleteBrand: (
+    payload: BrandDeletePayload
+  ) => Promise<{ success: boolean; message: string }>;
   brandsLoading: boolean;
-  refreshBrands: (companyCode: string, locationCode: string, searchTerm?: string) => Promise<void>;
+  refreshBrands: (
+    companyCode: string,
+    locationCode: string,
+    searchTerm?: string
+  ) => Promise<void>;
 
-  //coupon
-  adminAddCoupon: (coupon: Coupon) => void;
-  adminToggleCoupon: (code: string) => void;
-  adminDeleteCoupon: (code: string) => void;
+  // Coupon CRUD
+  adminAddCoupon: (coupon: Coupon) => Promise<void>;
+  adminUpdateCoupon: (coupon: Coupon) => Promise<void>;
+  adminToggleCoupon: (code: string) => Promise<void>;
+  adminDeleteCoupon: (code: string) => Promise<void>;
 
-  //banner
-  adminAddBanner: (banner: Omit<BannerSlide, 'id'>) => void;
-  adminDeleteBanner: (id: string) => void;
+  // Hero Banner (Get, Insert & Delete only)
+  adminAddBanner: (
+    payload: InsertHeroBannerPayload
+  ) => Promise<{ success: boolean; message: string; banner?: BannerSlide }>;
+  adminDeleteBanner: (
+    payload: DeleteHeroBannerPayload
+  ) => Promise<{ success: boolean; message: string }>;
 
   adminUpdateUserStatus: (userId: string, status: 'Active' | 'Close') => void;
-  adminUpdateUserTier: (userId: string, tier: 'Diamond VIP' | 'Gold' | 'Standard') => void;
+  adminUpdateUserTier: (
+    userId: string,
+    tier: 'Diamond VIP' | 'Gold' | 'Standard'
+  ) => void;
   adminReviews: Review[];
-  adminModerateReview: (id: string, status: 'Approved' | 'Pending' | 'Hidden', reply?: string) => void;
+  adminModerateReview: (
+    id: string,
+    status: 'Approved' | 'Pending' | 'Hidden',
+    reply?: string
+  ) => void;
   adminDeleteReview: (id: string) => void;
   returnRequests: ReturnRequest[];
   adminUpdateReturnStatus: (id: string, status: ReturnRequest['status']) => void;
   transactions: PaymentTransaction[];
   deliveryCarriers: DeliveryCarrier[];
-  adminToggleCarrierStatus: (id: string) => void;
+  adminAddCarrier: (carrier: Omit<DeliveryCarrier, 'id'>) => Promise<void>;
+  adminUpdateCarrier: (carrier: DeliveryCarrier) => Promise<void>;
+  adminDeleteCarrier: (id: string) => Promise<void>;
+  adminToggleCarrierStatus: (id: string) => Promise<void>;
   offerCampaigns: OfferCampaign[];
   adminAddOfferCampaign: (campaign: Omit<OfferCampaign, 'id'>) => void;
   adminToggleOfferCampaign: (id: string) => void;
   storeSettings: StoreSettings;
   adminUpdateStoreSettings: (settings: StoreSettings) => void;
 
-  //product gallery
-  adminAddProductGallery: (payload: ProductGalleryInsertPayload) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
-  adminUpdateProductGallery: (payload: ProductGalleryUpdatePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
-  adminDeleteProductGallery: (payload: ProductGalleryDeletePayload & { product_id: string; index: number }) => Promise<{ success: boolean; message: string }>;
-  adminSearchProductGallery: (payload: ProductGallerySearchPayload, options?: { silent?: boolean }) => Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }>;
+  // Product Gallery
+  adminAddProductGallery: (
+    payload: ProductGalleryInsertPayload
+  ) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
+  adminUpdateProductGallery: (
+    payload: ProductGalleryUpdatePayload & { product_id: string; index: number }
+  ) => Promise<{ success: boolean; message: string; imageUrl?: string }>;
+  adminDeleteProductGallery: (
+    payload: ProductGalleryDeletePayload & { product_id: string; index: number }
+  ) => Promise<{ success: boolean; message: string }>;
+  adminSearchProductGallery: (
+    payload: ProductGallerySearchPayload,
+    options?: { silent?: boolean }
+  ) => Promise<{ success: boolean; message: string; rows: ProductGalleryRow[] }>;
 
-  //product highlights
+  // Product Highlights
   adminAddProductHighlight: (
     payload: ProductHighlightInsertPayload
   ) => Promise<{ success: boolean; message: string }>;
@@ -291,7 +435,7 @@ interface ShopContextType {
     options?: { silent?: boolean }
   ) => Promise<{ success: boolean; message: string; rows: ProductHighlightRow[] }>;
 
-  //product colors
+  // Product Colors
   adminAddProductColor: (
     payload: ProductColorInsertPayload
   ) => Promise<{ success: boolean; message: string }>;
@@ -306,7 +450,7 @@ interface ShopContextType {
     options?: { silent?: boolean }
   ) => Promise<{ success: boolean; message: string; rows: ProductColorRow[] }>;
 
-  //product measurement
+  // Product Measurement
   adminAddProductVariant: (
     payload: ProductVariantInsertPayload
   ) => Promise<{ success: boolean; message: string }>;
@@ -355,7 +499,8 @@ const GUEST_USER_FALLBACK: UserProfile = {
   name: 'Guest Shopper',
   email: 'guest@yjk.in',
   phone: '',
-  avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+  avatar:
+    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
   memberSince: 'Visitor',
   tier: 'Standard',
   role: 'customer',
@@ -434,77 +579,110 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [storeSettings]);
 
-  // Products, Categories, Brands, Banners
-  const [allProducts, setAllProducts] = useState<Product[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_products');
-      return saved ? JSON.parse(saved) : initialProducts;
-    } catch {
-      return initialProducts;
-    }
-  });
+  const activeCompanyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const activeLocationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('yjk_products', JSON.stringify(allProducts));
-    } catch {
-      // ignore
-    }
-  }, [allProducts]);
+  // Products (Backend-driven)
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState<boolean>(true);
 
-  const [productsLoading, setProductsLoading] = useState<boolean>(false);
-
-  const refreshProducts = async (companyCode?: string, locationCode?: string) => {
-    const targetCompanyCode = companyCode || activeCompanyCode;
-    const targetLocationCode = locationCode || activeLocationCode;
-
+  const refreshProducts = async (
+    companyCode = activeCompanyCode,
+    locationCode = activeLocationCode,
+    searchTerm = ''
+  ) => {
     setProductsLoading(true);
     try {
-      const apiProducts = await fetchAllProductsAdmin(targetCompanyCode, targetLocationCode);
-      setAllProducts(apiProducts);
+      const list = await searchProductsAdmin({
+        searchText: searchTerm,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setAllProducts(Array.isArray(list) ? list : []);
     } catch (err) {
       console.error('Error fetching products:', err);
+      setAllProducts([]);
     } finally {
       setProductsLoading(false);
     }
   };
 
-  //With Default Localstorage Function
-  // const [categoriesList, setCategoriesList] = useState<Category[]>(() => {
-  //   try {
-  //     const saved = localStorage.getItem('yjk_categories');
-  //     return saved ? JSON.parse(saved) : initialCategories.map((c) => ({ ...c, status: 'Active' }));
-  //   } catch {
-  //     return initialCategories.map((c) => ({ ...c, status: 'Active' }));
-  //   }
-  // });
+  useEffect(() => {
+    refreshProducts(activeCompanyCode, activeLocationCode);
+  }, [activeCompanyCode, activeLocationCode]);
 
-  // useEffect(() => {
-  //   try {
-  //     localStorage.setItem('yjk_categories', JSON.stringify(categoriesList));
-  //   } catch {
-  //     // ignore
-  //   }
-  // }, [categoriesList]);
+  const adminAddProduct = async (
+    payload: ProductInsertPayload
+  ): Promise<{ success: boolean; message: string; productId?: string }> => {
+    const result = await insertProductApi(payload);
 
+    if (!result.success) {
+      showToast('Product Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    await refreshProducts(
+      payload.company_code || activeCompanyCode,
+      payload.location_code || activeLocationCode
+    );
+    showToast('Catalog Updated', result.message, 'success');
+    return { success: true, message: result.message, productId: result.productId };
+  };
+
+  const adminUpdateProduct = async (
+    payload: ProductUpdatePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await updateProductApi(payload);
+
+    if (!result.success) {
+      showToast('Product Update Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    await refreshProducts(
+      payload.company_code || activeCompanyCode,
+      payload.location_code || activeLocationCode
+    );
+    showToast('Product Updated', result.message, 'success');
+    return { success: true, message: result.message };
+  };
+
+  const adminDeleteProduct = async (
+    payload: ProductDeletePayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const result = await deleteProductApi(payload);
+
+    if (!result.success) {
+      showToast('Product Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    await refreshProducts(
+      payload.company_code || activeCompanyCode,
+      payload.location_code || activeLocationCode
+    );
+    showToast('Product Removed', result.message, 'info');
+    return { success: true, message: result.message };
+  };
+
+  // Categories (Backend-driven)
   const [categoriesList, setCategoriesList] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState<boolean>(true);
 
-  const refreshCategories = async (companyCode?: string) => {
-    const targetCompanyCode =
-      companyCode ||
-      (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-      (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-      'YJKT';
-    const targetLocationCode =
-      (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-      (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-      'PON001';
-
+  const refreshCategories = async (
+    companyCode = activeCompanyCode,
+    locationCode = activeLocationCode
+  ) => {
     setCategoriesLoading(true);
     try {
-      const apiCategories = await fetchAllCategoriesAdmin(targetCompanyCode, targetLocationCode);
-      setCategoriesList(apiCategories);
+      const apiCategories = await getCategoriesMasterApi(companyCode, locationCode);
+      setCategoriesList(Array.isArray(apiCategories) ? apiCategories : []);
     } catch (err) {
       console.error('Error fetching categories:', err);
       setCategoriesList([]);
@@ -513,10 +691,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  useEffect(() => {
-    refreshCategories();
-  }, []);
+  const searchCategories = async (params: {
+    Item_Category_Name: string;
+    company_code: string;
+    location_code: string;
+  }): Promise<Category[]> => {
+    return searchCategoriesApi(params);
+  };
 
+  useEffect(() => {
+    refreshCategories(activeCompanyCode, activeLocationCode);
+  }, [activeCompanyCode, activeLocationCode]);
+
+  // Subcategories
   const [subcategoriesList, setSubcategoriesList] = useState<Subcategory[]>(() => {
     try {
       const saved = localStorage.getItem('aura_subcategories');
@@ -534,7 +721,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [subcategoriesList]);
 
-  // In ShopProvider:
+  // Brands (Backend-driven)
   const [brandsList, setBrandsList] = useState<Brand[]>([]);
   const [brandsLoading, setBrandsLoading] = useState<boolean>(false);
 
@@ -550,7 +737,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         company_code: companyCode,
         location_code: locationCode,
       });
-      setBrandsList(list);
+      setBrandsList(Array.isArray(list) ? list : []);
     } finally {
       setBrandsLoading(false);
     }
@@ -564,22 +751,80 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [brandsList]);
 
-  const [bannersList, setBannersList] = useState<BannerSlide[]>(() => {
+  // Hero Banners (Backend-driven: Get, Insert & Delete only)
+  const [bannersList, setBannersList] = useState<BannerSlide[]>([]);
+  const [bannersLoading, setBannersLoading] = useState<boolean>(false);
+
+  const refreshBanners = async (
+    companyCode = activeCompanyCode,
+    locationCode = activeLocationCode
+  ) => {
+    setBannersLoading(true);
     try {
-      const saved = localStorage.getItem('yjk_banners');
-      return saved ? JSON.parse(saved) : initialBanners;
-    } catch {
-      return initialBanners;
+      const list = await getHeroBannersApi({
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setBannersList(Array.isArray(list) ? (list as unknown as BannerSlide[]) : []);
+    } catch (err) {
+      console.error('Error fetching hero banners:', err);
+      setBannersList([]);
+    } finally {
+      setBannersLoading(false);
     }
-  });
+  };
 
   useEffect(() => {
-    try {
-      localStorage.setItem('yjk_banners', JSON.stringify(bannersList));
-    } catch {
-      // ignore
+    refreshBanners(activeCompanyCode, activeLocationCode);
+  }, [activeCompanyCode, activeLocationCode]);
+
+  const adminAddBanner = async (
+    payload: InsertHeroBannerPayload
+  ): Promise<{ success: boolean; message: string; banner?: BannerSlide }> => {
+    const targetCompany = payload.company_code || activeCompanyCode;
+    const targetLocation = payload.location_code || activeLocationCode;
+
+    const result = await insertHeroBannerApi({
+      ...payload,
+      company_code: targetCompany,
+      location_code: targetLocation,
+    });
+
+    if (!result.success) {
+      showToast('Banner Insert Failed', result.message, 'error');
+      return { success: false, message: result.message };
     }
-  }, [bannersList]);
+
+    await refreshBanners(targetCompany, targetLocation);
+    showToast('Banner Published', result.message, 'success');
+    return {
+      success: true,
+      message: result.message,
+      banner: result.banner as unknown as BannerSlide,
+    };
+  };
+
+  const adminDeleteBanner = async (
+    payload: DeleteHeroBannerPayload
+  ): Promise<{ success: boolean; message: string }> => {
+    const targetCompany = payload.company_code || activeCompanyCode;
+    const targetLocation = payload.location_code || activeLocationCode;
+
+    const result = await deleteHeroBannerApi({
+      ...payload,
+      company_code: targetCompany,
+      location_code: targetLocation,
+    });
+
+    if (!result.success) {
+      showToast('Banner Delete Failed', result.message, 'error');
+      return { success: false, message: result.message };
+    }
+
+    await refreshBanners(targetCompany, targetLocation);
+    showToast('Banner Removed', result.message, 'info');
+    return { success: true, message: result.message };
+  };
 
   const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -591,19 +836,63 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  // Cart
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_cart');
-      return saved ? JSON.parse(saved) : [
-        { product: initialProducts[0], quantity: 1, selectedColor: 'Natural Titanium', selectedStorage: '256GB' },
-      ];
-    } catch {
-      return [];
-    }
-  });
-
+  // Cart (Backend-synced when authenticated, empty when unauthenticated)
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [savedForLater, setSavedForLater] = useState<CartItem[]>([]);
+
+  const loadUserCart = async () => {
+    if (!isAuthenticated || !authUser?.id) {
+      setCart([]);
+      setSavedForLater([]);
+      return;
+    }
+    try {
+      const rows = await fetchUserCartApi({
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+
+      const activeItems: CartItem[] = [];
+      const savedItems: CartItem[] = [];
+
+      for (const row of rows) {
+        const matchedProduct = allProducts.find(
+          (p) => p.id.toLowerCase() === String(row.product_id || '').trim().toLowerCase()
+        );
+        if (!matchedProduct) continue;
+
+        const mapped: CartItem = {
+          cartItemId: Number(row.cart_item_id),
+          product: matchedProduct,
+          quantity: Number(row.product_quantity) || 1,
+          selectedColor: row.selected_color || undefined,
+          selectedSize: row.selected_size || undefined,
+          selectedStorage: row.selected_storage || undefined,
+        };
+
+        if (row.is_saved_for_later === true || row.is_saved_for_later === 1) {
+          savedItems.push(mapped);
+        } else {
+          activeItems.push(mapped);
+        }
+      }
+
+      setCart(activeItems);
+      setSavedForLater(savedItems);
+    } catch (err) {
+      console.error('Failed to load cart from backend:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthenticated && authUser?.id && allProducts.length > 0) {
+      loadUserCart();
+    } else if (!isAuthenticated) {
+      setCart([]);
+      setSavedForLater([]);
+    }
+  }, [isAuthenticated, authUser?.id, allProducts.length]);
 
   useEffect(() => {
     try {
@@ -613,82 +902,244 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [cart]);
 
-  const addToCart = (
+  const addToCart = async (
     product: Product,
     quantity = 1,
     color?: string,
     size?: string,
     storage?: string
   ) => {
+    const finalColor = color || product.colors?.[0]?.name || '';
+    const finalSize = size || product.sizes?.[0] || '';
+    const finalStorage = storage || product.storage?.[0] || '';
+
+    const existing = cart.find(
+      (item) =>
+        item.product.id === product.id &&
+        (item.selectedColor || '') === finalColor &&
+        (item.selectedSize || '') === finalSize &&
+        (item.selectedStorage || '') === finalStorage
+    );
+
+    if (isAuthenticated && authUser?.id) {
+      try {
+        if (existing?.cartItemId) {
+          await updateCartItemApi({
+            cart_item_id: existing.cartItemId,
+            user_id: authUser.id,
+            product_id: product.id,
+            product_quantity: existing.quantity + quantity,
+            selected_color: finalColor,
+            selected_size: finalSize,
+            selected_storage: finalStorage,
+            is_saved_for_later: 0,
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+            modified_by: authUser.id,
+          });
+        } else {
+          await insertCartItemApi({
+            user_id: authUser.id,
+            product_id: product.id,
+            product_quantity: quantity,
+            selected_color: finalColor,
+            selected_size: finalSize,
+            selected_storage: finalStorage,
+            is_saved_for_later: 0,
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+            created_by: authUser.id,
+          });
+        }
+        await loadUserCart();
+        showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
+        return;
+      } catch (err) {
+        console.error('Error saving cart item:', err);
+        showToast('Cart Error', 'Could not save item to your cart', 'error');
+        return;
+      }
+    }
+
     setCart((prev) => {
       const existingIndex = prev.findIndex(
         (item) =>
           item.product.id === product.id &&
-          item.selectedColor === (color || product.colors?.[0]?.name) &&
-          item.selectedSize === (size || product.sizes?.[0]) &&
-          item.selectedStorage === (storage || product.storage?.[0])
+          (item.selectedColor || '') === finalColor &&
+          (item.selectedSize || '') === finalSize &&
+          (item.selectedStorage || '') === finalStorage
       );
-
       if (existingIndex > -1) {
         const updated = [...prev];
-        updated[existingIndex].quantity += quantity;
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: updated[existingIndex].quantity + quantity,
+        };
         return updated;
       }
-
       return [
         ...prev,
         {
           product,
           quantity,
-          selectedColor: color || product.colors?.[0]?.name,
-          selectedSize: size || product.sizes?.[0],
-          selectedStorage: storage || product.storage?.[0],
+          selectedColor: finalColor || undefined,
+          selectedSize: finalSize || undefined,
+          selectedStorage: finalStorage || undefined,
         },
       ];
     });
-
     showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
   };
 
-  const removeFromCart = (productId: string) => {
+  const removeFromCart = async (productId: string) => {
+    const target = cart.find((item) => item.product.id === productId);
+    if (isAuthenticated && authUser?.id && target?.cartItemId) {
+      try {
+        await deleteCartItemApi({
+          cart_item_id: target.cartItemId,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
+        await loadUserCart();
+        showToast('Removed from Cart', 'Item removed from your shopping bag', 'info');
+        return;
+      } catch (err) {
+        console.error('Error deleting cart item:', err);
+      }
+    }
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
     showToast('Removed from Cart', 'Item removed from your shopping bag', 'info');
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = async (productId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(productId);
+      await removeFromCart(productId);
       return;
     }
+    const target = cart.find((item) => item.product.id === productId);
+    if (isAuthenticated && authUser?.id && target?.cartItemId) {
+      try {
+        await updateCartItemApi({
+          cart_item_id: target.cartItemId,
+          user_id: authUser.id,
+          product_id: target.product.id,
+          product_quantity: quantity,
+          selected_color: target.selectedColor || '',
+          selected_size: target.selectedSize || '',
+          selected_storage: target.selectedStorage || '',
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+        await loadUserCart();
+        return;
+      } catch (err) {
+        console.error('Error updating cart quantity:', err);
+      }
+    }
     setCart((prev) =>
-      prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
-      )
+      prev.map((item) => (item.product.id === productId ? { ...item, quantity } : item))
     );
   };
 
-  const clearCart = () => setCart([]);
-
-  const saveForLater = (productId: string) => {
-    const item = cart.find((i) => i.product.id === productId);
-    if (item) {
-      setSavedForLater((prev) => [...prev, item]);
-      setCart((prev) => prev.filter((i) => i.product.id !== productId));
-      showToast('Saved for Later', 'Moved to saved items', 'info');
+  const clearCart = async () => {
+    if (isAuthenticated && authUser?.id) {
+      try {
+        await Promise.all(
+          cart
+            .filter((item) => item.cartItemId)
+            .map((item) =>
+              deleteCartItemApi({
+                cart_item_id: item.cartItemId!,
+                company_code: activeCompanyCode,
+                location_code: activeLocationCode,
+              })
+            )
+        );
+      } catch (err) {
+        console.error('Error clearing cart:', err);
+      }
     }
+    setCart([]);
   };
 
-  const moveToCartFromSaved = (item: CartItem) => {
+  const saveForLater = async (productId: string) => {
+    const item = cart.find((i) => i.product.id === productId);
+    if (!item) return;
+
+    if (isAuthenticated && authUser?.id && item.cartItemId) {
+      try {
+        await updateCartItemApi({
+          cart_item_id: item.cartItemId,
+          user_id: authUser.id,
+          product_id: item.product.id,
+          product_quantity: item.quantity,
+          selected_color: item.selectedColor || '',
+          selected_size: item.selectedSize || '',
+          selected_storage: item.selectedStorage || '',
+          is_saved_for_later: 1,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+        await loadUserCart();
+        showToast('Saved for Later', 'Moved to saved items', 'info');
+        return;
+      } catch (err) {
+        console.error('Error saving item for later:', err);
+      }
+    }
+    setSavedForLater((prev) => [...prev, item]);
+    setCart((prev) => prev.filter((i) => i.product.id !== productId));
+    showToast('Saved for Later', 'Moved to saved items', 'info');
+  };
+
+  const moveToCartFromSaved = async (item: CartItem) => {
+    if (isAuthenticated && authUser?.id && item.cartItemId) {
+      try {
+        await updateCartItemApi({
+          cart_item_id: item.cartItemId,
+          user_id: authUser.id,
+          product_id: item.product.id,
+          product_quantity: item.quantity,
+          selected_color: item.selectedColor || '',
+          selected_size: item.selectedSize || '',
+          selected_storage: item.selectedStorage || '',
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+        await loadUserCart();
+        showToast('Restored to Cart', 'Item returned to shopping cart', 'success');
+        return;
+      } catch (err) {
+        console.error('Error moving saved item to cart:', err);
+      }
+    }
     setSavedForLater((prev) => prev.filter((i) => i.product.id !== item.product.id));
     setCart((prev) => [...prev, item]);
     showToast('Restored to Cart', 'Item returned to shopping cart', 'success');
   };
 
-  // Coupons
-  const [couponsList, setCouponsList] = useState<Coupon[]>(() =>
-    initialCoupons.map((c) => ({ ...c, active: true }))
-  );
-  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(() => initialCoupons[0]);
+  // Coupons (Backend-driven)
+  const [couponsList, setCouponsList] = useState<Coupon[]>([]);
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+
+  const refreshCoupons = async () => {
+    try {
+      const apiCoupons = await fetchAllCouponsApi(activeCompanyCode, activeLocationCode);
+      setCouponsList(Array.isArray(apiCoupons) ? apiCoupons : []);
+    } catch (err) {
+      console.error('Error fetching coupons:', err);
+      setCouponsList([]);
+    }
+  };
+
+  useEffect(() => {
+    refreshCoupons();
+  }, [activeCompanyCode, activeLocationCode]);
 
   const applyCoupon = (code: string) => {
     const found = couponsList.find(
@@ -710,8 +1161,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Cart Totals Calculation using dynamic store settings
   const cartTotalCount = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const cartSubtotal = cart.reduce((acc, item) => acc + item.product.originalPrice * item.quantity, 0);
-  const cartProductPriceSum = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const cartSubtotal = cart.reduce(
+    (acc, item) => acc + item.product.originalPrice * item.quantity,
+    0
+  );
+  const cartProductPriceSum = cart.reduce(
+    (acc, item) => acc + item.product.price * item.quantity,
+    0
+  );
   const cartDiscount = cartSubtotal - cartProductPriceSum;
 
   let cartCouponDiscount = 0;
@@ -736,7 +1193,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [wishlist, setWishlist] = useState<Product[]>(() => {
     try {
       const saved = localStorage.getItem('yjk_wishlist');
-      return saved ? JSON.parse(saved) : [initialProducts[1], initialProducts[7]];
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
@@ -756,10 +1213,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (exists) {
         showToast('Removed from Wishlist', product.title.slice(0, 30) + '...', 'info');
         return prev.filter((p) => p.id !== product.id);
-      } else {
-        showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
-        return [...prev, product];
       }
+      showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
+      return [...prev, product];
     });
   };
 
@@ -828,9 +1284,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateAddress = (updated: Address) => {
-    setAddresses((prev) =>
-      prev.map((a) => (a.id === updated.id ? updated : a))
-    );
+    setAddresses((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
     showToast('Address Updated', 'Delivery details updated successfully', 'success');
   };
 
@@ -840,9 +1294,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const setDefaultAddress = (id: string) => {
-    setAddresses((prev) =>
-      prev.map((a) => ({ ...a, isDefault: a.id === id }))
-    );
+    setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === id })));
     setSelectedAddressId(id);
   };
 
@@ -850,9 +1302,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [orders, setOrders] = useState<Order[]>(() => {
     try {
       const saved = localStorage.getItem('yjk_orders');
-      return saved ? JSON.parse(saved) : initialOrders;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return initialOrders;
+      return [];
     }
   });
 
@@ -864,7 +1316,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [orders]);
 
-  const [transactions, setTransactions] = useState<PaymentTransaction[]>(initialTransactions);
+  const [transactions, setTransactions] =
+    useState<PaymentTransaction[]>(initialTransactions);
 
   const placeOrder = (
     speed: 'Standard' | 'Express' | 'Scheduled',
@@ -932,7 +1385,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setOrders((prev) => [newOrder, ...prev]);
 
-    // Record transaction in Admin Payment Ledger
     const methodShort: PaymentTransaction['method'] = paymentMethod.includes('UPI')
       ? 'UPI'
       : paymentMethod.includes('Net')
@@ -976,19 +1428,20 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       prev.map((o) =>
         o.id === orderId
           ? {
-            ...o,
-            status: 'Cancelled',
-            paymentStatus: 'Refunded',
-            trackingSteps: [
-              ...o.trackingSteps,
-              {
-                status: 'Order Cancelled',
-                date: 'Just Now',
-                completed: true,
-                description: 'Order cancelled by customer. 100% refund initiated to source payment.',
-              },
-            ],
-          }
+              ...o,
+              status: 'Cancelled',
+              paymentStatus: 'Refunded',
+              trackingSteps: [
+                ...o.trackingSteps,
+                {
+                  status: 'Order Cancelled',
+                  date: 'Just Now',
+                  completed: true,
+                  description:
+                    'Order cancelled by customer. 100% refund initiated to source payment.',
+                },
+              ],
+            }
           : o
       )
     );
@@ -1001,18 +1454,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       prev.map((o) =>
         o.id === orderId
           ? {
-            ...o,
-            status: 'Returned',
-            trackingSteps: [
-              ...o.trackingSteps,
-              {
-                status: 'Return Scheduled',
-                date: 'Just Now',
-                completed: true,
-                description: 'Technician pickup scheduled for inspection and doorstep collection.',
-              },
-            ],
-          }
+              ...o,
+              status: 'Returned',
+              trackingSteps: [
+                ...o.trackingSteps,
+                {
+                  status: 'Return Scheduled',
+                  date: 'Just Now',
+                  completed: true,
+                  description:
+                    'Technician pickup scheduled for inspection and doorstep collection.',
+                },
+              ],
+            }
           : o
       )
     );
@@ -1025,7 +1479,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           productTitle: targetOrder.items[0]?.product.title || 'Order Items',
           reason: 'Customer requested return via My Orders portal',
           amount: targetOrder.totalAmount,
-          requestedDate: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+          requestedDate: new Date().toLocaleDateString('en-US', {
+            month: 'short',
+            day: '2-digit',
+            year: 'numeric',
+          }),
           status: 'Requested',
         },
         ...prev,
@@ -1039,19 +1497,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       prev.map((o) =>
         o.id === orderId
           ? {
-            ...o,
-            status,
-            paymentStatus: status === 'Refunded' ? 'Refunded' : o.paymentStatus,
-            trackingSteps: [
-              ...o.trackingSteps,
-              {
-                status,
-                date: 'Updated by Admin',
-                completed: true,
-                description: `Order status transitioned to "${status}" from Admin Operations Console.`,
-              },
-            ],
-          }
+              ...o,
+              status,
+              paymentStatus: status === 'Refunded' ? 'Refunded' : o.paymentStatus,
+              trackingSteps: [
+                ...o.trackingSteps,
+                {
+                  status,
+                  date: 'Updated by Admin',
+                  completed: true,
+                  description: `Order status transitioned to "${status}" from Admin Operations Console.`,
+                },
+              ],
+            }
           : o
       )
     );
@@ -1062,18 +1520,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     try {
       const saved = localStorage.getItem('yjk_notifications');
-      return saved ? JSON.parse(saved) : initialNotifications;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return initialNotifications;
+      return [];
     }
   });
 
   const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 
   const markNotificationAsRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   const markAllNotificationsAsRead = () => {
@@ -1101,7 +1557,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthUser(result.user);
     showToast(
       'Welcome Back!',
-      `Signed in as ${result.user.name} (${result.user.role === 'admin' ? 'Admin Executive' : result.user.tier})`,
+      `Signed in as ${result.user.name} (${
+        result.user.role === 'admin' ? 'Admin Executive' : result.user.tier
+      })`,
       'success'
     );
 
@@ -1158,6 +1616,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setAuthUser(null);
       setRecentSearches([]);
+      setCart([]);
+      setSavedForLater([]);
       showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
       if (activeRoute === 'admin' || activeRoute === 'account') {
         navigate('auth');
@@ -1181,19 +1641,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Search & Global Filters
-  // Search & Global Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>([]);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
-
-  const activeCompanyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
-  const activeLocationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
 
   const loadRecentSearches = async () => {
     if (!isAuthenticated || !authUser?.id) {
@@ -1220,8 +1670,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addRecentSearch = async (query: string, category = 'All') => {
     const trimmed = query.trim();
     if (!trimmed) return;
-
-    // Only signed-in users' search records are saved in the database
     if (!isAuthenticated || !authUser?.id) return;
 
     try {
@@ -1320,186 +1768,100 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return `₹${amount.toLocaleString('en-IN')}`;
   };
 
-  // Admin Modules CRUD State & Handlers
-  const adminAddProduct = async (prod: Omit<Product, 'id'>) => {
-    try {
-      await insertProductApi({
-        company_code: activeCompanyCode,
-        location_code: activeLocationCode,
-        Item_variant: prod.category || '',
-        Item_name: prod.title,
-        Item_wigh: Number(prod.itemWeight) || 0,
-        Item_BaseUOM: prod.baseUom || '',
-        Item_SecondaryUOM: prod.secondaryUom || '',
-        Item_short_name: prod.shortName || '',
-        Item_Last_salesRate_ExTax: Number(prod.salesRateExTax) || 0,
-        Item_Last_salesRate_IncludingTax: Number(prod.salesRateIncTax) || 0,
-        Item_std_purch_price: Number(prod.purchasePrice) || 0,
-        Item_std_sales_price: Number(prod.price) || 0,
-        Item_purch_tax_type: prod.localPurchaseTaxType || '',
-        Item_sales_tax_type: prod.localSalesTaxType || '',
-        hsn: prod.hsnCode || '',
-        Item_Register_Brand: prod.registerBrand || '',
-        Item_Our_Brand: prod.ourBrand || '',
-        status: prod.status || 'Active',
-        item_images: prod.image || '',
-        Item_other_purch_taxtype: prod.otherPurchaseTaxType || '',
-        Item_other_sales_taxtype: prod.otherSalesTaxType || '',
-        MRP_Price: Number(prod.originalPrice) || 0,
-        discount_Percentage: Number(prod.discount) || 0,
-        item_group_code: prod.itemGroupCode || '',
-        brand_id: Number(prod.brand) || 0,
-        subcategory_id: Number(prod.subcategory) || 0,
-        in_stock: prod.inStock ? 1 : 0,
-        stock_count: Number(prod.stockCount) || 0,
-        is_best_seller: prod.isBestSeller ? 1 : 0,
-        is_new_arrival: prod.isNewArrival ? 1 : 0,
-        is_limited_offer: prod.isLimitedOffer ? 1 : 0,
-        free_delivery: prod.freeDelivery ? 1 : 0,
-        delivery_estimate: prod.deliveryEstimate || '',
-        product_description: prod.description || '',
-        tag_name: prod.tagName || (prod.tags || []).join(', '),
-        created_by: authUser?.id || 'admin',
-      });
-      await refreshProducts();
-      showToast('Catalog Updated', `Added "${prod.title.slice(0, 24)}" to database`, 'success');
-    } catch (err) {
-      console.error('Error inserting product:', err);
-      showToast('Insert Failed', (err as Error).message || 'Could not save product', 'error');
+  // Category CRUD (Brand-style { success, message, category })
+  const adminAddCategory = async (
+    cat: Omit<Category, 'id'>,
+    extraPayload?: Partial<CategoryInsertPayload>
+  ): Promise<{ success: boolean; message: string; category?: Category }> => {
+    const targetCompany = extraPayload?.company_code || activeCompanyCode;
+    const targetLocation = extraPayload?.location_code || activeLocationCode;
+
+    const result = await insertCategoryApi({
+      Item_Category_Name: cat.name,
+      Item_Category_Description: cat.description || '',
+      Item_Category_Image: cat.image || '',
+      Is_Active: cat.status === 'Hidden' ? 0 : 1,
+      Display_Order: cat.displayOrder ?? 1,
+      product_count: cat.productCount ?? 0,
+      company_code: targetCompany,
+      location_code: targetLocation,
+      created_by: extraPayload?.created_by || authUser?.id || 'admin',
+      ...extraPayload,
+    });
+
+    if (!result.success) {
+      showToast('Insert Failed', result.message || 'Could not save category', 'error');
+      return { success: false, message: result.message };
     }
+
+    await refreshCategories(targetCompany, targetLocation);
+    showToast('Department Added', result.message || `${cat.name} saved to database`, 'success');
+    return { success: true, message: result.message, category: result.category };
   };
 
-  const adminUpdateProduct = async (prod: Product) => {
-    try {
-      await updateProductApi({
-        company_code: activeCompanyCode,
-        location_code: activeLocationCode,
-        Item_code: prod.id,
-        Item_variant: prod.category || '',
-        Item_name: prod.title,
-        Item_wigh: Number(prod.itemWeight) || 0,
-        Item_BaseUOM: prod.baseUom || '',
-        Item_SecondaryUOM: prod.secondaryUom || '',
-        Item_short_name: prod.shortName || '',
-        Item_Last_salesRate_ExTax: Number(prod.salesRateExTax) || 0,
-        Item_Last_salesRate_IncludingTax: Number(prod.salesRateIncTax) || 0,
-        Item_std_purch_price: Number(prod.purchasePrice) || 0,
-        Item_std_sales_price: Number(prod.price) || 0,
-        Item_purch_tax_type: prod.localPurchaseTaxType || '',
-        Item_sales_tax_type: prod.localSalesTaxType || '',
-        hsn: prod.hsnCode || '',
-        Item_Register_Brand: prod.registerBrand || '',
-        Item_Our_Brand: prod.ourBrand || '',
-        status: prod.status || 'Active',
-        item_images: prod.image || '',
-        Item_other_purch_taxtype: prod.otherPurchaseTaxType || '',
-        Item_other_sales_taxtype: prod.otherSalesTaxType || '',
-        MRP_Price: Number(prod.originalPrice) || 0,
-        discount_Percentage: Number(prod.discount) || 0,
-        item_group_code: prod.itemGroupCode || '',
-        brand_id: Number(prod.brand) || 0,
-        subcategory_id: Number(prod.subcategory) || 0,
-        in_stock: prod.inStock ? 1 : 0,
-        stock_count: Number(prod.stockCount) || 0,
-        is_best_seller: prod.isBestSeller ? 1 : 0,
-        is_new_arrival: prod.isNewArrival ? 1 : 0,
-        is_limited_offer: prod.isLimitedOffer ? 1 : 0,
-        free_delivery: prod.freeDelivery ? 1 : 0,
-        delivery_estimate: prod.deliveryEstimate || '',
-        product_description: prod.description || '',
-        tag_name: prod.tagName || (prod.tags || []).join(', '),
-        modified_by: authUser?.id || 'admin',
-      });
-      await refreshProducts();
-      showToast('Product Updated', `Saved changes to ${prod.title.slice(0, 24)}`, 'success');
-    } catch (err) {
-      console.error('Error updating product:', err);
-      showToast('Update Failed', (err as Error).message || 'Could not update product', 'error');
+  const adminUpdateCategory = async (
+    cat: Category,
+    extraPayload?: Partial<CategoryUpdatePayload>
+  ): Promise<{ success: boolean; message: string }> => {
+    const targetCompany = extraPayload?.company_code || activeCompanyCode;
+    const targetLocation = extraPayload?.location_code || activeLocationCode;
+
+    const result = await updateCategoryApi({
+      Item_Category_Code: cat.id,
+      Item_Category_Name: cat.name,
+      Item_Category_Description: cat.description || '',
+      Item_Category_Image: cat.image || '',
+      Is_Active: cat.status === 'Hidden' ? 0 : 1,
+      Display_Order: cat.displayOrder ?? 1,
+      product_count: cat.productCount ?? 0,
+      company_code: targetCompany,
+      location_code: targetLocation,
+      modified_by: extraPayload?.modified_by || authUser?.id || 'admin',
+      ...extraPayload,
+    });
+
+    if (!result.success) {
+      showToast('Update Failed', result.message || 'Could not update category', 'error');
+      return { success: false, message: result.message };
     }
+
+    await refreshCategories(targetCompany, targetLocation);
+    showToast('Department Updated', result.message || `${cat.name} updated in database`, 'success');
+    return { success: true, message: result.message };
   };
 
-  const adminDeleteProduct = async (productId: string) => {
-    try {
-      await deleteProductApi({
-        Item_code: productId,
-        company_code: activeCompanyCode,
-        location_code: activeLocationCode,
-        modified_by: authUser?.id || 'admin',
-      });
-      await refreshProducts();
-      showToast('Product Removed', 'Removed item from database', 'info');
-    } catch (err) {
-      console.error('Error deleting product:', err);
-      showToast('Delete Failed', (err as Error).message || 'Could not delete product', 'error');
+  const adminDeleteCategory = async (
+    id: string,
+    extraPayload?: Partial<CategoryDeletePayload>
+  ): Promise<{ success: boolean; message: string }> => {
+    const targetCompany = extraPayload?.company_code || activeCompanyCode;
+    const targetLocation = extraPayload?.location_code || activeLocationCode;
+
+    const result = await deleteCategoryApi({
+      Item_Category_Code: id,
+      company_code: targetCompany,
+      location_code: targetLocation,
+      ...extraPayload,
+    });
+
+    if (!result.success) {
+      showToast('Delete Failed', result.message || 'Could not delete category', 'error');
+      return { success: false, message: result.message };
     }
+
+    await refreshCategories(targetCompany, targetLocation);
+    showToast('Department Deleted', result.message || 'Category removed from database', 'info');
+    return { success: true, message: result.message };
   };
 
-  const adminAddCategory = async (cat: Omit<Category, 'id'>) => {
-    try {
-      await insertCategoryApi({
-        Item_Category_Name: cat.name,
-        Item_Category_Description: cat.description || '',
-        Item_Category_Image: cat.image || '',
-        Is_Active: 1,
-        Display_Order: cat.displayOrder ?? 1,
-        product_count: cat.productCount ?? 0,
-        company_code: activeCompanyCode,
-        location_code: activeLocationCode,
-        created_by: authUser?.id || 'admin',
-      });
-      await refreshCategories();
-      showToast('Department Added', `${cat.name} saved to database`, 'success');
-    } catch (err) {
-      console.error('Error inserting category:', err);
-      showToast('Insert Failed', (err as Error).message || 'Could not save category', 'error');
-    }
-  };
-
-  const adminUpdateCategory = async (cat: Category) => {
-    try {
-      await updateCategoryApi({
-        Item_Category_Code: cat.id,
-        Item_Category_Name: cat.name,
-        Item_Category_Description: cat.description || '',
-        Item_Category_Image: cat.image || '',
-        Is_Active: cat.status === 'Hidden' ? 0 : 1,
-        Display_Order: cat.displayOrder ?? 1,
-        product_count: cat.productCount ?? 0,
-        company_code: activeCompanyCode,
-        location_code: activeLocationCode,
-        modified_by: authUser?.id || 'admin',
-      });
-      await refreshCategories();
-      showToast('Department Updated', `${cat.name} updated in database`, 'success');
-    } catch (err) {
-      console.error('Error updating category:', err);
-      showToast('Update Failed', (err as Error).message || 'Could not update category', 'error');
-    }
-  };
-
-  const adminDeleteCategory = async (id: string) => {
-    try {
-      await deleteCategoryApi({
-        Item_Category_Code: id,
-        company_code: activeCompanyCode,
-        location_code: activeLocationCode,
-      });
-      await refreshCategories();
-      showToast('Department Deleted', 'Category removed from database', 'info');
-    } catch (err) {
-      console.error('Error deleting category:', err);
-      showToast('Delete Failed', (err as Error).message || 'Could not delete category', 'error');
-    }
-  };
-
-  //Subcategory
+  // Subcategory CRUD
   const [subcategoriesLoading, setSubcategoriesLoading] = useState<boolean>(false);
 
   const refreshSubcategories = async (params: SubcategorySearchParams) => {
     setSubcategoriesLoading(true);
     try {
       const list = await searchSubcategoriesApi(params, categoriesList);
-      setSubcategoriesList(list);
+      setSubcategoriesList(Array.isArray(list) ? list : []);
     } finally {
       setSubcategoriesLoading(false);
     }
@@ -1520,14 +1882,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       prev.map((s) =>
         String(s.id) === String(payload.subcategory_id)
           ? {
-            ...s,
-            name: payload.subcategory_name,
-            categoryId: payload.category_id,
-            categoryName: displaySubcategory?.categoryName || s.categoryName,
-            description: payload.subcategory_description ?? s.description,
-            displayOrder: payload.Display_Order,
-            status: payload.subcategory_status === 'Active' ? 'Active' : 'Close',
-          }
+              ...s,
+              name: payload.subcategory_name,
+              categoryId: payload.category_id,
+              categoryName: displaySubcategory?.categoryName || s.categoryName,
+              description: payload.subcategory_description ?? s.description,
+              displayOrder: payload.Display_Order,
+              status: payload.subcategory_status === 'Active' ? 'Active' : 'Close',
+            }
           : s
       )
     );
@@ -1588,6 +1950,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message, subcategory: finalSubcategory };
   };
 
+  // Brand CRUD
   const adminAddBrand = async (
     payload: BrandInsertPayload
   ): Promise<{ success: boolean; message: string; brand?: Brand }> => {
@@ -1615,9 +1978,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setBrandsList((prev) =>
       prev.map((b) =>
-        String(b.id) === String(payload.brand_id)
-          ? { ...b, status: payload.brand_status }
-          : b
+        String(b.id) === String(payload.brand_id) ? { ...b, status: payload.brand_status } : b
       )
     );
 
@@ -1640,31 +2001,107 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message };
   };
 
-  const adminAddCoupon = (coupon: Coupon) => {
-    setCouponsList((prev) => [{ ...coupon, active: true }, ...prev]);
-    showToast('Coupon Created', `Code ${coupon.code} is now live`, 'success');
+  // Coupon CRUD
+  const adminAddCoupon = async (coupon: Coupon) => {
+    try {
+      await insertCouponApi({
+        coupon_code: coupon.code.trim().toUpperCase(),
+        coupon_title: coupon.title.trim(),
+        discount_percent: Number(coupon.discountPercent) || 0,
+        flat_discount: Number(coupon.flatDiscount) || 0,
+        max_discount: Number(coupon.maxDiscount) || 0,
+        min_spend: Number(coupon.minSpend) || 0,
+        expiry_date: coupon.expiryDate,
+        coupon_description: coupon.description || '',
+        terms_and_conditions: coupon.terms || '',
+        category_id: coupon.category || '',
+        is_active: coupon.active === false ? 0 : 1,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser?.id || 'admin',
+        created_date: new Date().toISOString(),
+      });
+      await refreshCoupons();
+      showToast('Coupon Created', `Code ${coupon.code} saved to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting coupon:', err);
+      showToast('Insert Failed', (err as Error).message || 'Could not create coupon', 'error');
+    }
   };
 
-  const adminToggleCoupon = (code: string) => {
-    setCouponsList((prev) =>
-      prev.map((c) => (c.code === code ? { ...c, active: c.active === false } : c))
-    );
-    showToast('Coupon Updated', `Updated status for ${code}`, 'info');
+  const adminUpdateCoupon = async (coupon: Coupon) => {
+    try {
+      await updateCouponApi({
+        coupon_code: coupon.code.trim().toUpperCase(),
+        coupon_title: coupon.title.trim(),
+        discount_percent: Number(coupon.discountPercent) || 0,
+        flat_discount: Number(coupon.flatDiscount) || 0,
+        max_discount: Number(coupon.maxDiscount) || 0,
+        min_spend: Number(coupon.minSpend) || 0,
+        expiry_date: coupon.expiryDate,
+        coupon_description: coupon.description || '',
+        terms_and_conditions: coupon.terms || '',
+        category_id: coupon.category || '',
+        is_active: coupon.active === false ? 0 : 1,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+        modified_date: new Date().toISOString(),
+      });
+      await refreshCoupons();
+      showToast('Coupon Updated', `Saved changes to ${coupon.code}`, 'success');
+    } catch (err) {
+      console.error('Error updating coupon:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update coupon', 'error');
+    }
   };
 
-  const adminDeleteCoupon = (code: string) => {
-    setCouponsList((prev) => prev.filter((c) => c.code !== code));
-    showToast('Coupon Deleted', `Removed ${code}`, 'info');
+  const adminToggleCoupon = async (code: string) => {
+    const target = couponsList.find((c) => c.code === code);
+    if (!target) return;
+    const nextActive = target.active === false;
+
+    try {
+      await updateCouponApi({
+        coupon_code: target.code,
+        coupon_title: target.title,
+        discount_percent: Number(target.discountPercent) || 0,
+        flat_discount: Number(target.flatDiscount) || 0,
+        max_discount: Number(target.maxDiscount) || 0,
+        min_spend: Number(target.minSpend) || 0,
+        expiry_date: target.expiryDate,
+        coupon_description: target.description || '',
+        terms_and_conditions: target.terms || '',
+        category_id: target.category || '',
+        is_active: nextActive ? 1 : 0,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+        modified_date: new Date().toISOString(),
+      });
+      await refreshCoupons();
+      showToast('Coupon Updated', `${code} is now ${nextActive ? 'Active' : 'Paused'}`, 'info');
+    } catch (err) {
+      console.error('Error updating coupon:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update coupon', 'error');
+    }
   };
 
-  const adminAddBanner = (banner: Omit<BannerSlide, 'id'>) => {
-    setBannersList((prev) => [{ ...banner, id: 'banner-' + Date.now() }, ...prev]);
-    showToast('Banner Published', 'Hero carousel updated live on homepage', 'success');
-  };
-
-  const adminDeleteBanner = (id: string) => {
-    setBannersList((prev) => prev.filter((b) => b.id !== id));
-    showToast('Banner Removed', 'Slide removed from homepage carousel', 'info');
+  const adminDeleteCoupon = async (code: string) => {
+    const target = couponsList.find((c) => c.code === code);
+    try {
+      await deleteCouponApi({
+        coupon_code: code,
+        category_id: target?.category || '',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      await refreshCoupons();
+      showToast('Coupon Deleted', `Removed ${code} from database`, 'info');
+    } catch (err) {
+      console.error('Error deleting coupon:', err);
+      showToast('Delete Failed', (err as Error).message || 'Could not delete coupon', 'error');
+    }
   };
 
   const adminUpdateUserStatus = (userId: string, status: 'Active' | 'Close') => {
@@ -1674,7 +2111,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Customer Status Updated', `Account marked as ${status}`, 'info');
   };
 
-  const adminUpdateUserTier = (userId: string, tier: 'Diamond VIP' | 'Gold' | 'Standard') => {
+  const adminUpdateUserTier = (
+    userId: string,
+    tier: 'Diamond VIP' | 'Gold' | 'Standard'
+  ) => {
     setRegisteredUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, tier } : u))
     );
@@ -1704,27 +2144,112 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Review Deleted', 'Removed review record', 'info');
   };
 
-  const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>(initialReturnRequests);
+  const [returnRequests, setReturnRequests] =
+    useState<ReturnRequest[]>(initialReturnRequests);
 
   const adminUpdateReturnStatus = (id: string, status: ReturnRequest['status']) => {
-    setReturnRequests((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status } : r))
-    );
+    setReturnRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
     showToast('Return Updated', `Return request updated to "${status}"`, 'success');
   };
 
-  const [deliveryCarriers, setDeliveryCarriers] = useState<DeliveryCarrier[]>(initialCarriers);
+  const [deliveryCarriers, setDeliveryCarriers] = useState<DeliveryCarrier[]>([]);
 
-  const adminToggleCarrierStatus = (id: string) => {
-    setDeliveryCarriers((prev) =>
-      prev.map((c) =>
-        c.id === id ? { ...c, status: c.status === 'Active' ? 'Paused' : 'Active' } : c
-      )
-    );
-    showToast('Carrier Updated', 'Logistics partner availability toggled', 'info');
+  const refreshDeliveryCarriers = async () => {
+    try {
+      const list = await fetchAllDeliveryCarriersApi(activeCompanyCode, activeLocationCode);
+      setDeliveryCarriers(Array.isArray(list) ? list : []);
+    } catch (err) {
+      console.error('Error fetching delivery carriers:', err);
+      setDeliveryCarriers([]);
+    }
   };
 
-  const [offerCampaigns, setOfferCampaigns] = useState<OfferCampaign[]>(initialOfferCampaigns);
+  useEffect(() => {
+    refreshDeliveryCarriers();
+  }, [activeCompanyCode, activeLocationCode]);
+
+  const adminAddCarrier = async (carrier: Omit<DeliveryCarrier, 'id'>) => {
+    try {
+      await insertDeliveryCarrierApi({
+        carrier_id: '',
+        carrier_name: carrier.name.trim(),
+        service_type: carrier.serviceType.trim(),
+        avg_delivery_days: Number(carrier.avgDeliveryDays) || 1,
+        active_shipments: Number(carrier.activeShipments) || 1,
+        on_time_rate: carrier.onTimeRate.trim(),
+        carrier_status: carrier.status || 'Active',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        created_by: authUser?.id || 'admin',
+        created_date: new Date().toISOString(),
+      });
+      await refreshDeliveryCarriers();
+      showToast('Partner Added', `${carrier.name} saved to database`, 'success');
+    } catch (err) {
+      console.error('Error inserting delivery carrier:', err);
+      showToast(
+        'Insert Failed',
+        (err as Error).message || 'Could not add delivery partner',
+        'error'
+      );
+    }
+  };
+
+  const adminUpdateCarrier = async (carrier: DeliveryCarrier) => {
+    try {
+      await updateDeliveryCarrierApi({
+        carrier_id: carrier.id,
+        carrier_name: carrier.name.trim(),
+        service_type: carrier.serviceType.trim(),
+        avg_delivery_days: Number(carrier.avgDeliveryDays) || 1,
+        active_shipments: Number(carrier.activeShipments) || 1,
+        on_time_rate: carrier.onTimeRate.trim(),
+        carrier_status: carrier.status || 'Active',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'admin',
+        modified_date: new Date().toISOString(),
+      });
+      await refreshDeliveryCarriers();
+      showToast('Partner Updated', `Saved changes to ${carrier.name}`, 'success');
+    } catch (err) {
+      console.error('Error updating delivery carrier:', err);
+      showToast(
+        'Update Failed',
+        (err as Error).message || 'Could not update delivery partner',
+        'error'
+      );
+    }
+  };
+
+  const adminDeleteCarrier = async (id: string) => {
+    try {
+      await deleteDeliveryCarrierApi({
+        carrier_id: id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      await refreshDeliveryCarriers();
+      showToast('Partner Deleted', `Removed carrier ${id}`, 'info');
+    } catch (err) {
+      console.error('Error deleting delivery carrier:', err);
+      showToast(
+        'Delete Failed',
+        (err as Error).message || 'Could not delete delivery partner',
+        'error'
+      );
+    }
+  };
+
+  const adminToggleCarrierStatus = async (id: string) => {
+    const target = deliveryCarriers.find((c) => c.id === id);
+    if (!target) return;
+    const nextStatus: 'Active' | 'Paused' = target.status === 'Active' ? 'Paused' : 'Active';
+    await adminUpdateCarrier({ ...target, status: nextStatus });
+  };
+
+  const [offerCampaigns, setOfferCampaigns] =
+    useState<OfferCampaign[]>(initialOfferCampaigns);
 
   const adminAddOfferCampaign = (campaign: Omit<OfferCampaign, 'id'>) => {
     setOfferCampaigns((prev) => [{ ...campaign, id: 'camp-' + Date.now() }, ...prev]);
@@ -1743,7 +2268,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast('Settings Saved', 'Global commerce configuration updated', 'success');
   };
 
-  //product gallery
+  // Product Gallery
   const adminAddProductGallery = async (
     payload: ProductGalleryInsertPayload
   ): Promise<{ success: boolean; message: string; imageUrl?: string }> => {
@@ -1772,7 +2297,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { success: true, message: result.message, imageUrl: result.imageUrl };
   };
 
-  // In ShopProvider:
   const adminUpdateProductGallery = async (
     payload: ProductGalleryUpdatePayload & { product_id: string; index: number }
   ): Promise<{ success: boolean; message: string; imageUrl?: string }> => {
@@ -1841,10 +2365,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const targetProductId = String(payload.product_id || '').trim();
     if (targetProductId && result.rows.length > 0) {
-      const sortedUrls = [...result.rows]
+      const sortedUrls: string[] = [...result.rows]
         .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-        .map((r) => r.image_url)
-        .filter(Boolean);
+        .map((r) => resolveGalleryImageUrl(r.image_url))
+        .filter((url): url is string => Boolean(url));
 
       setAllProducts((prev) =>
         prev.map((prod) =>
@@ -1856,7 +2380,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return result;
   };
 
-  //product highlights
+  // Product Highlights
   const adminAddProductHighlight = async (
     payload: ProductHighlightInsertPayload
   ): Promise<{ success: boolean; message: string }> => {
@@ -1933,7 +2457,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return result;
   };
 
-  //product colors
+  // Product Colors
   const adminAddProductColor = async (
     payload: ProductColorInsertPayload
   ): Promise<{ success: boolean; message: string }> => {
@@ -2001,7 +2525,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return result;
   };
 
-  //product measurement
+  // Product Measurement
   const adminAddProductVariant = async (
     payload: ProductVariantInsertPayload
   ): Promise<{ success: boolean; message: string }> => {
@@ -2068,10 +2592,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         prev.map((prod) =>
           String(prod.id) === targetProductId
             ? {
-              ...prod,
-              ...(sizes.length > 0 ? { sizes } : {}),
-              ...(storage.length > 0 ? { storage } : {}),
-            }
+                ...prod,
+                ...(sizes.length > 0 ? { sizes } : {}),
+                ...(storage.length > 0 ? { storage } : {}),
+              }
             : prod
         )
       );
@@ -2100,9 +2624,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         categoriesList,
         categoriesLoading,
         refreshCategories,
+        searchCategories,
         subcategoriesList,
         brandsList,
         bannersList,
+        bannersLoading,
+        refreshBanners,
         recentlyViewed,
         addRecentlyViewed,
         quickViewProduct,
@@ -2184,6 +2711,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminUpdateBrand,
         adminDeleteBrand,
         adminAddCoupon,
+        adminUpdateCoupon,
         adminToggleCoupon,
         adminDeleteCoupon,
         adminAddBanner,
@@ -2197,6 +2725,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminUpdateReturnStatus,
         transactions,
         deliveryCarriers,
+        adminAddCarrier,
+        adminUpdateCarrier,
+        adminDeleteCarrier,
         adminToggleCarrierStatus,
         offerCampaigns,
         adminAddOfferCampaign,
@@ -2220,7 +2751,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         adminAddProductVariant,
         adminUpdateProductVariant,
         adminDeleteProductVariant,
-        adminSearchProductVariants
+        adminSearchProductVariants,
       }}
     >
       {children}

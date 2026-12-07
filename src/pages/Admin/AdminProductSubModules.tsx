@@ -1,9 +1,16 @@
-//AdminProductSubModules.tsx
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+// AdminProductSubModules.tsx
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import { ProductGalleryRow } from '../../services/productGalleryService';
+import {
+  ItemCodeOption,
+  fetchItemCodes,
+} from '../../services/productService';
+import {
+  ProductGalleryRow,
+  resolveGalleryImageUrl,
+} from '../../services/productGalleryService';
 import { ProductHighlightRow } from '../../services/productHighlightsService';
 import { ProductColorRow } from '../../services/productColorsService';
 import { ProductVariantRow } from '../../services/productVariantsService';
@@ -14,13 +21,42 @@ import {
 import { Plus, Edit, Trash2, X, Upload, Search } from 'lucide-react';
 import {
   ProductSpecRow,
-  ItemCodeOption,
-  fetchItemCodes,
   fetchProductSpecifications,
   insertProductSpecification,
   updateProductSpecification,
   deleteProductSpecification,
 } from '../../services/productSpecService';
+
+function useProductItemOptions(companyCode: string) {
+  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
+  const [isLoadingItems, setIsLoadingItems] = useState(false);
+  const toastRef = useRef<((msg: string, type?: 'success' | 'error' | 'info') => void) | undefined>(undefined);
+  const { showToast } = useShop();
+  toastRef.current = showToast;
+
+  useEffect(() => {
+    let active = true;
+    setIsLoadingItems(true);
+    fetchItemCodes(companyCode)
+      .then((items) => {
+        if (active) setItemOptions(items);
+      })
+      .catch((err: any) => {
+        if (active) {
+          toastRef.current?.(err?.message || 'Failed to load products', 'error');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingItems(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [companyCode]);
+
+  return { itemOptions, isLoadingItems };
+}
 
 /* ============================================================================
    1. PRODUCT GALLERY TAB (Direct Upload + Sort Order CRUD)
@@ -33,15 +69,17 @@ export const AdminProductGalleryTab: React.FC = () => {
     adminDeleteProductGallery,
     adminSearchProductGallery,
     authUser,
-    showToast,
   } = useShop();
 
-  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
-  const [isLoadingItems, setIsLoadingItems] = useState(false);
+  const searchFnRef = useRef(adminSearchProductGallery);
+  searchFnRef.current = adminSearchProductGallery;
+
+  const { itemOptions, isLoadingItems } = useProductItemOptions(INSERT_CONFIG.company_code);
 
   const [sortOrder, setSortOrder] = useState<number>(1);
   const [galleryId, setGalleryId] = useState<number | null>(null);
   const [galleryRows, setGalleryRows] = useState<ProductGalleryRow[]>([]);
+  const [hasLoadedGallery, setHasLoadedGallery] = useState(false);
   const [isLoadingGallery, setIsLoadingGallery] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
@@ -54,51 +92,30 @@ export const AdminProductGalleryTab: React.FC = () => {
   const [editIndex, setEditIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    let active = true;
-    const loadItems = async () => {
-      setIsLoadingItems(true);
-      try {
-        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
-        if (!active) return;
-        setItemOptions(items);
-        if (items.length > 0) {
-          setSelectedProductId((prev) => prev || items[0].item_code);
-        }
-      } catch (err: any) {
-        if (active) {
-          showToast?.(err.message || 'Failed to load products', 'error');
-        }
-      } finally {
-        if (active) setIsLoadingItems(false);
-      }
-    };
-    loadItems();
-    return () => {
-      active = false;
-    };
-  }, [showToast]);
+    if (itemOptions.length > 0) {
+      setSelectedProductId((prev) => prev || itemOptions[0].item_code);
+    }
+  }, [itemOptions]);
 
-  const fetchGallery = useCallback(
-    async (selectedProdId: string) => {
-      setIsLoadingGallery(true);
-      try {
-        const res = await adminSearchProductGallery(
-          {
-            product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
-            company_code: INSERT_CONFIG.company_code,
-            location_code: INSERT_CONFIG.location_code,
-          },
-          { silent: true }
-        );
-        if (res.success) {
-          setGalleryRows(res.rows);
-        }
-      } finally {
-        setIsLoadingGallery(false);
+  const fetchGallery = useCallback(async (selectedProdId: string) => {
+    setIsLoadingGallery(true);
+    try {
+      const res = await searchFnRef.current(
+        {
+          product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        },
+        { silent: true }
+      );
+      if (res.success) {
+        setGalleryRows(res.rows);
       }
-    },
-    [adminSearchProductGallery]
-  );
+    } finally {
+      setIsLoadingGallery(false);
+      setHasLoadedGallery(true);
+    }
+  }, []);
 
   useEffect(() => {
     fetchGallery(productFilter);
@@ -126,23 +143,19 @@ export const AdminProductGalleryTab: React.FC = () => {
         const prodIdStr = String(r.product_id).trim();
         const computedSort = Number(r.sort_order) || idx + 1;
         const rowKey = `${prodIdStr}-${r.gallery_id}-${idx}`;
+        const resolvedUrl: string = resolveGalleryImageUrl(r.image_url);
         return {
           rowKey,
           galleryId: r.gallery_id,
           productId: prodIdStr,
           productTitle: itemLabelMap.get(prodIdStr) || prodIdStr,
-          imageUrl: r.image_url,
+          imageUrl: resolvedUrl,
           sortOrder: computedSort,
           index: idx,
           raw: r,
         };
       });
   }, [galleryRows, productFilter, itemLabelMap]);
-
-  const totalImagesCount = useMemo(() => {
-    if (productFilter === 'All') return galleryRows.length;
-    return galleryRows.filter((r) => String(r.product_id).trim() === String(productFilter)).length;
-  }, [galleryRows, productFilter]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -258,10 +271,10 @@ export const AdminProductGalleryTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          disabled={isLoadingGallery || isLoadingItems || isSaving}
+          disabled={isSaving}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
-          <option value="All">All Products ({totalImagesCount} images)</option>
+          <option value="All">All Products ({galleryRows.length} images)</option>
           {itemOptions.map((item) => (
             <option key={item.item_code} value={item.item_code}>
               {item.label}
@@ -292,7 +305,7 @@ export const AdminProductGalleryTab: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {isLoadingGallery ? (
+              {isLoadingGallery && !hasLoadedGallery ? (
                 <tr>
                   <td colSpan={4} className="py-10 text-center text-slate-500">
                     Loading gallery images...
@@ -311,13 +324,15 @@ export const AdminProductGalleryTab: React.FC = () => {
                     className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
                   >
                     <td className="py-3 px-4">
-                      <div className="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
-                        <ProductImage
-                          src={row.imageUrl}
-                          alt={row.productTitle}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                      <td className="py-3 px-4">
+                        <div className="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
+                          <ProductImage
+                            src={row.imageUrl}
+                            alt={row.productTitle}
+                            className="w-full h-full"
+                          />
+                        </div>
+                      </td>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                       <div>{row.productTitle}</div>
@@ -484,11 +499,12 @@ export const AdminProductHighlightsTab: React.FC = () => {
     adminDeleteProductHighlight,
     adminSearchProductHighlights,
     authUser,
-    showToast,
   } = useShop();
 
-  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
-  const [isLoadingItems, setIsLoadingItems] = useState(false);
+  const searchFnRef = useRef(adminSearchProductHighlights);
+  searchFnRef.current = adminSearchProductHighlights;
+
+  const { itemOptions, isLoadingItems } = useProductItemOptions(INSERT_CONFIG.company_code);
 
   const [productFilter, setProductFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -501,56 +517,36 @@ export const AdminProductHighlightsTab: React.FC = () => {
   const [editingHighlightId, setEditingHighlightId] = useState<number | null>(null);
 
   const [highlightRows, setHighlightRows] = useState<ProductHighlightRow[]>([]);
+  const [hasLoadedHighlights, setHasLoadedHighlights] = useState(false);
   const [isLoadingHighlights, setIsLoadingHighlights] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-    const loadItems = async () => {
-      setIsLoadingItems(true);
-      try {
-        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
-        if (!active) return;
-        setItemOptions(items);
-        if (items.length > 0) {
-          setSelectedProductId((prev) => prev || items[0].item_code);
-        }
-      } catch (err: any) {
-        if (active) {
-          showToast?.(err.message || 'Failed to load products', 'error');
-        }
-      } finally {
-        if (active) setIsLoadingItems(false);
-      }
-    };
-    loadItems();
-    return () => {
-      active = false;
-    };
-  }, [showToast]);
+    if (itemOptions.length > 0) {
+      setSelectedProductId((prev) => prev || itemOptions[0].item_code);
+    }
+  }, [itemOptions]);
 
-  const fetchHighlights = useCallback(
-    async (queryText: string) => {
-      setIsLoadingHighlights(true);
-      try {
-        const res = await adminSearchProductHighlights(
-          {
-            highlight_text: queryText.trim(),
-            company_code: INSERT_CONFIG.company_code,
-            location_code: INSERT_CONFIG.location_code,
-          },
-          { silent: true }
-        );
-        if (res.success) {
-          setHighlightRows(res.rows);
-        }
-      } finally {
-        setIsLoadingHighlights(false);
+  const fetchHighlights = useCallback(async (queryText: string) => {
+    setIsLoadingHighlights(true);
+    try {
+      const res = await searchFnRef.current(
+        {
+          highlight_text: queryText.trim(),
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        },
+        { silent: true }
+      );
+      if (res.success) {
+        setHighlightRows(res.rows);
       }
-    },
-    [adminSearchProductHighlights]
-  );
+    } finally {
+      setIsLoadingHighlights(false);
+      setHasLoadedHighlights(true);
+    }
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -712,7 +708,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
           </div>
           <select
             value={productFilter}
-            disabled={isLoadingHighlights || isLoadingItems || isSaving}
+            disabled={isSaving}
             onChange={(e) => setProductFilter(e.target.value)}
             className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs disabled:opacity-60"
           >
@@ -749,7 +745,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {isLoadingHighlights ? (
+              {isLoadingHighlights && !hasLoadedHighlights ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     Loading highlights...
@@ -920,11 +916,13 @@ export const AdminProductHighlightsTab: React.FC = () => {
 ============================================================================ */
 export const AdminProductSpecsTab: React.FC = () => {
   const { authUser, showToast } = useShop();
+  const toastRef = useRef(showToast);
+  toastRef.current = showToast;
 
-  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
-  const [isLoadingItems, setIsLoadingItems] = useState(false);
+  const { itemOptions, isLoadingItems } = useProductItemOptions(INSERT_CONFIG.company_code);
 
   const [specRows, setSpecRows] = useState<ProductSpecRow[]>([]);
+  const [hasLoadedSpecs, setHasLoadedSpecs] = useState(false);
   const [isLoadingSpecs, setIsLoadingSpecs] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -939,55 +937,31 @@ export const AdminProductSpecsTab: React.FC = () => {
   const [specValue, setSpecValue] = useState('');
   const [sortOrder, setSortOrder] = useState<number>(1);
 
-  // 1. Load Item_code & Item_name from /getItemCode
   useEffect(() => {
-    let active = true;
-    const loadItems = async () => {
-      setIsLoadingItems(true);
-      try {
-        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
-        if (!active) return;
-        setItemOptions(items);
-        if (items.length > 0) {
-          setSelectedProductId((prev) => prev || items[0].item_code);
-        }
-      } catch (err: any) {
-        if (active) {
-          showToast?.(err.message || 'Failed to load products', 'error');
-        }
-      } finally {
-        if (active) setIsLoadingItems(false);
-      }
-    };
+    if (itemOptions.length > 0) {
+      setSelectedProductId((prev) => prev || itemOptions[0].item_code);
+    }
+  }, [itemOptions]);
 
-    loadItems();
-    return () => {
-      active = false;
-    };
-  }, [showToast]);
-
-  // 2. Load specifications
-  const loadSpecifications = useCallback(
-    async (selectedProdId: string, searchText = '') => {
-      setIsLoadingSpecs(true);
-      try {
-        const res = await fetchProductSpecifications({
-          product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
-          spec_key: searchText.trim(),
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        });
-        if (res.success) {
-          setSpecRows(res.rows || []);
-        }
-      } catch (err: any) {
-        showToast?.(err.message || 'Failed to load specifications', 'error');
-      } finally {
-        setIsLoadingSpecs(false);
+  const loadSpecifications = useCallback(async (selectedProdId: string, searchText = '') => {
+    setIsLoadingSpecs(true);
+    try {
+      const res = await fetchProductSpecifications({
+        product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+        spec_key: searchText.trim(),
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (res.success) {
+        setSpecRows(res.rows || []);
       }
-    },
-    [showToast]
-  );
+    } catch (err: any) {
+      toastRef.current?.(err?.message || 'Failed to load specifications', 'error');
+    } finally {
+      setIsLoadingSpecs(false);
+      setHasLoadedSpecs(true);
+    }
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -996,7 +970,6 @@ export const AdminProductSpecsTab: React.FC = () => {
     return () => clearTimeout(timer);
   }, [productFilter, search, loadSpecifications]);
 
-  // Map Item_code -> "Item_code - Item_name" for table display
   const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
     itemOptions.forEach((item) => map.set(item.item_code, item.label));
@@ -1052,7 +1025,7 @@ export const AdminProductSpecsTab: React.FC = () => {
       if (specId !== null) {
         const res = await updateProductSpecification({
           spec_id: specId,
-          product_id: String(selectedProductId), // Saves Item_code
+          product_id: String(selectedProductId),
           spec_key: specKey.trim(),
           spec_value: specValue.trim(),
           sort_order: Number(sortOrder) || 1,
@@ -1062,14 +1035,14 @@ export const AdminProductSpecsTab: React.FC = () => {
         });
 
         if (res.success) {
-          showToast?.(res.message || 'Specification updated', 'success');
+          toastRef.current?.(res.message || 'Specification updated', 'success');
           setIsModalOpen(false);
           setSpecId(null);
           await loadSpecifications(productFilter, search);
         }
       } else {
         const res = await insertProductSpecification({
-          product_id: String(selectedProductId), // Saves Item_code
+          product_id: String(selectedProductId),
           spec_key: specKey.trim(),
           spec_value: specValue.trim(),
           sort_order: Number(sortOrder) || 1,
@@ -1079,13 +1052,13 @@ export const AdminProductSpecsTab: React.FC = () => {
         });
 
         if (res.success) {
-          showToast?.(res.message || 'Specification saved', 'success');
+          toastRef.current?.(res.message || 'Specification saved', 'success');
           setIsModalOpen(false);
           await loadSpecifications(productFilter, search);
         }
       }
     } catch (err: any) {
-      showToast?.(err.message || 'Failed to save specification', 'error');
+      toastRef.current?.(err?.message || 'Failed to save specification', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -1104,11 +1077,11 @@ export const AdminProductSpecsTab: React.FC = () => {
       });
 
       if (res.success) {
-        showToast?.(res.message || 'Specification deleted', 'success');
-        await loadSpecifications(productFilter);
+        toastRef.current?.(res.message || 'Specification deleted', 'success');
+        await loadSpecifications(productFilter, search);
       }
     } catch (err: any) {
-      showToast?.(err.message || 'Failed to delete specification', 'error');
+      toastRef.current?.(err?.message || 'Failed to delete specification', 'error');
     } finally {
       setDeletingId(null);
     }
@@ -1128,14 +1101,13 @@ export const AdminProductSpecsTab: React.FC = () => {
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
             />
           </div>
-          {/* Top Filter Dropdown */}
           <select
             value={productFilter}
-            disabled={isLoadingSpecs || isLoadingItems || isSaving}
+            disabled={isSaving}
             onChange={(e) => setProductFilter(e.target.value)}
             className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs disabled:opacity-60"
           >
-            <option value="All">All Products ({specRows.length})</option>
+            <option value="All">All Products ({itemOptions.length})</option>
             {itemOptions.map((item) => (
               <option key={item.item_code} value={item.item_code}>
                 {item.label}
@@ -1168,7 +1140,7 @@ export const AdminProductSpecsTab: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {isLoadingSpecs ? (
+              {isLoadingSpecs && !hasLoadedSpecs ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     Loading specifications...
@@ -1239,7 +1211,6 @@ export const AdminProductSpecsTab: React.FC = () => {
               </button>
             </div>
             <form onSubmit={handleSave} className="space-y-3 text-xs">
-             {/* Modal Product Dropdown */}
               <div>
                 <label className="font-semibold block mb-1">Product</label>
                 <select
@@ -1343,11 +1314,12 @@ export const AdminProductColorsTab: React.FC = () => {
     adminDeleteProductColor,
     adminSearchProductColors,
     authUser,
-    showToast,
   } = useShop();
 
-  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
-  const [isLoadingItems, setIsLoadingItems] = useState(false);
+  const searchFnRef = useRef(adminSearchProductColors);
+  searchFnRef.current = adminSearchProductColors;
+
+  const { itemOptions, isLoadingItems } = useProductItemOptions(INSERT_CONFIG.company_code);
 
   const [productFilter, setProductFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1359,56 +1331,36 @@ export const AdminProductColorsTab: React.FC = () => {
   const [editingColorId, setEditingColorId] = useState<number | null>(null);
 
   const [colorRows, setColorRows] = useState<ProductColorRow[]>([]);
+  const [hasLoadedColors, setHasLoadedColors] = useState(false);
   const [isLoadingColors, setIsLoadingColors] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-    const loadItems = async () => {
-      setIsLoadingItems(true);
-      try {
-        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
-        if (!active) return;
-        setItemOptions(items);
-        if (items.length > 0) {
-          setSelectedProductId((prev) => prev || items[0].item_code);
-        }
-      } catch (err: any) {
-        if (active) {
-          showToast?.(err.message || 'Failed to load products', 'error');
-        }
-      } finally {
-        if (active) setIsLoadingItems(false);
-      }
-    };
-    loadItems();
-    return () => {
-      active = false;
-    };
-  }, [showToast]);
+    if (itemOptions.length > 0) {
+      setSelectedProductId((prev) => prev || itemOptions[0].item_code);
+    }
+  }, [itemOptions]);
 
-  const fetchColors = useCallback(
-    async (selectedProdId: string) => {
-      setIsLoadingColors(true);
-      try {
-        const res = await adminSearchProductColors(
-          {
-            product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
-            company_code: INSERT_CONFIG.company_code,
-            location_code: INSERT_CONFIG.location_code,
-          },
-          { silent: true }
-        );
-        if (res.success) {
-          setColorRows(res.rows);
-        }
-      } finally {
-        setIsLoadingColors(false);
+  const fetchColors = useCallback(async (selectedProdId: string) => {
+    setIsLoadingColors(true);
+    try {
+      const res = await searchFnRef.current(
+        {
+          product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        },
+        { silent: true }
+      );
+      if (res.success) {
+        setColorRows(res.rows);
       }
-    },
-    [adminSearchProductColors]
-  );
+    } finally {
+      setIsLoadingColors(false);
+      setHasLoadedColors(true);
+    }
+  }, []);
 
   useEffect(() => {
     fetchColors(productFilter);
@@ -1545,7 +1497,7 @@ export const AdminProductColorsTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          disabled={isLoadingColors || isLoadingItems || isSaving}
+          disabled={isSaving}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
           <option value="All">All Products ({colorRows.length} colors)</option>
@@ -1580,7 +1532,7 @@ export const AdminProductColorsTab: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {isLoadingColors ? (
+              {isLoadingColors && !hasLoadedColors ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     Loading color variants...
@@ -1774,11 +1726,12 @@ export const AdminProductMeasurementsTab: React.FC = () => {
     adminDeleteProductVariant,
     adminSearchProductVariants,
     authUser,
-    showToast,
   } = useShop();
 
-  const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
-  const [isLoadingItems, setIsLoadingItems] = useState(false);
+  const searchFnRef = useRef(adminSearchProductVariants);
+  searchFnRef.current = adminSearchProductVariants;
+
+  const { itemOptions, isLoadingItems } = useProductItemOptions(INSERT_CONFIG.company_code);
 
   const [measurementTypes, setMeasurementTypes] = useState<AttributeOption[]>([]);
   const [isLoadingTypes, setIsLoadingTypes] = useState(false);
@@ -1794,77 +1747,56 @@ export const AdminProductMeasurementsTab: React.FC = () => {
   const [editingVariantId, setEditingVariantId] = useState<number | null>(null);
 
   const [variantRows, setVariantRows] = useState<ProductVariantRow[]>([]);
+  const [hasLoadedVariants, setHasLoadedVariants] = useState(false);
   const [isLoadingVariants, setIsLoadingVariants] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-    const loadItems = async () => {
-      setIsLoadingItems(true);
-      try {
-        const items = await fetchItemCodes(INSERT_CONFIG.company_code);
-        if (!active) return;
-        setItemOptions(items);
-        if (items.length > 0) {
-          setSelectedProductId((prev) => prev || items[0].item_code);
-        }
-      } catch (err: any) {
-        if (active) {
-          showToast?.(err.message || 'Failed to load products', 'error');
-        }
-      } finally {
-        if (active) setIsLoadingItems(false);
-      }
-    };
-    loadItems();
-    return () => {
-      active = false;
-    };
-  }, [showToast]);
+    if (itemOptions.length > 0) {
+      setSelectedProductId((prev) => prev || itemOptions[0].item_code);
+    }
+  }, [itemOptions]);
 
   useEffect(() => {
     let active = true;
-    const loadTypes = async () => {
-      setIsLoadingTypes(true);
-      try {
-        const options = await fetchMeasurementTypeMaster(INSERT_CONFIG.company_code);
+    setIsLoadingTypes(true);
+    fetchMeasurementTypeMaster(INSERT_CONFIG.company_code)
+      .then((options) => {
         if (!active) return;
         setMeasurementTypes(options);
         if (options.length > 0) {
           setMeasureType((prev) => prev || options[0].value);
         }
-      } finally {
+      })
+      .finally(() => {
         if (active) setIsLoadingTypes(false);
-      }
-    };
-    loadTypes();
+      });
+
     return () => {
       active = false;
     };
   }, []);
 
-  const fetchVariants = useCallback(
-    async (selectedProdId: string) => {
-      setIsLoadingVariants(true);
-      try {
-        const res = await adminSearchProductVariants(
-          {
-            product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
-            company_code: INSERT_CONFIG.company_code,
-            location_code: INSERT_CONFIG.location_code,
-          },
-          { silent: true }
-        );
-        if (res.success) {
-          setVariantRows(res.rows);
-        }
-      } finally {
-        setIsLoadingVariants(false);
+  const fetchVariants = useCallback(async (selectedProdId: string) => {
+    setIsLoadingVariants(true);
+    try {
+      const res = await searchFnRef.current(
+        {
+          product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        },
+        { silent: true }
+      );
+      if (res.success) {
+        setVariantRows(res.rows);
       }
-    },
-    [adminSearchProductVariants]
-  );
+    } finally {
+      setIsLoadingVariants(false);
+      setHasLoadedVariants(true);
+    }
+  }, []);
 
   useEffect(() => {
     fetchVariants(productFilter);
@@ -2009,10 +1941,10 @@ export const AdminProductMeasurementsTab: React.FC = () => {
         <select
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
-          disabled={isLoadingVariants || isLoadingItems || isSaving}
+          disabled={isSaving}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
         >
-          <option value="All">All Products ({variantRows.length} measurements)</option>
+          <option value="All">All Products ({itemOptions.length} measurements)</option>
           {itemOptions.map((item) => (
             <option key={item.item_code} value={item.item_code}>
               {item.label}
@@ -2045,7 +1977,7 @@ export const AdminProductMeasurementsTab: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {isLoadingVariants ? (
+              {isLoadingVariants && !hasLoadedVariants ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-500">
                     Loading measurements...

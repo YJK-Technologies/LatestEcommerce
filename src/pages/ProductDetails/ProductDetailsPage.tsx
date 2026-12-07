@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
+import { Product } from '../../types';
+import { fetchProductDetailsByCode } from '../../services/productService';
 import { ProductImage } from '../../components/Common/ProductImage';
 import { ProductCard } from '../../components/Product/ProductCard';
 import {
@@ -33,40 +35,81 @@ export const ProductDetailsPage: React.FC = () => {
     addToCompare,
     isInCompare,
     addRecentlyViewed,
+    storeSettings,
     formatPrice,
     showToast,
   } = useShop();
 
-  const productId = routeParams.id || allProducts[0].id;
-  const product = allProducts.find((p) => p.id === productId) || allProducts[0];
+  const companyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const locationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
+  const productId = routeParams.id || allProducts[0]?.id || '';
+  const fallbackProduct = allProducts.find((p) => p.id === productId) || allProducts[0];
+
+  const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!productId) return;
+    let isMounted = true;
+
+    const loadDetails = async () => {
+      setDetailsLoading(true);
+      try {
+        const fetched = await fetchProductDetailsByCode(productId, companyCode, locationCode);
+        if (isMounted) {
+          setDetailedProduct(fetched);
+        }
+      } finally {
+        if (isMounted) {
+          setDetailsLoading(false);
+        }
+      }
+    };
+
+    loadDetails();
+    return () => {
+      isMounted = false;
+    };
+  }, [productId, companyCode, locationCode]);
+
+  const product = detailedProduct || fallbackProduct;
+
+  // Gallery Active Image
+  const gallery = product?.gallery && product.gallery.length > 0
+    ? product.gallery
+    : product?.image
+      ? [product.image]
+      : [];
+  const [activeImage, setActiveImage] = useState(gallery[0] || '');
+
+  // Variant selections
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(
+    product?.colors?.[0]?.name
+  );
+  const [selectedStorage, setSelectedStorage] = useState<string | undefined>(
+    product?.storage?.[0]
+  );
+  const [selectedSize, setSelectedSize] = useState<string | undefined>(
+    product?.sizes?.[0]
+  );
 
   useEffect(() => {
     if (product) {
       addRecentlyViewed(product);
+      setActiveImage(product.gallery?.[0] || product.image || '');
+      setSelectedColor(product.colors?.[0]?.name);
+      setSelectedStorage(product.storage?.[0]);
+      setSelectedSize(product.sizes?.[0]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [product]);
-
-  // Gallery Active Image
-  const gallery = product.gallery && product.gallery.length > 0
-    ? product.gallery
-    : [product.image];
-  const [activeImage, setActiveImage] = useState(gallery[0]);
-
-  useEffect(() => {
-    setActiveImage(gallery[0]);
-  }, [product]);
-
-  // Variant selections
-  const [selectedColor, setSelectedColor] = useState<string | undefined>(
-    product.colors?.[0]?.name
-  );
-  const [selectedStorage, setSelectedStorage] = useState<string | undefined>(
-    product.storage?.[0]
-  );
-  const [selectedSize, setSelectedSize] = useState<string | undefined>(
-    product.sizes?.[0]
-  );
   const [quantity, setQuantity] = useState(1);
 
   // Delivery Pincode checker simulation
@@ -145,6 +188,14 @@ export const ProductDetailsPage: React.FC = () => {
     navigate('checkout');
   };
 
+  if (!product) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-20 text-center text-sm text-slate-500">
+        {detailsLoading ? 'Loading product details...' : 'Product not found.'}
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* Breadcrumbs */}
@@ -160,7 +211,7 @@ export const ProductDetailsPage: React.FC = () => {
           onClick={() => navigate('products', { cat: product.category })}
           className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
         >
-          {product.category}
+          {product.categoryName || product.category}
         </button>
         <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
         <span className="text-slate-400 truncate max-w-[200px]">{product.subcategory}</span>
@@ -680,7 +731,7 @@ export const ProductDetailsPage: React.FC = () => {
       {similarProducts.length > 0 && (
         <section className="mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
           <h3 className="text-xl font-bold text-slate-900 dark:text-white font-display mb-6">
-            Similar Masterpieces in {product.category}
+            Similar Masterpieces in {product.categoryName || product.category}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {similarProducts.map((p) => (

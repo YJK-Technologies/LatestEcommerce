@@ -28,8 +28,8 @@ export interface ProductInsertPayload {
   MRP_Price: number;
   discount_Percentage: number;
   item_group_code: string;
-  brand_id: number;
-  subcategory_id: number;
+  brand_id?: number | string;
+  subcategory_id?: number | string;
   in_stock: boolean | number;
   stock_count: number;
   is_best_seller: boolean | number;
@@ -79,7 +79,9 @@ export interface ProductSearchRow {
   discount_Percentage?: number;
   item_group_code?: string;
   brand_id?: number | string;
+  brand_name?: string;
   subcategory_id?: number | string;
+  subcategory_name?: string;
   in_stock?: boolean | number;
   stock_count?: number;
   is_best_seller?: boolean | number;
@@ -165,7 +167,7 @@ export function mapProductRow(row: ProductSearchRow, index = 0): Product {
   return {
     id,
     title: String(row.Item_name || id).trim(),
-    brand: String(row.brand_id ?? row.Item_Our_Brand ?? "").trim(),
+    brand: String(row.brand_name || row.brand_id || row.Item_Our_Brand || "").trim(),
     category: String(row.Item_variant ?? "").trim(),
     categoryName: String(row.Item_Category_Name ?? "").trim(),
     subcategory: String(row.subcategory_id ?? "").trim(),
@@ -577,5 +579,106 @@ export function clearItemCodesCache(companyCode?: string): void {
     itemCodeCache.delete(String(companyCode).trim());
   } else {
     itemCodeCache.clear();
+  }
+}
+
+export async function fetchProductDetailsByCode(
+  itemCode: string,
+  companyCode: string,
+  locationCode: string
+): Promise<Product | null> {
+  const cleanCode = String(itemCode || "").trim();
+  if (!cleanCode) return null;
+
+  try {
+    const res = await apiRequest<unknown[][]>("/productStorefrontGetAll", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        Item_code: cleanCode,
+        company_code: companyCode.trim(),
+        location_code: locationCode.trim(),
+      }),
+    });
+
+    if (!Array.isArray(res) || !Array.isArray(res[0]) || res[0].length === 0) {
+      return null;
+    }
+
+    const mainRow = res[0][0] as ProductSearchRow;
+    const baseProduct = mapProductRow(mainRow, 0);
+
+    const colorsRows = (res[1] || []) as { color_name?: string; color_hex?: string }[];
+    const galleryRows = (res[2] || []) as {
+      image_url?: { type?: string; data?: number[] } | string | null;
+    }[];
+    const highlightRows = (res[3] || []) as {
+      highlight_summary?: string;
+      highlight_text?: string;
+    }[];
+    const specRows = (res[4] || []) as { spec_key?: string; spec_value?: string }[];
+    const variantRows = (res[5] || []) as {
+      variant_type?: string;
+      variant_value?: string;
+    }[];
+
+    const galleryImages = galleryRows
+      .map((g) =>
+        typeof g.image_url === "string"
+          ? resolveGalleryImageUrl(g.image_url)
+          : bufferToImageSrc(g.image_url)
+      )
+      .filter(Boolean);
+
+    const fullGallery = baseProduct.image
+      ? [baseProduct.image, ...galleryImages.filter((img) => img !== baseProduct.image)]
+      : galleryImages;
+
+    const colors = colorsRows
+      .filter((c) => c.color_name)
+      .map((c) => ({
+        name: String(c.color_name).trim(),
+        hex: String(c.color_hex || "#000000").trim(),
+      }));
+
+    const highlights = highlightRows
+      .map((h) => String(h.highlight_text || h.highlight_summary || "").trim())
+      .filter(Boolean);
+
+    const specs: Record<string, string> = {};
+    for (const s of specRows) {
+      const k = String(s.spec_key || "").trim();
+      if (k) specs[k] = String(s.spec_value || "").trim();
+    }
+
+    const sizes: string[] = [];
+    const storage: string[] = [];
+    for (const v of variantRows) {
+      const type = String(v.variant_type || "").trim().toLowerCase();
+      const val = String(v.variant_value || "").trim();
+      if (!val) continue;
+      if (type.includes("storage") || type.includes("ram") || type.includes("memory")) {
+        storage.push(val);
+      } else {
+        sizes.push(val);
+      }
+    }
+
+    return {
+      ...baseProduct,
+      brand: String(mainRow.brand_name || baseProduct.brand || "").trim(),
+      categoryName: String(mainRow.Item_Category_Name || baseProduct.categoryName || "").trim(),
+      subcategory: String(mainRow.subcategory_name || baseProduct.subcategory || "").trim(),
+      image: baseProduct.image || fullGallery[0] || "",
+      gallery: fullGallery,
+      colors: colors.length > 0 ? colors : undefined,
+      highlights,
+      specs,
+      sizes: sizes.length > 0 ? sizes : undefined,
+      storage: storage.length > 0 ? storage : undefined,
+    };
+  } catch (err) {
+    console.error("Error in fetchProductDetailsByCode:", err);
+    return null;
   }
 }

@@ -2609,7 +2609,7 @@ const productUpdate = async (req, res) => {
       .input("delivery_estimate", sql.NVarChar, delivery_estimate || "")
       .input("product_description", sql.NVarChar, product_description || "")
       .input("tag_name", sql.NVarChar, tag_name || "")
-      .input("created_by", sql.NVarChar, created_by)
+      .input("modified_by", sql.NVarChar, modified_by)
       .query(`EXEC [dbo].[sp_item_brand_info_Test]  @mode, @company_code, @location_code, @Item_code, @Item_variant, @Item_name,
       @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
       @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
@@ -5403,7 +5403,7 @@ const cartDelete = async (req, res) => {
 };
 
 const productStorefrontGetAll = async (req, res) => {
-  const { company_code, location_code } = req.body;
+  const { company_code, location_code, Item_code } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
@@ -5412,7 +5412,10 @@ const productStorefrontGetAll = async (req, res) => {
       .input("mode", sql.NVarChar, "SF")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .input("Item_code", sql.NVarChar, Item_code || "")
+      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, @Item_code, '', 
+        '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', 
+        '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     if (result.recordsets && result.recordsets[0]?.length > 0) {
       return res.status(200).json(result.recordsets);

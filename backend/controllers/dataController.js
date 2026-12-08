@@ -5340,7 +5340,7 @@ const offer_campaignsGet = async (req, res) => {
   }
 };
 
-//Code added By Ramya  on 05-12-2026
+//Code ended By Ramya  on 05-12-2026
 
 //Code added By Dinesh Gokul on 05-12-2026
 const cartGetAll = async (req, res) => {
@@ -5836,6 +5836,678 @@ const ordersGetAll = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul on 07-12-2026
+//Code added By Ramya  on 05-12-2026
+
+const Ecommerce_Announcement_BarInsert = async (req, res) => {
+  const { announcement_id, announcement_title, announcement_message, announcement_type, coupon_code, coupon_description, link_text, link_route, display_order, start_date, end_date, status, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("announcement_id", sql.Int, announcement_id)
+      .input("announcement_title", sql.NVarChar, announcement_title)
+      .input("announcement_message", sql.NVarChar, announcement_message)
+      .input("announcement_type", sql.NVarChar, announcement_type)
+      .input("coupon_code", sql.NVarChar, coupon_code)
+      .input("coupon_description", sql.NVarChar, coupon_description)
+      .input("link_text", sql.NVarChar, link_text)
+      .input("link_route", sql.NVarChar, link_route)
+      .input("display_order", sql.Int, display_order)
+      .input("start_date", sql.DateTime, start_date)
+      .input("end_date", sql.DateTime, end_date)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_Ecommerce_Announcement_Bar @mode, @announcement_id, @announcement_title, @announcement_message, @announcement_type, @coupon_code, @coupon_description, @link_text, @link_route, @display_order, @start_date, @end_date, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Announcement Bar inserted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Announcement Bar insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Announcement_BarUpdate = async (req, res) => {
+  const { announcement_id, announcement_title, announcement_message, announcement_type, coupon_code, coupon_description, link_text, link_route, display_order, start_date, end_date, status, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("announcement_id", sql.Int, announcement_id)
+      .input("announcement_title", sql.NVarChar, announcement_title)
+      .input("announcement_message", sql.NVarChar, announcement_message)
+      .input("announcement_type", sql.NVarChar, announcement_type)
+      .input("coupon_code", sql.NVarChar, coupon_code)
+      .input("coupon_description", sql.NVarChar, coupon_description)
+      .input("link_text", sql.NVarChar, link_text)
+      .input("link_route", sql.NVarChar, link_route)
+      .input("display_order", sql.Int, display_order)
+      .input("start_date", sql.DateTime, start_date)
+      .input("end_date", sql.DateTime, end_date)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_Ecommerce_Announcement_Bar @mode, @announcement_id, @announcement_title, @announcement_message, @announcement_type, @coupon_code, @coupon_description, @link_text, @link_route, @display_order, @start_date, @end_date, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Announcement Bar updated successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Announcement Bar update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Announcement_BarDelete = async (req, res) => {
+  const { announcement_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("announcement_id", sql.Int, announcement_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Ecommerce_Announcement_Bar @mode, @announcement_id, '', '', '', '', '', '', '', 0, '', '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Announcement Bar deleted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Announcement Bar delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Announcement_BarLoopInsert = async (req, res) => {
+  const Ecommerce_Announcement_BarData = req.body.Ecommerce_Announcement_BarData;
+  if (!Ecommerce_Announcement_BarData || !Ecommerce_Announcement_BarData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Announcement_BarData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Announcement_BarData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("announcement_id", sql.Int, item.announcement_id)
+        .input("announcement_title", sql.NVarChar, item.announcement_title)
+        .input("announcement_message", sql.NVarChar, item.announcement_message)
+        .input("announcement_type", sql.NVarChar, item.announcement_type)
+        .input("coupon_code", sql.NVarChar, item.coupon_code)
+        .input("coupon_description", sql.NVarChar, item.coupon_description)
+        .input("link_text", sql.NVarChar, item.link_text)
+        .input("link_route", sql.NVarChar, item.link_route)
+        .input("display_order", sql.Int, item.display_order)
+        .input("start_date", sql.DateTime, item.start_date)
+        .input("end_date", sql.DateTime, item.end_date)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_Ecommerce_Announcement_Bar @mode, @announcement_id, @announcement_title, @announcement_message, @announcement_type, @coupon_code, @coupon_description, @link_text, @link_route, @display_order, @start_date, @end_date, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("Ecommerce_Announcement_Bar data inserted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Announcement_BarLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Announcement_BarLoopUpdate = async (req, res) => {
+  const Ecommerce_Announcement_BarData = req.body.Ecommerce_Announcement_BarData;
+  if (!Ecommerce_Announcement_BarData || !Ecommerce_Announcement_BarData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Announcement_BarData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Announcement_BarData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("announcement_id", sql.Int, item.announcement_id)
+        .input("announcement_title", sql.NVarChar, item.announcement_title)
+        .input("announcement_message", sql.NVarChar, item.announcement_message)
+        .input("announcement_type", sql.NVarChar, item.announcement_type)
+        .input("coupon_code", sql.NVarChar, item.coupon_code)
+        .input("coupon_description", sql.NVarChar, item.coupon_description)
+        .input("link_text", sql.NVarChar, item.link_text)
+        .input("link_route", sql.NVarChar, item.link_route)
+        .input("display_order", sql.Int, item.display_order)
+        .input("start_date", sql.DateTime, item.start_date)
+        .input("end_date", sql.DateTime, item.end_date)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_Ecommerce_Announcement_Bar @mode, @announcement_id, @announcement_title, @announcement_message, @announcement_type, @coupon_code, @coupon_description, @link_text, @link_route, @display_order, @start_date, @end_date, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("Ecommerce_Announcement_Bar data updated successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Announcement_BarLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Announcement_BarLoopDelete = async (req, res) => {
+  const Ecommerce_Announcement_BarData = req.body.Ecommerce_Announcement_BarData;
+  if (!Ecommerce_Announcement_BarData || !Ecommerce_Announcement_BarData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Announcement_BarData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Announcement_BarData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("announcement_id", sql.Int, item.announcement_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_Ecommerce_Announcement_Bar @mode, @announcement_id, '', '', '', '', '', '', '', 0, '', '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("Ecommerce_Announcement_Bar data deleted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Announcement_BarLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Node.js CRUD for sp_Ecommerce_Footer_Trust_Pillars
+
+const Ecommerce_Footer_Trust_PillarsInsert = async (req, res) => {
+  const { trust_pillar_id, icon_name, pillar_title, pillar_description, display_order, status, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("trust_pillar_id", sql.Int, trust_pillar_id)
+      .input("icon_name", sql.NVarChar, icon_name)
+      .input("pillar_title", sql.NVarChar, pillar_title)
+      .input("pillar_description", sql.NVarChar, pillar_description)
+      .input("display_order", sql.Int, display_order)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_Ecommerce_Footer_Trust_Pillars @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Trust Pillars inserted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Trust Pillars insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Footer_Trust_PillarsUpdate = async (req, res) => {
+  const { trust_pillar_id, icon_name, pillar_title, pillar_description, display_order, status, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("trust_pillar_id", sql.Int, trust_pillar_id)
+      .input("icon_name", sql.NVarChar, icon_name)
+      .input("pillar_title", sql.NVarChar, pillar_title)
+      .input("pillar_description", sql.NVarChar, pillar_description)
+      .input("display_order", sql.Int, display_order)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_Ecommerce_Footer_Trust_Pillars @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Trust Pillars updated successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Trust Pillars update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Footer_Trust_PillarsDelete = async (req, res) => {
+  const { trust_pillar_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("trust_pillar_id", sql.Int, trust_pillar_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Ecommerce_Footer_Trust_Pillars @mode, @trust_pillar_id, '', '', '', 0, '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Trust Pillars deleted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Trust Pillars delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// ---------- HEADER LOOP CRUD ----------
+// Auto-generated Ecommerce_Footer_Trust_PillarsLoopInsert API for sp_Ecommerce_Footer_Trust_Pillars
+const Ecommerce_Footer_Trust_PillarsLoopInsert = async (req, res) => {
+  const Ecommerce_Footer_Trust_PillarsData = req.body.Ecommerce_Footer_Trust_PillarsData;
+  if (!Ecommerce_Footer_Trust_PillarsData || !Ecommerce_Footer_Trust_PillarsData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Trust_PillarsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Trust_PillarsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("trust_pillar_id", sql.Int, item.trust_pillar_id)
+        .input("icon_name", sql.NVarChar, item.icon_name)
+        .input("pillar_title", sql.NVarChar, item.pillar_title)
+        .input("pillar_description", sql.NVarChar, item.pillar_description)
+        .input("display_order", sql.Int, item.display_order)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_Ecommerce_Footer_Trust_Pillars @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("Ecommerce_Footer_Trust_Pillars data inserted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Trust_PillarsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Ecommerce_Footer_Trust_PillarsLoopUpdate API for sp_Ecommerce_Footer_Trust_Pillars
+const Ecommerce_Footer_Trust_PillarsLoopUpdate = async (req, res) => {
+  const Ecommerce_Footer_Trust_PillarsData = req.body.Ecommerce_Footer_Trust_PillarsData;
+  if (!Ecommerce_Footer_Trust_PillarsData || !Ecommerce_Footer_Trust_PillarsData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Trust_PillarsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Trust_PillarsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("trust_pillar_id", sql.Int, item.trust_pillar_id)
+        .input("icon_name", sql.NVarChar, item.icon_name)
+        .input("pillar_title", sql.NVarChar, item.pillar_title)
+        .input("pillar_description", sql.NVarChar, item.pillar_description)
+        .input("display_order", sql.Int, item.display_order)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_Ecommerce_Footer_Trust_Pillars @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("Ecommerce_Footer_Trust_Pillars data updated successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Trust_PillarsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Ecommerce_Footer_Trust_PillarsLoopDelete API for sp_Ecommerce_Footer_Trust_Pillars
+const Ecommerce_Footer_Trust_PillarsLoopDelete = async (req, res) => {
+  const Ecommerce_Footer_Trust_PillarsData = req.body.Ecommerce_Footer_Trust_PillarsData;
+  if (!Ecommerce_Footer_Trust_PillarsData || !Ecommerce_Footer_Trust_PillarsData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Trust_PillarsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Trust_PillarsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("trust_pillar_id", sql.Int, item.trust_pillar_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_Ecommerce_Footer_Trust_Pillars @mode, @trust_pillar_id, '', '', '', 0, '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("Ecommerce_Footer_Trust_Pillars data deleted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Trust_PillarsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Node.js CRUD for sp_Ecommerce_Footer_Menu_Section
+
+const Ecommerce_Footer_Menu_SectionInsert = async (req, res) => {
+  const { section_id, section_title, display_order, status, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("section_id", sql.Int, section_id)
+      .input("section_title", sql.NVarChar, section_title)
+      .input("display_order", sql.Int, display_order)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_Ecommerce_Footer_Menu_Section @mode, @section_id, @section_title, @display_order, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Menu Section inserted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Menu Section insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Footer_Menu_SectionUpdate = async (req, res) => {
+  const { section_id, section_title, display_order, status, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("section_id", sql.Int, section_id)
+      .input("section_title", sql.NVarChar, section_title)
+      .input("display_order", sql.Int, display_order)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_Ecommerce_Footer_Menu_Section @mode, @section_id, @section_title, @display_order, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Menu Section updated successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Menu Section update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Footer_Menu_SectionDelete = async (req, res) => {
+  const { section_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("section_id", sql.Int, section_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Ecommerce_Footer_Menu_Section @mode, @section_id, '', 0, '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Menu Section deleted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Menu Section delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+// ---------- HEADER LOOP CRUD ----------
+// Auto-generated Ecommerce_Footer_Menu_SectionLoopInsert API for sp_Ecommerce_Footer_Menu_Section
+const Ecommerce_Footer_Menu_SectionLoopInsert = async (req, res) => {
+  const Ecommerce_Footer_Menu_SectionData = req.body.Ecommerce_Footer_Menu_SectionData;
+  if (!Ecommerce_Footer_Menu_SectionData || !Ecommerce_Footer_Menu_SectionData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Menu_SectionData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Menu_SectionData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("section_id", sql.Int, item.section_id)
+        .input("section_title", sql.NVarChar, item.section_title)
+        .input("display_order", sql.Int, item.display_order)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_Ecommerce_Footer_Menu_Section @mode, @section_id, @section_title, @display_order, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("Ecommerce_Footer_Menu_Section data inserted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Menu_SectionLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Ecommerce_Footer_Menu_SectionLoopUpdate API for sp_Ecommerce_Footer_Menu_Section
+const Ecommerce_Footer_Menu_SectionLoopUpdate = async (req, res) => {
+  const Ecommerce_Footer_Menu_SectionData = req.body.Ecommerce_Footer_Menu_SectionData;
+  if (!Ecommerce_Footer_Menu_SectionData || !Ecommerce_Footer_Menu_SectionData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Menu_SectionData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Menu_SectionData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("section_id", sql.Int, item.section_id)
+        .input("section_title", sql.NVarChar, item.section_title)
+        .input("display_order", sql.Int, item.display_order)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_Ecommerce_Footer_Menu_Section @mode, @section_id, @section_title, @display_order, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("Ecommerce_Footer_Menu_Section data updated successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Menu_SectionLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Ecommerce_Footer_Menu_SectionLoopDelete API for sp_Ecommerce_Footer_Menu_Section
+const Ecommerce_Footer_Menu_SectionLoopDelete = async (req, res) => {
+  const Ecommerce_Footer_Menu_SectionData = req.body.Ecommerce_Footer_Menu_SectionData;
+  if (!Ecommerce_Footer_Menu_SectionData || !Ecommerce_Footer_Menu_SectionData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Menu_SectionData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Menu_SectionData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("section_id", sql.Int, item.section_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_Ecommerce_Footer_Menu_Section @mode, @section_id, '', 0, '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("Ecommerce_Footer_Menu_Section data deleted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Menu_SectionLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+// Auto-generated Node.js CRUD for sp_Ecommerce_Footer_Menu_Items
+
+const Ecommerce_Footer_Menu_ItemsInsert = async (req, res) => {
+  const { menu_item_id, section_id, item_text, navigation_type, link_route, route_param_key, route_param_value, external_url, display_order, highlight_flag, status, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("menu_item_id", sql.Int, menu_item_id)
+      .input("section_id", sql.Int, section_id)
+      .input("item_text", sql.NVarChar, item_text)
+      .input("navigation_type", sql.NVarChar, navigation_type)
+      .input("link_route", sql.NVarChar, link_route)
+      .input("route_param_key", sql.NVarChar, route_param_key)
+      .input("route_param_value", sql.NVarChar, route_param_value)
+      .input("external_url", sql.NVarChar, external_url)
+      .input("display_order", sql.Int, display_order)
+      .input("highlight_flag", sql.Bit, highlight_flag)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_Ecommerce_Footer_Menu_Items @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Menu Items inserted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Menu Items insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Footer_Menu_ItemsUpdate = async (req, res) => {
+  const { menu_item_id, section_id, item_text, navigation_type, link_route, route_param_key, route_param_value, external_url, display_order, highlight_flag, status, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("menu_item_id", sql.Int, menu_item_id)
+      .input("section_id", sql.Int, section_id)
+      .input("item_text", sql.NVarChar, item_text)
+      .input("navigation_type", sql.NVarChar, navigation_type)
+      .input("link_route", sql.NVarChar, link_route)
+      .input("route_param_key", sql.NVarChar, route_param_key)
+      .input("route_param_value", sql.NVarChar, route_param_value)
+      .input("external_url", sql.NVarChar, external_url)
+      .input("display_order", sql.Int, display_order)
+      .input("highlight_flag", sql.Bit, highlight_flag)
+      .input("status", sql.NVarChar, status)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_Ecommerce_Footer_Menu_Items @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Menu Items updated successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Menu Items update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const Ecommerce_Footer_Menu_ItemsDelete = async (req, res) => {
+  const { menu_item_id, section_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("menu_item_id", sql.Int, menu_item_id)
+      .input("section_id", sql.Int, section_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_Ecommerce_Footer_Menu_Items @mode, @menu_item_id, @section_id, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "Ecommerce Footer Menu Items deleted successfully" });
+  } catch (err) {
+    console.error("Error during Ecommerce Footer Menu Items delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+// ---------- HEADER LOOP CRUD ----------
+// Auto-generated Ecommerce_Footer_Menu_ItemsLoopInsert API for sp_Ecommerce_Footer_Menu_Items
+const Ecommerce_Footer_Menu_ItemsLoopInsert = async (req, res) => {
+  const Ecommerce_Footer_Menu_ItemsData = req.body.Ecommerce_Footer_Menu_ItemsData;
+  if (!Ecommerce_Footer_Menu_ItemsData || !Ecommerce_Footer_Menu_ItemsData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Menu_ItemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Menu_ItemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("menu_item_id", sql.Int, item.menu_item_id)
+        .input("section_id", sql.Int, item.section_id)
+        .input("item_text", sql.NVarChar, item.item_text)
+        .input("navigation_type", sql.NVarChar, item.navigation_type)
+        .input("link_route", sql.NVarChar, item.link_route)
+        .input("route_param_key", sql.NVarChar, item.route_param_key)
+        .input("route_param_value", sql.NVarChar, item.route_param_value)
+        .input("external_url", sql.NVarChar, item.external_url)
+        .input("display_order", sql.Int, item.display_order)
+        .input("highlight_flag", sql.Bit, item.highlight_flag)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_Ecommerce_Footer_Menu_Items @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("Ecommerce_Footer_Menu_Items data inserted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Menu_ItemsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Ecommerce_Footer_Menu_ItemsLoopUpdate API for sp_Ecommerce_Footer_Menu_Items
+const Ecommerce_Footer_Menu_ItemsLoopUpdate = async (req, res) => {
+  const Ecommerce_Footer_Menu_ItemsData = req.body.Ecommerce_Footer_Menu_ItemsData;
+  if (!Ecommerce_Footer_Menu_ItemsData || !Ecommerce_Footer_Menu_ItemsData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Menu_ItemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Menu_ItemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("menu_item_id", sql.Int, item.menu_item_id)
+        .input("section_id", sql.Int, item.section_id)
+        .input("item_text", sql.NVarChar, item.item_text)
+        .input("navigation_type", sql.NVarChar, item.navigation_type)
+        .input("link_route", sql.NVarChar, item.link_route)
+        .input("route_param_key", sql.NVarChar, item.route_param_key)
+        .input("route_param_value", sql.NVarChar, item.route_param_value)
+        .input("external_url", sql.NVarChar, item.external_url)
+        .input("display_order", sql.Int, item.display_order)
+        .input("highlight_flag", sql.Bit, item.highlight_flag)
+        .input("status", sql.NVarChar, item.status)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_Ecommerce_Footer_Menu_Items @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("Ecommerce_Footer_Menu_Items data updated successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Menu_ItemsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+// Auto-generated Ecommerce_Footer_Menu_ItemsLoopDelete API for sp_Ecommerce_Footer_Menu_Items
+const Ecommerce_Footer_Menu_ItemsLoopDelete = async (req, res) => {
+  const Ecommerce_Footer_Menu_ItemsData = req.body.Ecommerce_Footer_Menu_ItemsData;
+  if (!Ecommerce_Footer_Menu_ItemsData || !Ecommerce_Footer_Menu_ItemsData.length) {
+    return res.status(400).json("Invalid or empty Ecommerce_Footer_Menu_ItemsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of Ecommerce_Footer_Menu_ItemsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("menu_item_id", sql.Int, item.menu_item_id)
+        .input("section_id", sql.Int, item.section_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_Ecommerce_Footer_Menu_Items @mode, @menu_item_id, @section_id, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("Ecommerce_Footer_Menu_Items data deleted successfully");
+  } catch (err) {
+    console.error("Error in Ecommerce_Footer_Menu_ItemsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+//Code ended By Ramya  on 05-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -6047,5 +6719,30 @@ module.exports = {
   user_add_infoUpdate,
   ordersCreate,
   ordersGetAll,
+  Ecommerce_Announcement_BarInsert, 
+  Ecommerce_Announcement_BarUpdate, 
+  Ecommerce_Announcement_BarDelete,
+  Ecommerce_Announcement_BarLoopInsert, 
+  Ecommerce_Announcement_BarLoopUpdate, 
+  Ecommerce_Announcement_BarLoopDelete,
+  Ecommerce_Footer_Trust_PillarsInsert, 
+  Ecommerce_Footer_Trust_PillarsUpdate, 
+  Ecommerce_Footer_Trust_PillarsDelete,
+  Ecommerce_Footer_Trust_PillarsLoopInsert, 
+  Ecommerce_Footer_Trust_PillarsLoopUpdate, 
+  Ecommerce_Footer_Trust_PillarsLoopDelete,
+   Ecommerce_Footer_Menu_SectionInsert, 
+   Ecommerce_Footer_Menu_SectionUpdate, 
+   Ecommerce_Footer_Menu_SectionDelete,
+   Ecommerce_Footer_Menu_SectionLoopInsert, 
+   Ecommerce_Footer_Menu_SectionLoopUpdate, 
+   Ecommerce_Footer_Menu_SectionLoopDelete,
+   Ecommerce_Footer_Menu_ItemsInsert, 
+   Ecommerce_Footer_Menu_ItemsUpdate, 
+   Ecommerce_Footer_Menu_ItemsDelete,
+   Ecommerce_Footer_Menu_ItemsLoopInsert, 
+   Ecommerce_Footer_Menu_ItemsLoopUpdate, 
+   Ecommerce_Footer_Menu_ItemsLoopDelete
+
 
 };

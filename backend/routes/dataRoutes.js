@@ -222,6 +222,30 @@ router.post("/productNewArrivalsGetAll", dataController.productNewArrivalsGetAll
 router.post("/user_add_infoUpdate", dataController.user_add_infoUpdate);
 router.post("/ordersCreate", dataController.ordersCreate);
 router.post("/ordersGetAll", dataController.ordersGetAll);
+router.post("/Ecommerce_Announcement_BarInsert", dataController.Ecommerce_Announcement_BarInsert);
+router.post("/Ecommerce_Announcement_BarUpdate", dataController.Ecommerce_Announcement_BarUpdate);
+router.post("/Ecommerce_Announcement_BarDelete", dataController.Ecommerce_Announcement_BarDelete);
+router.post("/Ecommerce_Announcement_BarLoopInsert", dataController.Ecommerce_Announcement_BarLoopInsert);
+router.post("/Ecommerce_Announcement_BarLoopUpdate", dataController.Ecommerce_Announcement_BarLoopUpdate);
+router.post("/Ecommerce_Announcement_BarLoopDelete", dataController.Ecommerce_Announcement_BarLoopDelete);
+router.post("/Ecommerce_Footer_Trust_PillarsInsert", dataController.Ecommerce_Footer_Trust_PillarsInsert);
+router.post("/Ecommerce_Footer_Trust_PillarsUpdate", dataController.Ecommerce_Footer_Trust_PillarsUpdate);
+router.post("/Ecommerce_Footer_Trust_PillarsDelete", dataController.Ecommerce_Footer_Trust_PillarsDelete);
+router.post("/Ecommerce_Footer_Trust_PillarsLoopInsert", dataController.Ecommerce_Footer_Trust_PillarsLoopInsert);
+router.post("/Ecommerce_Footer_Trust_PillarsLoopUpdate", dataController.Ecommerce_Footer_Trust_PillarsLoopUpdate);
+router.post("/Ecommerce_Footer_Trust_PillarsLoopDelete", dataController.Ecommerce_Footer_Trust_PillarsLoopDelete);
+router.post("/Ecommerce_Footer_Menu_SectionInsert", dataController.Ecommerce_Footer_Menu_SectionInsert);
+router.post("/Ecommerce_Footer_Menu_SectionUpdate", dataController.Ecommerce_Footer_Menu_SectionUpdate);
+router.post("/Ecommerce_Footer_Menu_SectionDelete", dataController.Ecommerce_Footer_Menu_SectionDelete);
+router.post("/Ecommerce_Footer_Menu_SectionLoopInsert", dataController.Ecommerce_Footer_Menu_SectionLoopInsert);
+router.post("/Ecommerce_Footer_Menu_SectionLoopUpdate", dataController.Ecommerce_Footer_Menu_SectionLoopUpdate);
+router.post("/Ecommerce_Footer_Menu_SectionLoopDelete", dataController.Ecommerce_Footer_Menu_SectionLoopDelete);
+router.post("/Ecommerce_Footer_Menu_ItemsInsert", dataController.Ecommerce_Footer_Menu_ItemsInsert);
+router.post("/Ecommerce_Footer_Menu_ItemsUpdate", dataController.Ecommerce_Footer_Menu_ItemsUpdate);
+router.post("/Ecommerce_Footer_Menu_ItemsDelete", dataController.Ecommerce_Footer_Menu_ItemsDelete);
+router.post("/Ecommerce_Footer_Menu_ItemsLoopInsert", dataController.Ecommerce_Footer_Menu_ItemsLoopInsert);
+router.post("/Ecommerce_Footer_Menu_ItemsLoopUpdate", dataController.Ecommerce_Footer_Menu_ItemsLoopUpdate);
+router.post("/Ecommerce_Footer_Menu_ItemsLoopDelete", dataController.Ecommerce_Footer_Menu_ItemsLoopDelete);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

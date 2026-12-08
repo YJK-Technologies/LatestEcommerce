@@ -74,3 +74,30 @@ export async function updateOrderHeaderApi(
     body: JSON.stringify(payload),
   });
 }
+
+export interface OrderSummaryCalculation {
+  subtotal_amount: number;
+  product_discount: number;
+  coupon_discount: number;
+  shipping_fee: number;
+  tax_amount: number;
+  total_amount: number;
+  gst_rate: number;
+  coupon_valid: boolean;
+  coupon_message: string;
+  applied_coupon_code: string | null;
+  applied_coupon_title: string;
+}
+
+export async function calculateOrderSummaryApi(payload: {
+  user_id: string;
+  coupon_code: string;
+  company_code: string;
+  location_code: string;
+}): Promise<{ success: boolean; data: OrderSummaryCalculation | null; message?: string }> {
+  return apiRequest("/ordersCalculateSummary", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}

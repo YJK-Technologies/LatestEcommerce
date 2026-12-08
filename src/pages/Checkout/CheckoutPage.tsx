@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { Address } from '../../types';
+import { Address, Coupon } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
 import {
   MapPin,
@@ -23,7 +23,18 @@ import {
   UserPlus,
   UserCheck,
   AlertTriangle,
+  Tag, 
+  X
 } from 'lucide-react';
+import {
+  calculateOrderSummaryApi,
+  OrderSummaryCalculation,
+} from '../../services/orderService';
+import {
+  fetchCountriesMaster,
+  CountryOption,
+} from '../../services/attributeMasterService';
+import { fetchSuggestedCouponsApi } from '../../services/couponService';
 
 export const CheckoutPage: React.FC = () => {
   const {
@@ -36,7 +47,9 @@ export const CheckoutPage: React.FC = () => {
     cartShipping,
     cartGrandTotal,
     appliedCoupon,
+    couponsList,
     addresses,
+    addressesLoading,
     selectedAddressId,
     setSelectedAddressId,
     addAddress,
@@ -49,11 +62,11 @@ export const CheckoutPage: React.FC = () => {
     storeSettings,
   } = useShop();
 
-  // Multi-step: 1 = Address, 2 = Delivery Speed, 3 = Payment & Review
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  // Multi-step: 1 = Address, 2 = Payment & Review
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
 
-  // Delivery Speed
-  const [deliverySpeed, setDeliverySpeed] = useState<'Standard' | 'Express' | 'Scheduled'>('Express');
+  // Default Delivery Speed (sent to backend)
+  const deliverySpeed: 'Standard' | 'Express' | 'Scheduled' = 'Standard';
 
   // Payment Method
   const [paymentMethod, setPaymentMethod] = useState<string>('upi');
@@ -61,8 +74,108 @@ export const CheckoutPage: React.FC = () => {
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
   const [isProcessing, setIsProcessing] = useState(false);
 
+  const companyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const locationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
+  const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
+  const [activeCouponCode, setActiveCouponCode] = useState(appliedCoupon?.code || '');
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [backendSummary, setBackendSummary] = useState<OrderSummaryCalculation | null>(null);
+
+  const [suggestedCoupons, setSuggestedCoupons] = useState<Coupon[]>([]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id || cart.length === 0) {
+      setSuggestedCoupons([]);
+      return;
+    }
+
+    let isMounted = true;
+    const loadSuggestedCoupons = async () => {
+      const list = await fetchSuggestedCouponsApi({
+        user_id: authUser.id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      if (isMounted) {
+        setSuggestedCoupons(list);
+      }
+    };
+
+    loadSuggestedCoupons();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, authUser?.id, cart.length, companyCode, locationCode]);
+
+  const fetchBackendSummary = async (codeToApply: string, showFeedback = false) => {
+    if (!authUser?.id) return;
+    setSummaryLoading(true);
+    try {
+      const res = await calculateOrderSummaryApi({
+        user_id: authUser.id,
+        coupon_code: codeToApply.trim().toUpperCase(),
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+
+      if (res.success && res.data) {
+        setBackendSummary(res.data);
+        if (codeToApply.trim()) {
+          if (res.data.coupon_valid) {
+            setActiveCouponCode(res.data.applied_coupon_code || codeToApply.trim().toUpperCase());
+            if (showFeedback) showToast('Coupon Applied', res.data.coupon_message, 'success');
+          } else {
+            setActiveCouponCode('');
+            if (showFeedback) showToast('Invalid Coupon', res.data.coupon_message, 'error');
+          }
+        } else {
+          setActiveCouponCode('');
+        }
+      }
+    } catch (err) {
+      console.error('Failed to calculate order summary:', err);
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthenticated && authUser?.id && cart.length > 0) {
+      fetchBackendSummary(activeCouponCode, false);
+    }
+  }, [isAuthenticated, authUser?.id, cart.length, companyCode, locationCode]);
+
+  const handleApplyCheckoutCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim()) return;
+    await fetchBackendSummary(couponInput.trim(), true);
+  };
+
+  const handleRemoveCheckoutCoupon = async () => {
+    setCouponInput('');
+    setActiveCouponCode('');
+    await fetchBackendSummary('', false);
+    showToast('Coupon Removed', 'Coupon discount removed', 'info');
+  };
+
+  const displaySubtotal = backendSummary ? backendSummary.subtotal_amount : cartSubtotal;
+  const displayProductDiscount = backendSummary ? backendSummary.product_discount : cartDiscount;
+  const displayCouponDiscount = backendSummary ? backendSummary.coupon_discount : cartCouponDiscount;
+  const displayTax = backendSummary ? backendSummary.tax_amount : cartTax;
+  const displayShipping = backendSummary ? backendSummary.shipping_fee : cartShipping;
+  const displayGrandTotal = backendSummary ? backendSummary.total_amount : cartGrandTotal;
+  const displayGstRate = backendSummary ? backendSummary.gst_rate : storeSettings.gstRate;
+
   // New Address Form Modal
   const [isNewAddressOpen, setIsNewAddressOpen] = useState(false);
+  const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [newAddrName, setNewAddrName] = useState('');
   const [newAddrPhone, setNewAddrPhone] = useState('');
   const [newAddrLine, setNewAddrLine] = useState('');
@@ -72,33 +185,72 @@ export const CheckoutPage: React.FC = () => {
   const [newAddrPincode, setNewAddrPincode] = useState('400026');
   const [newAddrType, setNewAddrType] = useState<'Home' | 'Work'>('Home');
 
+  const [newAddrCountry, setNewAddrCountry] = useState('');
+  const [countriesLoading, setCountriesLoading] = useState(true);
+  const [countryOptions, setCountryOptions] = useState<CountryOption[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCountries = async () => {
+      setCountriesLoading(true);
+      try {
+        const list = await fetchCountriesMaster(companyCode);
+        if (!active) return;
+        setCountryOptions(list);
+        if (list.length > 0) {
+          setNewAddrCountry((prev) =>
+            prev && list.some((c) => c.value === prev) ? prev : list[0].value
+          );
+        } else {
+          setNewAddrCountry('');
+        }
+      } finally {
+        if (active) setCountriesLoading(false);
+      }
+    };
+
+    loadCountries();
+    return () => {
+      active = false;
+    };
+  }, [companyCode]);
+
   const selectedAddress =
     addresses.find((a) => a.id === selectedAddressId) || addresses[0];
 
-  const handleAddNewAddress = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAddrName || !newAddrPhone || !newAddrLine) {
-      showToast('Incomplete Address', 'Please provide contact and address details', 'error');
-      return;
-    }
+  const handleAddNewAddress = async (e: React.FormEvent) => {
+  e.preventDefault();
+  if (!newAddrName || !newAddrPhone || !newAddrLine) {
+    showToast('Incomplete Address', 'Please provide contact and address details', 'error');
+    return;
+  }
 
-    addAddress({
+  setIsSavingAddress(true);
+  try {
+    const saved = await addAddress({
       name: newAddrName,
       phone: newAddrPhone,
       addressLine: newAddrLine,
-      locality: newAddrLocality || 'Downtown',
+      locality: newAddrLocality,
       city: newAddrCity,
       state: newAddrState,
       pincode: newAddrPincode,
-      type: newAddrType,
-      isDefault: false,
-    });
+        country: newAddrCountry,
+        type: newAddrType,
+        isDefault: false,
+      });
 
-    setIsNewAddressOpen(false);
-    setNewAddrName('');
-    setNewAddrPhone('');
-    setNewAddrLine('');
-  };
+    if (saved) {
+      setIsNewAddressOpen(false);
+      setNewAddrName('');
+      setNewAddrPhone('');
+      setNewAddrLine('');
+      setNewAddrLocality('');
+    }
+  } finally {
+    setIsSavingAddress(false);
+  }
+};
 
   const handleFinalOrderPlacement = async () => {
     if (isProcessing) return;
@@ -110,7 +262,15 @@ export const CheckoutPage: React.FC = () => {
     else if (paymentMethod === 'cod') paymentMethodLabel = 'Cash on Delivery (COD)';
 
     try {
-      const order = await placeOrder(deliverySpeed, paymentMethodLabel);
+      const order = await placeOrder(deliverySpeed, paymentMethodLabel, {
+        subtotal_amount: displaySubtotal,
+        product_discount: displayProductDiscount,
+        coupon_code: activeCouponCode || null,
+        coupon_discount: displayCouponDiscount,
+        shipping_fee: displayShipping,
+        tax_amount: displayTax,
+        total_amount: displayGrandTotal,
+      });
       if (order) {
         navigate('order-success', { orderId: order.id });
       }
@@ -164,29 +324,12 @@ export const CheckoutPage: React.FC = () => {
             <button
               onClick={() => setCurrentStep(2)}
               className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
-                currentStep >= 2
+                currentStep === 2
                   ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-950/60'
                   : 'bg-slate-200 text-slate-500'
               }`}
             >
               2
-            </button>
-            <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 mt-1.5">
-              Delivery Speed
-            </span>
-          </div>
-
-          {/* Step 3 */}
-          <div className="relative z-10 flex flex-col items-center">
-            <button
-              onClick={() => setCurrentStep(3)}
-              className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
-                currentStep === 3
-                  ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-950/60'
-                  : 'bg-slate-200 text-slate-500'
-              }`}
-            >
-              3
             </button>
             <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 mt-1.5">
               Payment & Review
@@ -298,6 +441,15 @@ export const CheckoutPage: React.FC = () => {
                 </button>
               </div>
 
+              {addressesLoading ? (
+                <div className="py-10 text-center text-xs text-slate-500">
+                  Loading your saved delivery destinations...
+                </div>
+              ) : addresses.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-500 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+                  No saved addresses found. Click &quot;Add New Address&quot; above to add one.
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {addresses.map((addr) => {
                   const isSelected = selectedAddressId === addr.id;
@@ -337,92 +489,12 @@ export const CheckoutPage: React.FC = () => {
                   );
                 })}
               </div>
+              )}
 
               <div className="pt-4 flex justify-end">
                 <button
+                  disabled={!selectedAddress}
                   onClick={() => setCurrentStep(2)}
-                  className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md"
-                >
-                  <span>Continue to Delivery Speed</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 2: Delivery Speed */}
-          {currentStep === 2 && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
-              <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white font-display flex items-center gap-2">
-                  <Truck className="w-5 h-5 text-indigo-600" />
-                  2. Choose Delivery Experience
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Select your preferred logistics timeline for {selectedAddress?.city}.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  {
-                    id: 'Express',
-                    title: 'Express Insured Air Priority',
-                    desc: 'Delivered Tomorrow by 1:00 PM via Blue Dart Aviation with secure OTP release.',
-                    badge: 'RECOMMENDED',
-                    price: 'Complimentary (VIP Privilege)',
-                  },
-                  {
-                    id: 'Standard',
-                    title: 'Standard Ground Transit',
-                    desc: 'Estimated arrival in 2–3 business days with standard courier tracking.',
-                    price: 'Free',
-                  },
-                  {
-                    id: 'Scheduled',
-                    title: 'White-Glove Technician Appointment',
-                    desc: 'Scheduled delivery window with certified technician unpacking, assembly, and setup.',
-                    price: 'Complimentary for Electronics & Furniture',
-                  },
-                ].map((opt) => (
-                  <div
-                    key={opt.id}
-                    onClick={() => setDeliverySpeed(opt.id as any)}
-                    className={`p-4 rounded-xl border cursor-pointer transition-all flex items-start justify-between gap-4 ${
-                      deliverySpeed === opt.id
-                        ? 'border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/30 ring-2 ring-indigo-600'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900 dark:text-white">
-                          {opt.title}
-                        </span>
-                        {opt.badge && (
-                          <span className="text-[9px] font-black bg-indigo-600 text-white px-2 py-0.5 rounded">
-                            {opt.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">{opt.desc}</p>
-                    </div>
-                    <span className="text-xs font-bold text-emerald-600 shrink-0">
-                      {opt.price}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-4 flex justify-between items-center">
-                <button
-                  onClick={() => setCurrentStep(1)}
-                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
-                >
-                  ← Back to Destination
-                </button>
-                <button
-                  onClick={() => setCurrentStep(3)}
                   className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md"
                 >
                   <span>Continue to Payment & Review</span>
@@ -432,20 +504,30 @@ export const CheckoutPage: React.FC = () => {
             </div>
           )}
 
-          {/* STEP 3: Payment Method & Item Review */}
-          {currentStep === 3 && (
+          {/* STEP 2: Payment Method & Item Review */}
+          {currentStep === 2 && (
             <div className="space-y-6">
               {/* Payment Method Simulator */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
-                <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white font-display flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-indigo-600" />
-                    3. Select Payment Instrument (Simulated)
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Demonstration environment only. No actual financial transaction will be charged.
-                  </p>
+                <div className="pb-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white font-display flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-indigo-600" />
+                      2. Select Payment Instrument (Simulated)
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Demonstration environment only. No actual financial transaction will be charged.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(1)}
+                    className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer shrink-0"
+                  >
+                    ← Back to Destination
+                  </button>
                 </div>
+                  
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
@@ -603,46 +685,113 @@ export const CheckoutPage: React.FC = () => {
               Payment Summary
             </h3>
 
+            {/* Coupon Code Input */}
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-indigo-600" />
+                Have a Coupon Code?
+              </span>
+              {activeCouponCode ? (
+                <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs">
+                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                    {activeCouponCode}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={summaryLoading}
+                    onClick={handleRemoveCheckoutCoupon}
+                    className="text-rose-600 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleApplyCheckoutCoupon} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Enter coupon code"
+                    disabled={summaryLoading}
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono uppercase"
+                  />
+                  <button
+                    type="submit"
+                    disabled={summaryLoading || !couponInput.trim()}
+                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {summaryLoading ? '...' : 'Apply'}
+                  </button>
+                </form>
+              )}
+
+              {/* Suggested Coupons from Backend (Mode CS) */}
+              {suggestedCoupons.length > 0 && (
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1.5">
+                    Suggested Coupons:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestedCoupons.map((cp) => (
+                        <button
+                          key={cp.code}
+                          type="button"
+                          disabled={summaryLoading}
+                          onClick={() => {
+                            setCouponInput(cp.code);
+                            fetchBackendSummary(cp.code, true);
+                          }}
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-dashed border-indigo-300 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-50 cursor-pointer"
+                        >
+                          {cp.code}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="space-y-2 text-xs divide-y divide-slate-100 dark:divide-slate-800">
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-1">
                 <span>Items Subtotal</span>
                 <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                  {formatPrice(cartSubtotal)}
+                  {formatPrice(displaySubtotal)}
                 </span>
               </div>
 
-              {cartDiscount > 0 && (
+              {displayProductDiscount > 0 && (
                 <div className="flex justify-between text-emerald-600 pt-2">
                   <span>Product Savings</span>
-                  <span className="tabular-nums font-bold">-{formatPrice(cartDiscount)}</span>
+                  <span className="tabular-nums font-bold">-{formatPrice(displayProductDiscount)}</span>
                 </div>
               )}
 
-              {cartCouponDiscount > 0 && (
+              {displayCouponDiscount > 0 && (
                 <div className="flex justify-between text-indigo-600 pt-2">
-                  <span>Coupon Rebate ({appliedCoupon?.code})</span>
-                  <span className="tabular-nums font-bold">-{formatPrice(cartCouponDiscount)}</span>
+                  <span>Coupon ({activeCouponCode})</span>
+                  <span className="tabular-nums font-bold">-{formatPrice(displayCouponDiscount)}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
-                <span>Taxes & GST ({storeSettings.gstRate}%)</span>
+                <span>Taxes & GST ({displayGstRate}%)</span>
                 <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                  {formatPrice(cartTax)}
+                  {formatPrice(displayTax)}
                 </span>
               </div>
 
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
-                <span>Delivery Experience</span>
-                <span className={`font-bold ${cartShipping === 0 ? 'text-emerald-600' : 'text-slate-900 dark:text-white'}`}>
-                  {cartShipping === 0 ? 'FREE' : formatPrice(cartShipping)}
+                <span>Delivery Charges</span>
+                <span className={`font-bold ${displayShipping === 0 ? 'text-emerald-600' : 'text-slate-900 dark:text-white'}`}>
+                  {displayShipping === 0 ? 'FREE' : formatPrice(displayShipping)}
                 </span>
               </div>
 
               <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-3">
                 <span>Amount Payable</span>
                 <span className="tabular-nums text-xl text-indigo-600 dark:text-indigo-400">
-                  {formatPrice(cartGrandTotal)}
+                  {formatPrice(displayGrandTotal)}
                 </span>
               </div>
             </div>
@@ -655,9 +804,6 @@ export const CheckoutPage: React.FC = () => {
               <p className="text-slate-600 dark:text-slate-400 line-clamp-1">
                 {selectedAddress?.name} · {selectedAddress?.city} ({selectedAddress?.pincode})
               </p>
-              <span className="text-[10px] text-indigo-600 font-semibold block mt-1">
-                Speed: {deliverySpeed} Transit
-              </span>
             </div>
 
             <button
@@ -673,7 +819,7 @@ export const CheckoutPage: React.FC = () => {
               ) : (
                 <>
                   <Lock className="w-4 h-4" />
-                  <span>Authorize & Place Order ({formatPrice(cartGrandTotal)})</span>
+                  <span>Authorize & Place Order ({formatPrice(displayGrandTotal)})</span>
                 </>
               )}
             </button>
@@ -691,17 +837,17 @@ export const CheckoutPage: React.FC = () => {
       {isNewAddressOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display mb-1">
-              Add New Delivery Destination
+            <h3 className="text-base font-bold text-slate-900 dark:text-white font-display mb-1">
+              Add New Address
             </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Enter your complete address for accurate logistics dispatch.
+              Enter your complete address for accurate delivery routing.
             </p>
 
             <form onSubmit={handleAddNewAddress} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Full Name</label>
+                  <label className="font-semibold block mb-1">Contact Name</label>
                   <input
                     type="text"
                     required
@@ -711,7 +857,7 @@ export const CheckoutPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Phone Number</label>
+                  <label className="font-semibold block mb-1">Mobile Phone</label>
                   <input
                     type="tel"
                     required
@@ -723,26 +869,63 @@ export const CheckoutPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="font-semibold block mb-1">Flat / Building / Street</label>
+                <label className="font-semibold block mb-1">Street Address 1</label>
                 <input
                   type="text"
                   required
+                  placeholder="Building, flat, street"
                   value={newAddrLine}
                   onChange={(e) => setNewAddrLine(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="font-semibold block mb-1">Street Address 2</label>
+                <input
+                  type="text"
+                  placeholder="Landmark, apartment, floor (optional)"
+                  value={newAddrLocality}
+                  onChange={(e) => setNewAddrLocality(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Locality</label>
+                  <label className="font-semibold block mb-1">Country</label>
+                  <select
+                    required
+                    disabled={countriesLoading || countryOptions.length === 0}
+                    value={newAddrCountry}
+                    onChange={(e) => setNewAddrCountry(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                  >
+                    {countriesLoading ? (
+                      <option value="">Loading countries...</option>
+                    ) : countryOptions.length === 0 ? (
+                      <option value="">No countries available</option>
+                    ) : (
+                      countryOptions.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">State</label>
                   <input
                     type="text"
-                    value={newAddrLocality}
-                    onChange={(e) => setNewAddrLocality(e.target.value)}
+                    required
+                    value={newAddrState}
+                    onChange={(e) => setNewAddrState(e.target.value)}
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
+
                 <div>
                   <label className="font-semibold block mb-1">City</label>
                   <input
@@ -753,6 +936,7 @@ export const CheckoutPage: React.FC = () => {
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
+
                 <div>
                   <label className="font-semibold block mb-1">Pincode</label>
                   <input
@@ -765,7 +949,8 @@ export const CheckoutPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex gap-4 pt-2">
+              {/* Address Type Radio Buttons (Saved to office_type) */}
+              <div className="flex gap-4 pt-1">
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="radio"
@@ -789,16 +974,18 @@ export const CheckoutPage: React.FC = () => {
               <div className="flex gap-3 pt-3">
                 <button
                   type="button"
+                  disabled={isSavingAddress}
                   onClick={() => setIsNewAddressOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                  disabled={isSavingAddress}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  Save & Use Address
+                  {isSavingAddress ? 'Saving...' : 'Save & Use Address'}
                 </button>
               </div>
             </form>

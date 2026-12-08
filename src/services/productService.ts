@@ -77,6 +77,7 @@ export interface ProductSearchRow {
   MRP_Price?: number;
   MRP_price?: number;
   discount_Percentage?: number;
+  discounted_price?: number;
   item_group_code?: string;
   brand_id?: number | string;
   brand_name?: string;
@@ -157,7 +158,7 @@ function bufferToImageSrc(
 
 export function mapProductRow(row: ProductSearchRow, index = 0): Product {
   const id = String(row.Item_code || `ITEM-${index + 1}`).trim();
-  const price = Number(row.Item_std_sales_price) || 0;
+  const price = Number(row.discounted_price ?? row.Item_std_sales_price) || 0;
   const mrp = Number(row.MRP_Price ?? row.MRP_price) || price;
   const discount = Number(row.discount_Percentage) || 0;
   const stockCount = Number(row.stock_count) || 0;

@@ -21,11 +21,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     addToCart,
     cart,
     toggleWishlist,
+    refreshWishlist,
     isInWishlist,
     addToCompare,
     isInCompare,
     setQuickViewProduct,
     formatPrice,
+    isAuthenticated,
     authUser,
     showToast,
   } = useShop();
@@ -40,33 +42,34 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     e.stopPropagation();
     if (isWishlistBusy) return;
 
-    // Already in wishlist -> remove/toggle locally
-    if (isFavorited) {
-      toggleWishlist(product);
-      return;
-    }
-
     setIsWishlistBusy(true);
     try {
-      const actorId = String(authUser?.id || authUser?.email || 'GUEST').trim();
-      const apiRes = await insertWishlistItemApi({
-        product_id: String(product.id),
-        user_id: actorId,
-        Type: 'WISHLIST',
-        added_price: product.price,
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
-        created_by: actorId,
-        created_date: new Date().toISOString(),
-      });
-
-      if (!apiRes.success) {
-        showToast?.('Wishlist Error', apiRes.message, 'error');
+      if (isFavorited) {
+        // Already in wishlist -> deletes from backend via ShopContext
+        await toggleWishlist(product);
         return;
       }
 
-      toggleWishlist(product);
-      showToast?.('Saved to Wishlist', `${product.title} added to your wishlist`, 'success');
+      // Not in wishlist -> insert into backend, then sync wishlist_id
+      if (isAuthenticated && authUser?.id) {
+        const res = await insertWishlistItemApi({
+          product_id: product.id,
+          user_id: authUser.id,
+          Type: 'WISHLIST',
+          added_price: product.price,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          created_by: authUser.id,
+        });
+        if (!res.success) {
+          showToast('Wishlist Error', res.message, 'error');
+          return;
+        }
+        await refreshWishlist();
+        showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
+      } else {
+        await toggleWishlist(product);
+      }
     } finally {
       setIsWishlistBusy(false);
     }

@@ -13,6 +13,7 @@ export interface CouponApiRow {
   terms_and_conditions?: string;
   category_id?: string;
   is_active?: boolean | number;
+  show_suggestion?: boolean | number;
   company_code?: string;
   location_code?: string;
 }
@@ -46,6 +47,7 @@ export async function fetchAllCouponsApi(
     terms: String(row.terms_and_conditions || "").trim(),
     category: String(row.category_id || "").trim() || undefined,
     active: row.is_active === true || row.is_active === 1,
+    showSuggestion: row.show_suggestion === true || row.show_suggestion === 1,
   }));
 }
 
@@ -61,6 +63,7 @@ export async function insertCouponApi(payload: {
   terms_and_conditions: string;
   category_id: string;
   is_active: number;
+  show_suggestion: number;
   company_code: string;
   location_code: string;
   created_by: string;
@@ -85,6 +88,7 @@ export async function updateCouponApi(payload: {
   terms_and_conditions: string;
   category_id: string;
   is_active: number;
+  show_suggestion: number;
   company_code: string;
   location_code: string;
   modified_by: string;

@@ -3622,7 +3622,7 @@ const hero_bannersInsert = async (req, res) => {
       .input("banner_subtitle", sql.NVarChar, banner_subtitle)
       .input("cta_text", sql.NVarChar, cta_text)
       .input("category_link", sql.NVarChar, category_link)
-      .input("image_url", sql.VarBinary(sql.MAX), toImageBuffer(image_url))
+      .input("image_url", sql.VarBinary(sql.MAX), image_url)
       .input("banner_theme", sql.NVarChar, banner_theme)
       .input("accent_color", sql.NVarChar, accent_color)
       .input("display_order", sql.Int, display_order)
@@ -3653,7 +3653,7 @@ const hero_bannersUpdate = async (req, res) => {
       .input("banner_subtitle", sql.NVarChar, banner_subtitle)
       .input("cta_text", sql.NVarChar, cta_text)
       .input("category_link", sql.NVarChar, category_link)
-      .input("image_url", sql.VarBinary(sql.MAX), toImageBuffer(image_url))
+      .input("image_url", sql.VarBinary(sql.MAX), image_url)
       .input("banner_theme", sql.NVarChar, banner_theme)
       .input("accent_color", sql.NVarChar, accent_color)
       .input("display_order", sql.Int, display_order)
@@ -4795,7 +4795,8 @@ const offer_campaignsLoopDelete = async (req, res) => {
 };
 
 const couponsInsert = async (req, res) => {
-  const { coupon_code, coupon_title, discount_percent, flat_discount, max_discount, min_spend, expiry_date, coupon_description, terms_and_conditions, category_id, is_active, company_code, location_code, created_by, created_date } = req.body;
+  const { coupon_code, coupon_title, discount_percent, flat_discount, max_discount, min_spend, expiry_date, coupon_description, terms_and_conditions, category_id, is_active, 
+    show_suggestion, company_code, location_code, created_by, created_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -4812,11 +4813,13 @@ const couponsInsert = async (req, res) => {
       .input("terms_and_conditions", sql.NVarChar, terms_and_conditions)
       .input("category_id", sql.NVarChar, category_id)
       .input("is_active", sql.Bit, is_active)
+      .input("show_suggestion", sql.Bit, show_suggestion)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, @is_active, @company_code, @location_code, @created_by, @created_date, '', ''`);
+      .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, @is_active, 
+        @show_suggestion, @company_code, @location_code, @created_by, @created_date, '', ''`);
 
     res.status(200).json({ success: true, message: "coupons inserted successfully" });
   } catch (err) {
@@ -4826,7 +4829,8 @@ const couponsInsert = async (req, res) => {
 };
 
 const couponsUpdate = async (req, res) => {
-  const { coupon_code, coupon_title, discount_percent, flat_discount, max_discount, min_spend, expiry_date, coupon_description, terms_and_conditions, category_id, is_active, company_code, location_code, modified_by, modified_date } = req.body;
+  const { coupon_code, coupon_title, discount_percent, flat_discount, max_discount, min_spend, expiry_date, coupon_description, terms_and_conditions, category_id, is_active, 
+    show_suggestion, company_code, location_code, modified_by, modified_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -4843,11 +4847,13 @@ const couponsUpdate = async (req, res) => {
       .input("terms_and_conditions", sql.NVarChar, terms_and_conditions)
       .input("category_id", sql.NVarChar, category_id)
       .input("is_active", sql.Bit, is_active)
+      .input("show_suggestion", sql.Bit, show_suggestion)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
       .input("modified_date", sql.DateTime, modified_date)
-      .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, @is_active, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+      .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, 
+      @is_active, @show_suggestion, @company_code, @location_code, '', '', @modified_by, @modified_date`);
 
     res.status(200).json({ success: true, message: "coupons updated successfully" });
   } catch (err) {
@@ -4867,7 +4873,7 @@ const couponsDelete = async (req, res) => {
       .input("category_id", sql.NVarChar, category_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_coupons @mode, @coupon_code, '', 0, 0, 0, 0, '', '', '', @category_id, '', @company_code, @location_code, '', '', '', ''`);
+      .query(`EXEC sp_coupons @mode, @coupon_code, '', 0, 0, 0, 0, '', '', '', @category_id, '', 0, @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "coupons deleted successfully" });
   } catch (err) {
@@ -4898,11 +4904,13 @@ const couponsLoopInsert = async (req, res) => {
         .input("terms_and_conditions", sql.NVarChar, item.terms_and_conditions)
         .input("category_id", sql.NVarChar, item.category_id)
         .input("is_active", sql.Bit, item.is_active)
+        .input("show_suggestion", sql.Bit, item.show_suggestion)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
         .input("created_by", sql.NVarChar, item.created_by)
         .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, @is_active, @company_code, @location_code, @created_by, @created_date, '', ''`);
+        .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, 
+        @is_active, @show_suggestion, @company_code, @location_code, @created_by, @created_date, '', ''`);
     }
     res.status(200).json("coupons data inserted successfully");
   } catch (err) {
@@ -4933,11 +4941,13 @@ const couponsLoopUpdate = async (req, res) => {
         .input("terms_and_conditions", sql.NVarChar, item.terms_and_conditions)
         .input("category_id", sql.NVarChar, item.category_id)
         .input("is_active", sql.Bit, item.is_active)
+        .input("show_suggestion", sql.Bit, item.show_suggestion)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
         .input("modified_by", sql.NVarChar, item.modified_by)
         .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, @is_active, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+        .query(`EXEC sp_coupons @mode, @coupon_code, @coupon_title, @discount_percent, @flat_discount, @max_discount, @min_spend, @expiry_date, @coupon_description, @terms_and_conditions, @category_id, @is_active, 
+        @show_suggestion, @company_code, @location_code, '', '', @modified_by, @modified_date`);
     }
     res.status(200).json("coupons data updated successfully");
   } catch (err) {
@@ -4961,7 +4971,7 @@ const couponsLoopDelete = async (req, res) => {
         .input("category_id", sql.NVarChar, item.category_id)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_coupons @mode, @coupon_code, '', 0, 0, 0, 0, '', '', '', @category_id, '', @company_code, @location_code, '', '', '', ''`);
+        .query(`EXEC sp_coupons @mode, @coupon_code, '', 0, 0, 0, 0, '', '', '', @category_id, '', 0, @company_code, @location_code, '', '', '', ''`);
     }
     res.status(200).json("coupons data deleted successfully");
   } catch (err) {
@@ -5490,9 +5500,9 @@ const couponsGetAll = async (req, res) => {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "A")
-      .input("company_code", sql.NVarChar, company_code || "")
-      .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC sp_coupons @mode, '', '', 0, 0, 0, 0, NULL, '', '', '', 0, @company_code, @location_code, '', NULL, '', NULL`);
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_coupons @mode, '', '', 0, 0, 0, 0, NULL, '', '', '', 0, 0, @company_code, @location_code, '', NULL, '', NULL`);
 
     const rows = (result.recordset || []).filter((r) => {
       const matchCompany = !company_code || String(r.company_code || "").trim() === String(company_code).trim();

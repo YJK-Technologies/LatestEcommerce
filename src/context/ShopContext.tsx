@@ -160,6 +160,9 @@ import {
   updateDeliveryCarrierApi,
   deleteDeliveryCarrierApi,
 } from '../services/deliveryCarrierService';
+import { fetchWishlistItemsApi } from '../services/wishlistService';
+import { updateUserAddInfoApi } from '../services/userAddInfoService';
+import { createOrderApi, fetchAllOrdersApi } from '../services/orderService';
 
 export interface Toast {
   id: string;
@@ -251,6 +254,7 @@ interface ShopContextType {
 
   // Wishlist
   wishlist: Product[];
+  refreshWishlist: () => Promise<void>;
   toggleWishlist: (product: Product) => void;
   isInWishlist: (productId: string) => boolean;
   removeFromWishlist: (productId: string) => void;
@@ -282,7 +286,7 @@ interface ShopContextType {
   placeOrder: (
     speed: 'Standard' | 'Express' | 'Scheduled',
     paymentMethod: string
-  ) => Order | null;
+  ) => Promise<Order | null>; 
   cancelOrder: (orderId: string) => void;
   returnOrder: (orderId: string) => void;
   adminUpdateOrderStatus: (orderId: string, status: OrderStatus) => void;
@@ -1190,22 +1194,69 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const cartGrandTotal = taxableAmount + cartTax + cartShipping;
 
   // Wishlist
-  const [wishlist, setWishlist] = useState<Product[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_wishlist');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
+  const [wishlist, setWishlist] = useState<Product[]>([]);
+
+  const refreshWishlist = async () => {
+    if (!isAuthenticated || !authUser?.id) {
+      setWishlist([]);
+      return;
     }
-  });
+
+    try {
+      const res = await fetchWishlistItemsApi({
+        user_id: authUser.id,
+        Type: 'WISHLIST',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+
+      if (!res.success) return;
+
+      const mapped: Product[] = res.rows.map((row, idx) => {
+        const id = String(row.product_id || row.Item_code || `WISH-${idx + 1}`).trim();
+        const existing = allProducts.find(
+          (p) => p.id.toLowerCase() === id.toLowerCase()
+        );
+        if (existing) return existing;
+
+        const price = Number(row.Item_std_sales_price ?? row.added_price) || 0;
+        const mrp = Number(row.MRP_Price) || price;
+        return {
+          id,
+          title: String(row.Item_name || id).trim(),
+          brand: String(row.brand_name || '').trim(),
+          category: String(row.Item_variant || '').trim(),
+          subcategory: '',
+          price,
+          originalPrice: mrp,
+          discount: Number(row.discount_Percentage) || 0,
+          rating: 4.8,
+          reviewsCount: 0,
+          inStock: true,
+          stockCount: 1,
+          isBestSeller: Boolean(row.is_best_seller),
+          isNewArrival: Boolean(row.is_new_arrival),
+          isLimitedOffer: Boolean(row.is_limited_offer),
+          freeDelivery: Boolean(row.free_delivery),
+          deliveryEstimate: String(row.delivery_estimate || '').trim(),
+          image: typeof row.item_images === 'string' ? row.item_images : '',
+          gallery: [],
+          description: String(row.product_description || '').trim(),
+          highlights: [],
+          specs: {},
+          tags: [],
+        };
+      });
+
+      setWishlist(mapped);
+    } catch (err) {
+      console.error('Failed to load wishlist:', err);
+    }
+  };
 
   useEffect(() => {
-    try {
-      localStorage.setItem('yjk_wishlist', JSON.stringify(wishlist));
-    } catch {
-      // ignore
-    }
-  }, [wishlist]);
+    refreshWishlist();
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
   const toggleWishlist = (product: Product) => {
     setWishlist((prev) => {
@@ -1319,10 +1370,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [transactions, setTransactions] =
     useState<PaymentTransaction[]>(initialTransactions);
 
-  const placeOrder = (
+const placeOrder = async (
     speed: 'Standard' | 'Express' | 'Scheduled',
     paymentMethod: string
-  ): Order | null => {
+  ): Promise<Order | null> => {
     if (cart.length === 0) return null;
 
     const deliveryAddress =
@@ -1330,97 +1381,91 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const orderNumber = `YJK-2026-${Math.floor(10000 + Math.random() * 90000)}`;
     const isCod = paymentMethod.toLowerCase().includes('cash');
+    const nowIso = new Date().toISOString();
+    const estimatedDelivery =
+      speed === 'Express' ? 'Tomorrow by 1:00 PM' : 'In 2–3 Business Days';
 
-    const newOrder: Order = {
-      id: 'ord-' + Date.now(),
-      orderNumber,
-      date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-      items: [...cart],
-      subtotal: cartSubtotal,
-      discount: cartDiscount,
-      couponDiscount: cartCouponDiscount,
-      shipping: cartShipping,
-      tax: cartTax,
-      totalAmount: cartGrandTotal,
-      deliveryAddress,
-      deliverySpeed: speed,
-      paymentMethod,
-      paymentStatus: isCod ? 'Pending' : 'Paid',
-      status: 'Order Placed',
-      estimatedDelivery:
-        speed === 'Express' ? 'Tomorrow by 1:00 PM' : 'In 2–3 Business Days',
-      trackingSteps: [
-        {
-          status: 'Order Placed',
-          date: 'Just Now',
-          completed: true,
-          description: `Order authorized via ${paymentMethod}. Confirmation sent to email.`,
+    try {
+      const apiRes = await createOrderApi({
+        header: {
+          order_id: '',
+          order_number: orderNumber,
+          user_id: authUser?.id || 'GUEST',
+          order_date: nowIso,
+          subtotal_amount: cartSubtotal,
+          product_discount: cartDiscount,
+          coupon_code: appliedCoupon?.code || '',
+          coupon_discount: cartCouponDiscount,
+          shipping_fee: cartShipping,
+          tax_amount: cartTax,
+          total_amount: cartGrandTotal,
+          delivery_address_id: deliveryAddress?.id || '',
+          recipient_name: deliveryAddress?.name || authUser?.name || 'Customer',
+          recipient_phone: deliveryAddress?.phone || authUser?.phone || '',
+          delivery_speed: speed,
+          payment_method: paymentMethod,
+          payment_status: isCod ? 'Pending' : 'Paid',
+          order_status: 'Order Placed',
+          estimated_delivery: estimatedDelivery,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          created_by: authUser?.id || 'GUEST',
         },
-        {
-          status: 'Confirmed & Payment Verified',
-          date: 'Immediate',
-          completed: true,
-          description: 'Order verified by YJK security engine.',
-        },
-        {
-          status: 'Packing at Hub',
-          date: 'Scheduled in 2 hours',
-          completed: false,
-          description: 'Item reservation and tamper-evident packaging in progress.',
-        },
-        {
-          status: 'Dispatched via Premium Logistics',
-          date: 'Tomorrow morning',
-          completed: false,
-          description: 'Will be assigned to express transit carrier.',
-        },
-        {
-          status: 'Delivered',
-          date: speed === 'Express' ? 'Tomorrow' : 'In 2-3 Days',
-          completed: false,
-          description: 'Digital OTP verification at doorstep.',
-        },
-      ],
-    };
+        items: cart.map((item) => ({
+          product_id: item.product.id,
+          product_title: item.product.title,
+          brand_name: item.product.brand || 'Standard',
+          product_uom: item.product.baseUom || 'PCS',
+          product_quantity: item.quantity,
+          unit_original_price: item.product.originalPrice,
+          unit_selling_price: item.product.price,
+          line_total_amount: item.product.price * item.quantity,
+          selected_color: item.selectedColor || '',
+          selected_size: item.selectedSize || '',
+          selected_storage: item.selectedStorage || '',
+        })),
+      });
 
-    setOrders((prev) => [newOrder, ...prev]);
+      if (!apiRes.success) {
+        showToast('Order Failed', apiRes.message || 'Could not place order', 'error');
+        return null;
+      }
 
-    const methodShort: PaymentTransaction['method'] = paymentMethod.includes('UPI')
-      ? 'UPI'
-      : paymentMethod.includes('Net')
-        ? 'Net Banking'
-        : paymentMethod.includes('Cash')
-          ? 'COD'
-          : 'Credit Card';
-
-    setTransactions((prev) => [
-      {
-        id: 'pay-' + Date.now(),
-        txnId: `TXN_${Math.floor(1000000 + Math.random() * 9000000)}`,
+      const newOrder: Order = {
+        id: apiRes.order_id || 'ord-' + Date.now(),
         orderNumber,
-        customerName: authUser?.name || deliveryAddress.name,
-        method: methodShort,
-        amount: cartGrandTotal,
-        date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-        status: isCod ? 'Pending' : 'Captured',
-      },
-      ...prev,
-    ]);
+        date: nowIso.replace('T', ' ').slice(0, 16),
+        items: [...cart],
+        subtotal: cartSubtotal,
+        discount: cartDiscount,
+        couponDiscount: cartCouponDiscount,
+        shipping: cartShipping,
+        tax: cartTax,
+        totalAmount: cartGrandTotal,
+        deliveryAddress,
+        deliverySpeed: speed,
+        paymentMethod,
+        paymentStatus: isCod ? 'Pending' : 'Paid',
+        status: 'Order Placed',
+        estimatedDelivery,
+        trackingSteps: [
+          {
+            status: 'Order Placed',
+            date: 'Just Now',
+            completed: true,
+            description: `Order authorized via ${paymentMethod}. Confirmation sent to email.`,
+          },
+        ],
+      };
 
-    clearCart();
-
-    const newNotif: NotificationItem = {
-      id: 'notif-' + Date.now(),
-      title: 'Order Placed Successfully',
-      message: `Your order ${orderNumber} for ₹${newOrder.totalAmount.toLocaleString()} has been placed.`,
-      date: 'Just now',
-      type: 'order',
-      read: false,
-      link: 'orders',
-    };
-    setNotifications((prev) => [newNotif, ...prev]);
-
-    return newOrder;
+      setOrders((prev) => [newOrder, ...prev]);
+      clearCart();
+      return newOrder;
+    } catch (err) {
+      console.error('Error placing order:', err);
+      showToast('Order Error', (err as Error).message || 'Failed to save order', 'error');
+      return null;
+    }
   };
 
   const cancelOrder = (orderId: string) => {
@@ -1616,6 +1661,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setAuthUser(null);
       setRecentSearches([]);
+      setWishlist([]);
       setCart([]);
       setSavedForLater([]);
       showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
@@ -1751,6 +1797,24 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
+    }
+
+    if (isAuthenticated && authUser?.id) {
+      updateUserAddInfoApi({
+        user_code: authUser.id,
+        full_name: authUser.name || '',
+        membership_tier: authUser.tier || 'Standard',
+        total_orders: Number(authUser.totalOrders) || 0,
+        total_spent: Number(authUser.totalSpent) || 0,
+        saved_card_preview: '',
+        preferred_theme: next === 'dark' ? 'Dark' : 'Light',
+        customer_code: '',
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser.id,
+      }).catch((err) => {
+        console.error('Failed to update theme preference:', err);
+      });
     }
   };
 
@@ -2650,6 +2714,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         cartShipping,
         cartGrandTotal,
         wishlist,
+        refreshWishlist,
         toggleWishlist,
         isInWishlist,
         removeFromWishlist,

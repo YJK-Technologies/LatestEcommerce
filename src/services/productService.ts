@@ -682,3 +682,61 @@ export async function fetchProductDetailsByCode(
     return null;
   }
 }
+
+export async function fetchBestSellerProducts(
+  companyCode: string,
+  locationCode: string
+): Promise<Product[]> {
+  try {
+    const res = await apiRequest<SearchProductsApiResponse>("/productBestSellersGetAll", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+        location_code: locationCode.trim(),
+      }),
+    });
+
+    const rows: ProductSearchRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows.filter(Boolean).map((row, idx) => mapProductRow(row, idx));
+  } catch (err) {
+    console.error("Error in fetchBestSellerProducts:", err);
+    return [];
+  }
+}
+
+export async function fetchNewArrivalProducts(
+  companyCode: string,
+  locationCode: string
+): Promise<Product[]> {
+  try {
+    const res = await apiRequest<SearchProductsApiResponse>("/productNewArrivalsGetAll", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+        location_code: locationCode.trim(),
+      }),
+    });
+
+    const rows: ProductSearchRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows.filter(Boolean).map((row, idx) => mapProductRow(row, idx));
+  } catch (err) {
+    console.error("Error in fetchNewArrivalProducts:", err);
+    return [];
+  }
+}

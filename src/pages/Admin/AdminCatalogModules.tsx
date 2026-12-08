@@ -360,6 +360,19 @@ export const AdminProductsModule: React.FC = () => {
     }
   };
 
+  const openEditProductModal = (p: Product) => {
+    const rawBrand = String(p.brand || '').trim();
+    const matchedBrand = productBrandOptions.find(
+      (opt) =>
+        opt.value === rawBrand ||
+        opt.label.toLowerCase() === rawBrand.toLowerCase()
+    );
+    setEditingProduct({
+      ...p,
+      brand: matchedBrand ? matchedBrand.value : rawBrand,
+    });
+  };
+
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct || isUpdating) return;
@@ -642,7 +655,7 @@ export const AdminProductsModule: React.FC = () => {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setEditingProduct(p)}
+                              onClick={() => openEditProductModal(p)}
                               title="Edit Product"
                               className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 cursor-pointer"
                             >

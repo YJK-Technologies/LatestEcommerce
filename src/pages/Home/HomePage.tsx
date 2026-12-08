@@ -1,8 +1,12 @@
 // HomePage.tsx
 import React, { useState, useEffect } from 'react';
-import { Category } from '../../types';
+import { Category, Product } from '../../types';
 import { useShop } from '../../context/ShopContext';
 import { getCategoriesMasterApi } from '../../services/categoryService';
+import {
+  fetchBestSellerProducts,
+  fetchNewArrivalProducts,
+} from '../../services/productService';
 import { getHeroBannersApi } from '../../services/heroBannerService';
 import { ProductCard } from '../../components/Product/ProductCard';
 import { CategoryList } from './CategoryList';
@@ -89,6 +93,58 @@ export const HomePage: React.FC = () => {
   );
   const [brandsLoading, setBrandsLoading] = useState<boolean>(true);
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const [bestSellers, setBestSellers] = useState<Product[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadBestSellers = async () => {
+      try {
+        const list = await fetchBestSellerProducts(companyCode, locationCode);
+        if (isMounted) {
+          setBestSellers(list);
+        }
+      } catch (err) {
+        console.error('Failed to load best sellers:', err);
+        if (isMounted) {
+          setBestSellers([]);
+        }
+      }
+    };
+
+    loadBestSellers();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode, locationCode]);
+
+  const [newArrivalItems, setNewArrivalItems] = useState<Product[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadNewArrivals = async () => {
+      try {
+        const list = await fetchNewArrivalProducts(companyCode, locationCode);
+        if (isMounted) {
+          setNewArrivalItems(list);
+        }
+      } catch (err) {
+        console.error('Failed to load new arrivals:', err);
+        if (isMounted) {
+          setNewArrivalItems([]);
+        }
+      }
+    };
+
+    loadNewArrivals();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode, locationCode]);
 
   // Sync productsLoading state with allProducts availability
   useEffect(() => {
@@ -211,8 +267,8 @@ export const HomePage: React.FC = () => {
     return () => clearInterval(countdown);
   }, []);
 
-  const featuredBestSellers = allProducts.filter((p) => p.isBestSeller).slice(0, 8);
-  const newArrivals = allProducts.filter((p) => p.isNewArrival || p.rating >= 4.9).slice(0, 8);
+  const featuredBestSellers = bestSellers.slice(0, 8);
+  const newArrivals = newArrivalItems.slice(0, 8);
   const flashSaleItems = allProducts.filter((p) => p.discount >= 15).slice(0, 4);
 
   const handleSelectCategory = (cat: Category) => {

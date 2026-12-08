@@ -100,7 +100,8 @@ export const CheckoutPage: React.FC = () => {
     setNewAddrLine('');
   };
 
-  const handleFinalOrderPlacement = () => {
+  const handleFinalOrderPlacement = async () => {
+    if (isProcessing) return;
     setIsProcessing(true);
 
     let paymentMethodLabel = 'Instant UPI';
@@ -108,13 +109,14 @@ export const CheckoutPage: React.FC = () => {
     else if (paymentMethod === 'netbanking') paymentMethodLabel = `Net Banking (${selectedBank})`;
     else if (paymentMethod === 'cod') paymentMethodLabel = 'Cash on Delivery (COD)';
 
-    setTimeout(() => {
-      const order = placeOrder(deliverySpeed, paymentMethodLabel);
-      setIsProcessing(false);
+    try {
+      const order = await placeOrder(deliverySpeed, paymentMethodLabel);
       if (order) {
         navigate('order-success', { orderId: order.id });
       }
-    }, 1500);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   if (cart.length === 0 && !isProcessing) {

@@ -1,42 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import {
-  Star,
-  CheckCircle2,
-  EyeOff,
-  Trash2,
-  MessageSquare,
-  RotateCcw,
-  Search,
-  CreditCard,
-  Truck,
-  MapPin,
-  Download,
-  BarChart3,
-  Save,
-  Sliders,
-  Plus,
-  Pencil,
-  X,
-  Bell
-} from 'lucide-react';
-import { getStoreSettingsApi, insertStoreSettingsApi, } from '../../services/storeSettingsService';
+import {Star,CheckCircle2,EyeOff,Trash2,MessageSquare,RotateCcw,Search,CreditCard,Truck,MapPin,Download,BarChart3,Save,Sliders,Plus,Pencil,X,Bell} from 'lucide-react';
+import {getStoreSettingsApi,insertStoreSettingsApi,getUserCompanyMappingsApi,UserCompanyMappingRow,} from '../../services/storeSettingsService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import {
-  NotificationMasterItem,
-  fetchAllNotificationMastersApi,
-  insertNotificationMasterApi,
-  updateNotificationMasterApi,
-  deleteNotificationMasterApi,
-} from '../../services/notificationMasterService';
-import {
-  ServiceablePincodeItem,
-  fetchAllServiceablePincodesApi,
-  insertServiceablePincodeApi,
-  updateServiceablePincodeApi,
-  deleteServiceablePincodeApi,
-} from '../../services/serviceablePincodeService';
+import {NotificationMasterItem,fetchAllNotificationMastersApi,insertNotificationMasterApi,updateNotificationMasterApi,deleteNotificationMasterApi,} from '../../services/notificationMasterService';
+import {ServiceablePincodeItem,fetchAllServiceablePincodesApi,insertServiceablePincodeApi,updateServiceablePincodeApi,deleteServiceablePincodeApi,} from '../../services/serviceablePincodeService';
 
 export const AdminReviewsModule: React.FC = () => {
   const { adminReviews, adminModerateReview, adminDeleteReview } = useShop();
@@ -821,12 +790,65 @@ export const AdminReportsModule: React.FC = () => {
 
 export const AdminSettingsModule: React.FC = () => {
   const { storeSettings, adminUpdateStoreSettings, authUser, showToast } = useShop();
-  const [form, setForm] = useState(storeSettings);
+
+const [form, setForm] = useState({
+    ...storeSettings,
+    companyCode: String(INSERT_CONFIG.company_code),
+    locationCode: String(INSERT_CONFIG.location_code),
+    userCompanyCode: '',
+    userLocationCode: '',
+  });
+
+  const [userMappings, setUserMappings] = useState<UserCompanyMappingRow[]>([]);
+  const [mappingsLoading, setMappingsLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-const updateSettingsRef = useRef(adminUpdateStoreSettings);
+  const updateSettingsRef = useRef(adminUpdateStoreSettings);
   updateSettingsRef.current = adminUpdateStoreSettings;
+
+  // Unique companies from getusercompany
+  const companyOptions = Array.from(
+    new Map(
+      userMappings.map((m) => [
+        m.company_no,
+        { code: m.company_no, name: m.company_name },
+      ])
+    ).values()
+  );
+
+  // Locations filtered by selected User_Company_code
+  const locationOptions = Array.from(
+    new Map(
+      userMappings
+        .filter((m) => !form.userCompanyCode || m.company_no === form.userCompanyCode)
+        .map((m) => [
+          m.location_no,
+          { code: m.location_no, name: m.location_name },
+        ])
+    ).values()
+  );
+
+  const loadUserCompanyMappings = useCallback(async () => {
+    const userCode = String(
+      (authUser as any)?.user_code || authUser?.id || ''
+    );
+    setMappingsLoading(true);
+    try {
+      const list = await getUserCompanyMappingsApi(userCode);
+      setUserMappings(list);
+
+      if (list.length > 0) {
+        setForm((prev) => ({
+          ...prev,
+          userCompanyCode: prev.userCompanyCode || list[0].company_no,
+          userLocationCode: prev.userLocationCode || list[0].location_no,
+        }));
+      }
+    } finally {
+      setMappingsLoading(false);
+    }
+  }, [authUser]);
 
   const loadStoreSettings = useCallback(async () => {
     setIsLoading(true);
@@ -836,7 +858,14 @@ const updateSettingsRef = useRef(adminUpdateStoreSettings);
         INSERT_CONFIG.location_code
       );
       if (saved) {
-        setForm(saved);
+        setForm((prev) => ({
+          ...prev,
+          ...saved,
+          companyCode: saved.companyCode || INSERT_CONFIG.company_code,
+          locationCode: saved.locationCode || INSERT_CONFIG.location_code,
+          userCompanyCode: saved.userCompanyCode || prev.userCompanyCode,
+          userLocationCode: saved.userLocationCode || prev.userLocationCode,
+        }));
         updateSettingsRef.current(saved);
       }
     } finally {
@@ -845,12 +874,30 @@ const updateSettingsRef = useRef(adminUpdateStoreSettings);
   }, []);
 
   useEffect(() => {
+    loadUserCompanyMappings();
     loadStoreSettings();
-  }, [loadStoreSettings]);
+  }, [loadUserCompanyMappings, loadStoreSettings]);
+
+  const handleUserCompanyChange = (selectedCompanyCode: string) => {
+    const firstMatchingLoc = userMappings.find(
+      (m) => m.company_no === selectedCompanyCode
+    );
+    setForm((prev) => ({
+      ...prev,
+      userCompanyCode: selectedCompanyCode,
+      userLocationCode: firstMatchingLoc ? firstMatchingLoc.location_no : '',
+    }));
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
+
+    const selectedMapping = userMappings.find(
+      (m) =>
+        m.company_no === form.userCompanyCode &&
+        m.location_no === form.userLocationCode
+    );
 
     setIsSaving(true);
     try {
@@ -863,8 +910,12 @@ const updateSettingsRef = useRef(adminUpdateStoreSettings);
         enable_cod: form.enableCod ? 1 : 0,
         enable_guest_checkout: form.enableGuestCheckout ? 1 : 0,
         maintenance_mode: form.maintenanceMode ? 1 : 0,
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
+        company_code: form.companyCode.trim(),
+        location_code: form.locationCode.trim(),
+        company_name: selectedMapping?.company_name || form.companyCode.trim(),
+        location_name: selectedMapping?.location_name || form.locationCode.trim(),
+        User_Company_code: form.userCompanyCode.trim(),
+        User_Location_code: form.userLocationCode.trim(),
         created_by: String(authUser?.id || 'ADMIN'),
         created_date: new Date().toISOString(),
       });
@@ -957,6 +1008,77 @@ const updateSettingsRef = useRef(adminUpdateStoreSettings);
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 tabular-nums"
             />
           </div>
+        </div>
+
+        {/* Company & Location Fields */}
+        <div>
+          <label className="font-semibold block mb-1">Company Code *</label>
+          <input
+            type="text"
+            required
+            disabled={isSaving}
+            value={form.companyCode}
+            onChange={(e) => setForm({ ...form, companyCode: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
+          />
+        </div>
+        <div>
+          <label className="font-semibold block mb-1">Location Code *</label>
+          <input
+            type="text"
+            required
+            disabled={isSaving}
+            value={form.locationCode}
+            onChange={(e) => setForm({ ...form, locationCode: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
+          />
+        </div>
+
+        {/* User Company & User Location Dropdowns */}
+        <div>
+          <label className="font-semibold block mb-1">User Company Code *</label>
+          <select
+            required
+            disabled={isSaving || mappingsLoading}
+            value={form.userCompanyCode}
+            onChange={(e) => handleUserCompanyChange(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+          >
+            {mappingsLoading ? (
+              <option value="">Loading companies...</option>
+            ) : companyOptions.length === 0 ? (
+              <option value="">No companies mapped</option>
+            ) : (
+              companyOptions.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} - {c.name}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        <div>
+          <label className="font-semibold block mb-1">User Location Code *</label>
+          <select
+            required
+            disabled={isSaving || mappingsLoading || locationOptions.length === 0}
+            value={form.userLocationCode}
+            onChange={(e) => setForm({ ...form, userLocationCode: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+          >
+            {mappingsLoading ? (
+              <option value="">Loading locations...</option>
+            ) : locationOptions.length === 0 ? (
+              <option value="">No locations mapped</option>
+            ) : (
+              locationOptions.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.code} - {l.name}
+                </option>
+              ))
+            )}
+          </select>
         </div>
       </div>
 

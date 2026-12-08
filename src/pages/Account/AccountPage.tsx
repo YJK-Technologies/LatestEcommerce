@@ -4,8 +4,7 @@ import { useShop } from '../../context/ShopContext';
 import { Address } from '../../types';
 import { User, MapPin, Crown, ShieldCheck, Plus, Trash2, Check, LogOut, LogIn, } from 'lucide-react';
 import { fetchCountriesMaster, CountryOption, } from '../../services/attributeMasterService';
-import { createCustomerAddressLink, fetchUserCustomerDetails, } from '../../services/addressService';
-
+import {createCustomerAddressLink,fetchUserCustomerDetails,deleteCustomerAddress,setDefaultCustomerAddressApi,} from '../../services/addressService';
 const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PON001' };
 
 export const AccountPage: React.FC = () => {
@@ -30,6 +29,9 @@ export const AccountPage: React.FC = () => {
 
   const [isNewAddressOpen, setIsNewAddressOpen] = useState(false);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
+
+  const [deletingAddressId, setDeletingAddressId] = useState<string | null>(null);
+  const [settingDefaultId, setSettingDefaultId] = useState<string | null>(null);
 
   const [addrName, setAddrName] = useState(userProfile.name);
   const [addrPhone, setAddrPhone] = useState(userProfile.phone);
@@ -144,10 +146,68 @@ export const AccountPage: React.FC = () => {
     }
   };
 
-  const handleSetDefaultLocal = (id: string) => {
-    setSavedAddresses((prev) =>
-      prev.map((item) => ({ ...item, isDefault: item.id === id }))
-    );
+const handleSetDefaultAddress = async (addr: Address) => {
+    if (settingDefaultId === addr.id) return;
+
+    const keyfield = String((addr as any).keyfield || addr.id || '').trim();
+    const customerCode = String(
+      (addr as any).customer_code || (addr as any).customerCode || ''
+    ).trim();
+
+    if (!keyfield || !customerCode) {
+      showToast?.('Missing keyfield or customer code for this address', 'error');
+      return;
+    }
+
+    setSettingDefaultId(addr.id);
+    try {
+      const res = await setDefaultCustomerAddressApi({
+        customer_code: customerCode,
+        company_code: INSERT_CONFIG.company_code,
+        keyfield,
+        modified_by: userProfile.email || userProfile.name || userCode,
+      });
+
+      showToast?.(res.message || 'Default address updated', 'success');
+      await loadBackendAddresses();
+    } catch (error: any) {
+      showToast?.(error?.message || 'Unable to set default address', 'error');
+    } finally {
+      setSettingDefaultId(null);
+    }
+  };
+
+  const handleRemoveAddress = async (addr: Address) => {
+    if (deletingAddressId === addr.id) return;
+
+    const keyfield = String((addr as any).keyfield || addr.id || '').trim();
+    const customerCode = String(
+      (addr as any).customer_code || (addr as any).customerCode || ''
+    ).trim();
+
+    if (!keyfield || !customerCode) {
+      showToast?.('Missing keyfield or customer code for this address', 'error');
+      return;
+    }
+
+    setDeletingAddressId(addr.id);
+    try {
+      const res = await deleteCustomerAddress({
+        keyfield,
+        customer_code: customerCode,
+        company_code: INSERT_CONFIG.company_code,
+        modified_by: userProfile.email || userProfile.name || userCode,
+      });
+
+      showToast?.(res.message || 'Address removed successfully', 'success');
+
+      // Re-fetch fresh list from getUserCustomerDetails
+      await loadBackendAddresses();
+    } catch (error: any) {
+      showToast?.(error?.message || 'Unable to delete address', 'error');
+    } finally {
+      setDeletingAddressId(null);
+    }
   };
 
   if (!isAuthenticated) {
@@ -357,10 +417,12 @@ export const AccountPage: React.FC = () => {
                     </span>
                   ) : (
                     <button
-                      onClick={() => handleSetDefaultLocal(addr.id)}
-                      className="text-[11px] text-indigo-600 hover:underline cursor-pointer"
+                      type="button"
+                      disabled={settingDefaultId === addr.id}
+                      onClick={() => handleSetDefaultAddress(addr)}
+                      className="text-[11px] text-indigo-600 hover:underline cursor-pointer disabled:opacity-50"
                     >
-                      Set as Default
+                      {settingDefaultId === addr.id ? 'Updating...' : 'Set as Default'}
                     </button>
                   )}
                 </div>
@@ -379,16 +441,15 @@ export const AccountPage: React.FC = () => {
 
                 <div className="pt-2 flex justify-end">
                   <button
-                    onClick={() =>
-                      setSavedAddresses((prev) =>
-                        prev.filter((a) => a.id !== addr.id)
-                      )
-                    }
-                    disabled={addr.isDefault}
+                    type="button"
+                    onClick={() => handleRemoveAddress(addr)}
+                    disabled={addr.isDefault || deletingAddressId === addr.id}
                     className="text-rose-500 hover:text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-30"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove</span>
+                    <span>
+                      {deletingAddressId === addr.id ? 'Removing...' : 'Remove'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -432,7 +493,7 @@ export const AccountPage: React.FC = () => {
                 </div>
               </div>
 
-<div>
+              <div>
                 <label className="font-semibold block mb-1">Street Address 1</label>
                 <input
                   type="text"

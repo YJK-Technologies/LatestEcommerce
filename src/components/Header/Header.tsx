@@ -1,29 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+// Header.tsx
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Address } from '../../types';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import { fetchUserCustomerDetails } from '../../services/addressService';
+import { getStoreSettingsApi } from '../../services/storeSettingsService';
 import { useShop } from '../../context/ShopContext';
-import {
-  Search,
-  MapPin,
-  Heart,
-  ShoppingBag,
-  Bell,
-  User,
-  Sun,
-  Moon,
-  ChevronDown,
-  Layers,
-  Sparkles,
-  Percent,
-  SlidersHorizontal,
-  ShieldCheck,
-  Package,
-  HelpCircle,
-  X,
-  ArrowRight,
-  TrendingUp,
-  Clock,
-  LogOut,
-  LogIn,
-} from 'lucide-react';
+import {Search,MapPin,Heart,ShoppingBag,Bell,User,Sun,Moon,ChevronDown,Layers,Sparkles,Percent,SlidersHorizontal,ShieldCheck,Package,HelpCircle,X,ArrowRight,TrendingUp,Clock,LogOut,LogIn,} from 'lucide-react';
 
 export const Header: React.FC = () => {
   const {
@@ -57,6 +39,7 @@ export const Header: React.FC = () => {
     selectedAddressId,
     setSelectedAddressId,
     setSelectedCategorySlug,
+    storeSettings,
   } = useShop();
 
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -66,6 +49,131 @@ export const Header: React.FC = () => {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const [brandName, setBrandName] = useState(storeSettings?.storeName || 'YJK');
+  const [brandLogo, setBrandLogo] = useState<string>(
+    (storeSettings as any)?.companyLogo || ''
+  );
+
+  const [failedCatImages, setFailedCatImages] = useState<Record<string, boolean>>({});
+
+  const [backendAddresses, setBackendAddresses] = useState<Address[]>([]);
+  const [addressesLoading, setAddressesLoading] = useState(false);
+  const [detectedLocation, setDetectedLocation] = useState<{
+    city: string;
+    pincode: string;
+    state?: string;
+  } | null>(null);
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+
+  const userCode = String(
+    (userProfile as any)?.user_code ||
+      (userProfile as any)?.id ||
+      userProfile?.email ||
+      ''
+  );
+
+  // Sync brand name & company logo from tbl_store_settings + tbl_company_info_hdr
+  useEffect(() => {
+    let active = true;
+    getStoreSettingsApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code)
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.storeName) setBrandName(data.storeName);
+        if (data.companyLogo) setBrandLogo(data.companyLogo);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Also reflect live updates if admin edits storeSettings in the same session
+  useEffect(() => {
+    if (storeSettings?.storeName) {
+      setBrandName(storeSettings.storeName);
+    }
+    if ((storeSettings as any)?.companyLogo) {
+      setBrandLogo((storeSettings as any).companyLogo);
+    }
+  }, [storeSettings]);
+
+  // Fallback: detect current GPS location + reverse geocode city & pincode
+  const detectCurrentLocation = useCallback(() => {
+    if (!navigator.geolocation) return;
+    setIsDetectingLocation(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+          );
+          const data = await res.json();
+          const addr = data?.address || {};
+          const city =
+            addr.city ||
+            addr.town ||
+            addr.village ||
+            addr.county ||
+            addr.state_district ||
+            'Current Location';
+          const pincode = addr.postcode || '';
+          const state = addr.state || '';
+          setDetectedLocation({ city, pincode, state });
+        } catch {
+          setDetectedLocation({ city: 'Current Location', pincode: '' });
+        } finally {
+          setIsDetectingLocation(false);
+        }
+      },
+      () => {
+        setIsDetectingLocation(false);
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  }, []);
+
+  // Load saved addresses for the logged-in user; fallback to current location if none
+  const loadUserAddresses = useCallback(async () => {
+    if (!isAuthenticated || !userCode) {
+      setBackendAddresses([]);
+      detectCurrentLocation();
+      return;
+    }
+
+    setAddressesLoading(true);
+    try {
+      const list = await fetchUserCustomerDetails(
+        {
+          company_code: INSERT_CONFIG.company_code,
+          user_code: userCode,
+          location_code: INSERT_CONFIG.location_code,
+        },
+        userProfile?.phone || ''
+      );
+
+      setBackendAddresses(list);
+
+      if (list.length > 0) {
+        const defaultAddr = list.find((a) => a.isDefault) || list[0];
+        setSelectedAddressId(defaultAddr.id);
+      } else {
+        detectCurrentLocation();
+      }
+    } catch {
+      // No customer_code linked or no addresses found -> show current location
+      setBackendAddresses([]);
+      detectCurrentLocation();
+    } finally {
+      setAddressesLoading(false);
+    }
+  }, [isAuthenticated, userCode, userProfile?.phone, setSelectedAddressId, detectCurrentLocation]);
+
+  useEffect(() => {
+    loadUserAddresses();
+  }, [loadUserAddresses]);
 
   const desktopSearchRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
@@ -111,7 +219,24 @@ export const Header: React.FC = () => {
   };
 
   const currentAddress =
-    addresses.find((a) => a.id === selectedAddressId) || addresses[0];
+    backendAddresses.find((a) => a.id === selectedAddressId) ||
+    backendAddresses.find((a) => a.isDefault) ||
+    backendAddresses[0] ||
+    null;
+
+  const deliverToLabel = currentAddress
+    ? currentAddress.name?.split(' ')[0] || 'User'
+    : isAuthenticated
+    ? userProfile?.name?.split(' ')[0] || 'User'
+    : 'Current Location';
+
+  const deliverToLocationText = currentAddress
+    ? `${currentAddress.city} ${currentAddress.pincode}`.trim()
+    : detectedLocation
+    ? `${detectedLocation.city} ${detectedLocation.pincode}`.trim()
+    : isDetectingLocation
+    ? 'Detecting...'
+    : 'Select Location';
 
   const visibleCategoriesCount = categoriesList.filter((c) => c.status !== 'Hidden').length;
 
@@ -267,12 +392,20 @@ export const Header: React.FC = () => {
               }}
               className="flex items-center gap-1.5 sm:gap-2 group cursor-pointer text-left shrink-0"
             >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-bold text-lg sm:text-xl shadow-md group-hover:scale-105 transition-transform">
-                Y
-              </div>
+              {brandLogo ? (
+                <img
+                  src={brandLogo}
+                  alt={brandName}
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain bg-white p-1 shadow-md group-hover:scale-105 transition-transform"
+                />
+              ) : (
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-bold text-lg sm:text-xl shadow-md group-hover:scale-105 transition-transform">
+                  {brandName.charAt(0).toUpperCase()}
+                </div>
+              )}
               <div>
                 <span className="text-xl sm:text-2xl font-extrabold tracking-tight font-display bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-slate-200 bg-clip-text text-transparent leading-none block">
-                  YJK
+                  {brandName}
                 </span>
                 <span className="block text-[8px] sm:text-[9px] uppercase tracking-widest font-semibold text-indigo-800 dark:text-indigo-400 mt-0.5">
                   Grand Luxury
@@ -283,16 +416,19 @@ export const Header: React.FC = () => {
             {/* Delivery Location Selector (Tablet & Desktop) */}
             <button
               type="button"
-              onClick={() => setIsLocationModalOpen(true)}
+              onClick={() => {
+                setIsLocationModalOpen(true);
+                loadUserAddresses();
+              }}
               className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
             >
               <MapPin className="w-4 h-4 text-indigo-700 dark:text-indigo-400 shrink-0" />
               <div className="text-xs leading-tight">
                 <span className="text-slate-500 dark:text-slate-400 block text-[10px]">
-                  Deliver to {currentAddress?.name?.split(' ')[0] || 'Guest'}
+                  Deliver to {deliverToLabel}
                 </span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate max-w-[130px]">
-                  {currentAddress?.city} {currentAddress?.pincode}
+                <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate max-w-[140px]">
+                  {deliverToLocationText}
                 </span>
               </div>
             </button>
@@ -652,12 +788,17 @@ export const Header: React.FC = () => {
         <div ref={mobileSearchRef} className="sm:hidden mt-2.5 flex items-center gap-2 relative">
           <button
             type="button"
-            onClick={() => setIsLocationModalOpen(true)}
-            className="flex items-center gap-1 px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 max-w-[104px]"
+            onClick={() => {
+              setIsLocationModalOpen(true);
+              loadUserAddresses();
+            }}
+            className="flex items-center gap-1 px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 max-w-[110px]"
             title="Select Delivery Location"
           >
             <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <span className="truncate">{currentAddress?.city || 'Location'}</span>
+            <span className="truncate">
+              {currentAddress?.city || detectedLocation?.city || 'Location'}
+            </span>
           </button>
 
           <form
@@ -709,29 +850,22 @@ export const Header: React.FC = () => {
               <ChevronDown className="w-3.5 h-3.5 opacity-70" />
             </button>
 
-            {[
-              { label: 'Mobiles & Tablets', slug: 'mobiles-tablets' },
-              { label: 'Laptops', slug: 'laptops-computers' },
-              { label: 'Audio & Hi-Fi', slug: 'audio-headphones' },
-              { label: 'Watches', slug: 'watches' },
-              { label: "Men's Fashion", slug: 'mens-clothing' },
-              { label: "Women's Fashion", slug: 'womens-clothing' },
-              { label: 'Furniture', slug: 'furniture' },
-              { label: 'Appliances', slug: 'appliances' },
-              { label: 'Gourmet', slug: 'grocery-food' },
-            ].map((cat) => (
-              <button
-                key={cat.slug}
-                type="button"
-                onClick={() => {
-                  setSelectedCategorySlug(cat.slug);
-                  navigate('products', { cat: cat.label });
-                }}
-                className="whitespace-nowrap px-2 py-1 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-              >
-                {cat.label}
-              </button>
-            ))}
+            {categoriesList
+              .filter((c) => c.status !== 'Hidden')
+              .slice(0, 9)
+              .map((cat) => (
+                <button
+                  key={cat.id || cat.slug}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategorySlug(cat.slug);
+                    navigate('products', { cat: cat.name });
+                  }}
+                  className="whitespace-nowrap px-2 py-1 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                >
+                  {cat.name}
+                </button>
+              ))}
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -762,10 +896,10 @@ export const Header: React.FC = () => {
             <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display truncate">
-                  YJK Department Directory
+                  {brandName} Categories
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  Browse over {visibleCategoriesCount} luxury curated departments and premium international brand boutiques.
+                  Browse over {visibleCategoriesCount} luxury curated Categories and premium international brand boutiques.
                 </p>
               </div>
               <button
@@ -795,12 +929,21 @@ export const Header: React.FC = () => {
                       }}
                       className="flex items-center gap-3 w-full text-left cursor-pointer mb-2"
                     >
-                      <img
-                        src={cat.image}
-                        alt={cat.name}
-                        referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
-                      />
+                      {cat.image && cat.image.trim() && !failedCatImages[cat.id] ? (
+                        <img
+                          src={cat.image}
+                          alt={cat.name}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedCatImages((prev) => ({ ...prev, [cat.id]: true }))
+                          }
+                          className="w-10 h-10 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
+                          <ShoppingBag className="w-4 h-4" />
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
                           {cat.name}
@@ -859,37 +1002,68 @@ export const Header: React.FC = () => {
             </p>
 
             <div className="space-y-3 mb-6">
-              {addresses.map((addr) => (
-                <div
-                  key={addr.id}
-                  onClick={() => {
-                    setSelectedAddressId(addr.id);
-                    setIsLocationModalOpen(false);
-                  }}
-                  className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                    selectedAddressId === addr.id
-                      ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {addr.name} ({addr.type})
-                    </span>
-                    {addr.isDefault && (
-                      <span className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-1.5 py-0.5 rounded font-medium shrink-0">
-                        Default
+              {addressesLoading ? (
+                <div className="py-6 text-center text-xs text-slate-500">
+                  Loading saved addresses...
+                </div>
+              ) : backendAddresses.length > 0 ? (
+                backendAddresses.map((addr) => (
+                  <div
+                    key={addr.id}
+                    onClick={() => {
+                      setSelectedAddressId(addr.id);
+                      setIsLocationModalOpen(false);
+                    }}
+                    className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+                      currentAddress?.id === addr.id
+                        ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {addr.name} ({addr.type})
                       </span>
-                    )}
+                      {addr.isDefault && (
+                        <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-medium shrink-0">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-1">
+                      {addr.addressLine}
+                      {addr.locality ? `, ${addr.locality}` : ''}
+                    </p>
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
+                      {[addr.city, addr.state].filter(Boolean).join(', ')}
+                      {addr.pincode ? ` - ${addr.pincode}` : ''}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-1">
-                    {addr.addressLine}, {addr.locality}
-                  </p>
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
-                    {addr.city}, {addr.state} - {addr.pincode}
+                ))
+              ) : (
+                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-indigo-600" />
+                      Current Location
+                    </span>
+                    <button
+                      type="button"
+                      onClick={detectCurrentLocation}
+                      className="text-[11px] text-indigo-600 hover:underline font-semibold cursor-pointer"
+                    >
+                      {isDetectingLocation ? 'Detecting...' : 'Refresh GPS'}
+                    </button>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-400">
+                    {detectedLocation
+                      ? [detectedLocation.city, detectedLocation.state, detectedLocation.pincode]
+                          .filter(Boolean)
+                          .join(', ')
+                      : 'No saved addresses found for this account. Allow location access or add a delivery address below.'}
                   </p>
                 </div>
-              ))}
+              )}
             </div>
 
             <button

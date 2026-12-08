@@ -2609,7 +2609,7 @@ const productUpdate = async (req, res) => {
       .input("delivery_estimate", sql.NVarChar, delivery_estimate || "")
       .input("product_description", sql.NVarChar, product_description || "")
       .input("tag_name", sql.NVarChar, tag_name || "")
-      .input("created_by", sql.NVarChar, created_by)
+      .input("modified_by", sql.NVarChar, modified_by)
       .query(`EXEC [dbo].[sp_item_brand_info_Test]  @mode, @company_code, @location_code, @Item_code, @Item_variant, @Item_name,
       @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
       @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
@@ -2617,7 +2617,7 @@ const productUpdate = async (req, res) => {
       '', @item_group_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer,
       @free_delivery, @delivery_estimate, @product_description, @tag_name, '', @modified_by, '', '', '', '', NULL, NULL, NULL, NULL`);
 
-    res.status(200).json({ success: true, message: "product inserted successfully" });
+    res.status(200).json({ success: true, message: "product updated successfully" });
   } catch (err) {
     console.error("Error during product insert:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
@@ -3805,12 +3805,55 @@ const hero_bannersLoopDelete = async (req, res) => {
   }
 };
 
-const store_settingsInsert = async (req, res) => {
-  const {  store_name, support_email, support_phone, gst_rate, free_shipping_threshold, enable_cod, enable_guest_checkout, maintenance_mode, company_code, location_code, created_by, created_date } = req.body;
+const store_settingsGet = async (req, res) => {
+  const { company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
-    await pool.request()
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "S")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(
+        `EXEC sp_store_settings_test @mode, 0, '', '', '', 0, 0, 0, 0, 0, @company_code, @location_code, '', '', '', '', '', NULL, '', NULL`
+      );
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset);
+    } else {
+      res.status(404).json("Data not found");
+    }
+  } catch (err) {
+    console.error("Error during store settings search:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const store_settingsInsert = async (req, res) => {
+  const {
+    store_name,
+    support_email,
+    support_phone,
+    gst_rate,
+    free_shipping_threshold,
+    enable_cod,
+    enable_guest_checkout,
+    maintenance_mode,
+    company_code,
+    location_code,
+    company_name,
+    location_name,
+    User_Company_code,
+    User_Location_code,
+    created_by,
+    created_date,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool
+      .request()
       .input("mode", sql.NVarChar, "I")
       .input("store_name", sql.NVarChar, store_name)
       .input("support_email", sql.NVarChar, support_email)
@@ -3822,9 +3865,15 @@ const store_settingsInsert = async (req, res) => {
       .input("maintenance_mode", sql.Bit, maintenance_mode)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
+      .input("company_name", sql.NVarChar, company_name || company_code || "")
+      .input("location_name", sql.NVarChar, location_name || location_code || "")
+      .input("User_Company_code", sql.NVarChar, User_Company_code || "")
+      .input("User_Location_code", sql.NVarChar, User_Location_code || "")
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_store_settings @mode, 0, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @company_code, @location_code, @created_by, @created_date, '', ''`);
+      .query(
+        `EXEC sp_store_settings_test @mode, 0, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @company_code, @location_code, @company_name, @location_name, @User_Company_code, @User_Location_code, @created_by, @created_date, '', NULL`
+      );
 
     res.status(200).json({ success: true, message: "store settings inserted successfully" });
   } catch (err) {
@@ -3834,11 +3883,30 @@ const store_settingsInsert = async (req, res) => {
 };
 
 const store_settingsUpdate = async (req, res) => {
-  const { setting_id, store_name, support_email, support_phone, gst_rate, free_shipping_threshold, enable_cod, enable_guest_checkout, maintenance_mode, company_code, location_code, modified_by, modified_date } = req.body;
+  const {
+    setting_id,
+    store_name,
+    support_email,
+    support_phone,
+    gst_rate,
+    free_shipping_threshold,
+    enable_cod,
+    enable_guest_checkout,
+    maintenance_mode,
+    company_code,
+    location_code,
+    company_name,
+    location_name,
+    User_Company_code,
+    User_Location_code,
+    modified_by,
+    modified_date,
+  } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
-    await pool.request()
+    await pool
+      .request()
       .input("mode", sql.NVarChar, "U")
       .input("setting_id", sql.Int, setting_id)
       .input("store_name", sql.NVarChar, store_name)
@@ -3851,9 +3919,15 @@ const store_settingsUpdate = async (req, res) => {
       .input("maintenance_mode", sql.Bit, maintenance_mode)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
+      .input("company_name", sql.NVarChar, company_name || company_code || "")
+      .input("location_name", sql.NVarChar, location_name || location_code || "")
+      .input("User_Company_code", sql.NVarChar, User_Company_code || "")
+      .input("User_Location_code", sql.NVarChar, User_Location_code || "")
       .input("modified_by", sql.NVarChar, modified_by)
       .input("modified_date", sql.DateTime, modified_date)
-      .query(`EXEC sp_store_settings @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+      .query(
+        `EXEC sp_store_settings_test @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @company_code, @location_code, @company_name, @location_name, @User_Company_code, @User_Location_code, '', NULL, @modified_by, @modified_date`
+      );
 
     res.status(200).json({ success: true, message: "store settings updated successfully" });
   } catch (err) {
@@ -3867,12 +3941,15 @@ const store_settingsDelete = async (req, res) => {
 
   try {
     const pool = await sql.connect(dbConfig);
-    await pool.request()
+    await pool
+      .request()
       .input("mode", sql.NVarChar, "D")
       .input("setting_id", sql.Int, setting_id)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_store_settings @mode, @setting_id, '', '', '', 0, 0, '', '', '', @company_code, @location_code, '', '', '', ''`);
+      .query(
+        `EXEC sp_store_settings_test @mode, @setting_id, '', '', '', 0, 0, 0, 0, 0, @company_code, @location_code, '', '', '', '', '', NULL, '', NULL`
+      );
 
     res.status(200).json({ success: true, message: "store settings deleted successfully" });
   } catch (err) {
@@ -5263,28 +5340,6 @@ const offer_campaignsGet = async (req, res) => {
   }
 };
 
-const store_settingsGet = async (req, res) => {
-  const { company_code, location_code } = req.body;
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    const result = await pool
-      .request()
-      .input("mode", sql.NVarChar, "S")
-      .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_store_settings @mode, 0, '', '', '', 0, 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`);
-
-    if (result.recordset.length > 0) {
-      res.status(200).json(result.recordset);
-    } else {
-      res.status(404).json("Data not found");
-    }
-  } catch (err) {
-    console.error("Error during store settings search:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
 //Code added By Ramya  on 05-12-2026
 
 //Code added By Dinesh Gokul on 05-12-2026
@@ -5403,7 +5458,7 @@ const cartDelete = async (req, res) => {
 };
 
 const productStorefrontGetAll = async (req, res) => {
-  const { company_code, location_code } = req.body;
+  const { company_code, location_code, Item_code } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
@@ -5412,7 +5467,10 @@ const productStorefrontGetAll = async (req, res) => {
       .input("mode", sql.NVarChar, "SF")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .input("Item_code", sql.NVarChar, Item_code || "")
+      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, @Item_code, '', 
+        '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', 
+        '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     if (result.recordsets && result.recordsets[0]?.length > 0) {
       return res.status(200).json(result.recordsets);
@@ -5510,6 +5568,274 @@ const serviceable_pincodesGetAll = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul on 05-12-2026
+//Code added By SakthiGanesh J on 07-12-2026
+const customerdeleteData = async (req, res) => {
+  const keyfieldsToDelete = req.body.keyfieldsToDelete;
+  const company_code = req.body.company_code || req.headers['company-code'];
+  const modified_by = req.body.modified_by || req.headers['modified-by'];
+
+  if (!keyfieldsToDelete || !keyfieldsToDelete.length) {
+    return res.status(400).json({ message: "Invalid or empty keyfieldsToDelete array." });
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig); // matches your other controllers
+
+    for (const deletedRow of keyfieldsToDelete) {
+      await pool
+        .request()
+        .input("keyfield", sql.NVarChar, deletedRow.keyfield)
+        .input("customer_code", sql.NVarChar, deletedRow.customer_code)
+        .input("company_code", sql.NVarChar, company_code)
+        .input("modified_by", sql.NVarChar, modified_by)
+        .query(`EXEC sp_customer_details_info 'LED',@customer_code,@company_code,'','','','','','','','','','','','','','','','','',0,'','','','','','','',@keyfield,'','',@modified_by,NULL,NULL,NULL,null,null,null,null,null`);
+    }
+
+    res.status(200).json({ success: true, message: "Customer data deleted successfully" });
+  } catch (err) {
+    console.error("Error in customerdeleteData:", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const setDefaultCustomerAddress = async (req, res) => {
+  const { customer_code, company_code, keyfield, modified_by } = req.body;
+
+  if (!customer_code || !company_code || !keyfield) {
+    return res.status(400).json({
+      success: false,
+      message: "customer_code, company_code, and keyfield are required",
+    });
+  }
+
+  try {
+    const pool = await connection.connectToDatabase();
+
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "LEDU")
+      .input("customer_code", sql.NVarChar, customer_code)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("keyfield", sql.NVarChar, keyfield)
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(
+        `EXEC sp_customer_details_info @mode, @customer_code, @company_code, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 0, '', '', '', '', '', '', 'Yes', @keyfield, '', '', @modified_by, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+      );
+
+    res.status(200).json({
+      success: true,
+      message: "Default address updated successfully",
+    });
+  } catch (err) {
+    console.error("Error in setDefaultCustomerAddress:", err);
+    res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+const getusercompany = async (req, res) => {
+  const { user_code } = req.body;
+  let pool;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "UCL") // Insert mode
+      .input("user_code", sql.NVarChar, user_code)
+      .query(
+        `EXEC sp_user_company_mapping @mode,'',@user_code,'','','',0,'','','',
+                              NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL`);
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); // 200 OK if data is found
+    } else {
+      res.status(404).json("Data not found"); // 404 Not Found if no data is found
+    }
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+//Code ended By SakthiGanesh J on 07-12-2026
+
+//Code added By Dinesh Gokul on 07-12-2026
+const productBestSellersGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "BS")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during productBestSellersGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const productNewArrivalsGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "NA")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during productNewArrivalsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const user_add_infoUpdate = async (req, res) => {
+  const {  user_code,  full_name,  membership_tier,  total_orders,  total_spent,  saved_card_preview,  preferred_theme,  customer_code,  company_code,  location_code,  modified_by,} = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("user_code", sql.NVarChar, user_code || "")
+      .input("full_name", sql.NVarChar, full_name || "")
+      .input("membership_tier", sql.NVarChar, membership_tier || "Standard")
+      .input("total_orders", sql.Int, Number(total_orders) || 0)
+      .input("total_spent", sql.Decimal(18, 2), Number(total_spent) || 0)
+      .input("saved_card_preview", sql.NVarChar, saved_card_preview || "")
+      .input("preferred_theme", sql.NVarChar, preferred_theme || "Light")
+      .input("customer_code", sql.NVarChar, customer_code || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || user_code || "")
+      .query(`EXEC sp_user_add_info @mode, @user_code, @full_name, '', @membership_tier, @total_orders, @total_spent, @saved_card_preview, @preferred_theme, '', @customer_code, @company_code, @location_code, '', '', @modified_by, ''`);
+
+    res.status(200).json({ success: true, message: "user add info updated successfully" });
+  } catch (err) {
+    console.error("Error during user_add_infoUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const ordersCreate = async (req, res) => {
+  const { header, items } = req.body;
+  if (!header || !Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ success: false, message: "Order header and items are required" });
+  }
+
+  let transaction;
+  try {
+    const pool = await sql.connect(dbConfig);
+    transaction = new sql.Transaction(pool);
+    await transaction.begin();
+
+    // 1. Insert Order Header
+    const hdrReq = new sql.Request(transaction);
+    const hdrResult = await hdrReq
+      .input("mode", sql.NVarChar, "I")
+      .input("order_id", sql.NVarChar, header.order_id || "")
+      .input("order_number", sql.NVarChar, header.order_number)
+      .input("user_id", sql.NVarChar, header.user_id || "")
+      .input("order_date", sql.DateTime, header.order_date || new Date().toISOString())
+      .input("subtotal_amount", sql.Decimal(18, 2), Number(header.subtotal_amount) || 0)
+      .input("product_discount", sql.Decimal(18, 2), Number(header.product_discount) || 0)
+      .input("coupon_code", sql.NVarChar, header.coupon_code || "")
+      .input("coupon_discount", sql.Decimal(18, 2), Number(header.coupon_discount) || 0)
+      .input("shipping_fee", sql.Decimal(18, 2), Number(header.shipping_fee) || 0)
+      .input("tax_amount", sql.Decimal(18, 2), Number(header.tax_amount) || 0)
+      .input("total_amount", sql.Decimal(18, 2), Number(header.total_amount) || 0)
+      .input("delivery_address_id", sql.NVarChar, header.delivery_address_id || "")
+      .input("recipient_name", sql.NVarChar, header.recipient_name || "")
+      .input("recipient_phone", sql.NVarChar, header.recipient_phone || "")
+      .input("delivery_speed", sql.NVarChar, header.delivery_speed || "Standard")
+      .input("payment_method", sql.NVarChar, header.payment_method || "")
+      .input("payment_status", sql.NVarChar, header.payment_status || "Pending")
+      .input("order_status", sql.NVarChar, header.order_status || "Order Placed")
+      .input("estimated_delivery", sql.NVarChar, header.estimated_delivery || "")
+      .input("company_code", sql.NVarChar, header.company_code)
+      .input("location_code", sql.NVarChar, header.location_code)
+      .input("created_by", sql.NVarChar, header.created_by || header.user_id || "GUEST")
+      .input("created_date", sql.DateTime, new Date().toISOString())
+      .query(`EXEC sp_orders_hdr @mode, @order_id, @order_number, @user_id, @order_date, @subtotal_amount, @product_discount, @coupon_code, @coupon_discount, @shipping_fee, @tax_amount, @total_amount, @delivery_address_id, @recipient_name, @recipient_phone, @delivery_speed, @payment_method, @payment_status, @order_status, @estimated_delivery, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    const generatedOrderId = String(hdrResult.recordset?.[0]?.order_id || header.order_id || "").trim();
+    if (!generatedOrderId) {
+      throw new Error("Order ID was not returned by sp_orders_hdr");
+    }
+
+    // 2. Insert Order Detail Line Items
+    for (const item of items) {
+      const dtlReq = new sql.Request(transaction);
+      await dtlReq
+        .input("mode", sql.NVarChar, "I")
+        .input("order_id", sql.NVarChar, generatedOrderId)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("product_title", sql.NVarChar, item.product_title)
+        .input("brand_name", sql.NVarChar, item.brand_name || "Standard")
+        .input("product_uom", sql.NVarChar, item.product_uom || "PCS")
+        .input("product_quantity", sql.Int, Number(item.product_quantity) || 1)
+        .input("unit_original_price", sql.Decimal(18, 2), Number(item.unit_original_price) || 0)
+        .input("unit_selling_price", sql.Decimal(18, 2), Number(item.unit_selling_price) || 0)
+        .input("line_total_amount", sql.Decimal(18, 2), Number(item.line_total_amount) || 0)
+        .input("selected_color", sql.NVarChar, item.selected_color || "")
+        .input("selected_size", sql.NVarChar, item.selected_size || "")
+        .input("selected_storage", sql.NVarChar, item.selected_storage || "")
+        .input("company_code", sql.NVarChar, header.company_code)
+        .input("location_code", sql.NVarChar, header.location_code)
+        .input("created_by", sql.NVarChar, header.created_by || header.user_id || "GUEST")
+        .input("created_date", sql.DateTime, new Date().toISOString())
+        .query(`EXEC sp_order_details @mode, @order_id, @product_id, @product_title, @brand_name, @product_uom, @product_quantity, @unit_original_price, @unit_selling_price, @line_total_amount, @selected_color, @selected_size, @selected_storage, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+
+    await transaction.commit();
+    res.status(200).json({
+      success: true,
+      order_id: generatedOrderId,
+      message: "Order placed successfully",
+    });
+  } catch (err) {
+    if (transaction) {
+      try { await transaction.rollback(); } catch { /* ignore */ }
+    }
+    console.error("Error in ordersCreate:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const ordersGetAll = async (req, res) => {
+  const { company_code, location_code, user_id } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const hdrRes = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .query(`EXEC sp_orders_hdr @mode, '', '', '', NULL, 0, 0, '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', '', '', NULL, '', NULL`);
+
+    const dtlRes = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .query(`EXEC sp_order_details @mode, '', '', '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', NULL, '', NULL`);
+
+    const headers = (hdrRes.recordset || []).filter((h) => {
+      const matchCompany = !company_code || String(h.company_code || "").trim() === String(company_code).trim();
+      const matchLocation = !location_code || String(h.location_code || "").trim() === String(location_code).trim();
+      const matchUser = !user_id || String(h.user_id || "").trim() === String(user_id).trim();
+      return matchCompany && matchLocation && matchUser;
+    });
+
+    const details = dtlRes.recordset || [];
+    res.status(200).json({ success: true, headers, details });
+  } catch (err) {
+    console.error("Error in ordersGetAll:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 07-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -5712,6 +6038,14 @@ module.exports = {
   couponsGetAll,
   delivery_carriersGetAll,
   notification_masterGetAll,
-  serviceable_pincodesGetAll
+  serviceable_pincodesGetAll,
+  customerdeleteData,
+  setDefaultCustomerAddress,
+  getusercompany,
+  productBestSellersGetAll,
+  productNewArrivalsGetAll,
+  user_add_infoUpdate,
+  ordersCreate,
+  ordersGetAll,
 
 };

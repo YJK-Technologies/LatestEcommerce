@@ -160,9 +160,16 @@ import {
   updateDeliveryCarrierApi,
   deleteDeliveryCarrierApi,
 } from '../services/deliveryCarrierService';
-import { fetchWishlistItemsApi } from '../services/wishlistService';
+import {
+  fetchWishlistItemsApi,
+  deleteWishlistItemApi,
+} from '../services/wishlistService';
 import { updateUserAddInfoApi } from '../services/userAddInfoService';
 import { createOrderApi, fetchAllOrdersApi } from '../services/orderService';
+import {
+  fetchUserCustomerDetails,
+  createCustomerAddressLink,
+} from '../services/addressService';
 
 export interface Toast {
   id: string;
@@ -255,7 +262,7 @@ interface ShopContextType {
   // Wishlist
   wishlist: Product[];
   refreshWishlist: () => Promise<void>;
-  toggleWishlist: (product: Product) => void;
+  toggleWishlist: (product: Product) => Promise<void>;
   isInWishlist: (productId: string) => boolean;
   removeFromWishlist: (productId: string) => void;
 
@@ -274,7 +281,9 @@ interface ShopContextType {
 
   // Addresses
   addresses: Address[];
-  addAddress: (address: Omit<Address, 'id'>) => void;
+  addressesLoading: boolean;
+  refreshAddresses: () => Promise<void>;
+  addAddress: (address: Omit<Address, 'id'> & { country?: string }) => Promise<boolean>;
   updateAddress: (address: Address) => void;
   deleteAddress: (id: string) => void;
   setDefaultAddress: (id: string) => void;
@@ -284,9 +293,18 @@ interface ShopContextType {
   // Orders
   orders: Order[];
   placeOrder: (
-    speed: 'Standard' | 'Express' | 'Scheduled',
-    paymentMethod: string
-  ) => Promise<Order | null>; 
+  speed: 'Standard' | 'Express' | 'Scheduled',
+  paymentMethod: string,
+  backendSummary?: {
+    subtotal_amount: number;
+    product_discount: number;
+    coupon_code: string | null;
+    coupon_discount: number;
+    shipping_fee: number;
+    tax_amount: number;
+    total_amount: number;
+  }
+) => Promise<Order | null>;
   cancelOrder: (orderId: string) => void;
   returnOrder: (orderId: string) => void;
   adminUpdateOrderStatus: (orderId: string, status: OrderStatus) => void;
@@ -1195,10 +1213,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Wishlist
   const [wishlist, setWishlist] = useState<Product[]>([]);
+  const [wishlistIdMap, setWishlistIdMap] = useState<Record<string, number>>({});
 
   const refreshWishlist = async () => {
     if (!isAuthenticated || !authUser?.id) {
       setWishlist([]);
+      setWishlistIdMap({});
       return;
     }
 
@@ -1212,8 +1232,14 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!res.success) return;
 
+      const nextIdMap: Record<string, number> = {};
       const mapped: Product[] = res.rows.map((row, idx) => {
         const id = String(row.product_id || row.Item_code || `WISH-${idx + 1}`).trim();
+        const wId = Number(row.wishlist_id ?? row.Wishlist_id ?? 0);
+        if (wId > 0) {
+          nextIdMap[id.toLowerCase()] = wId;
+        }
+
         const existing = allProducts.find(
           (p) => p.id.toLowerCase() === id.toLowerCase()
         );
@@ -1248,6 +1274,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       });
 
+      setWishlistIdMap(nextIdMap);
       setWishlist(mapped);
     } catch (err) {
       console.error('Failed to load wishlist:', err);
@@ -1258,16 +1285,60 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshWishlist();
   }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
-  const toggleWishlist = (product: Product) => {
-    setWishlist((prev) => {
-      const exists = prev.some((p) => p.id === product.id);
-      if (exists) {
-        showToast('Removed from Wishlist', product.title.slice(0, 30) + '...', 'info');
-        return prev.filter((p) => p.id !== product.id);
+  const toggleWishlist = async (product: Product) => {
+    const prodKey = String(product.id).trim().toLowerCase();
+    const exists = wishlist.some((p) => String(p.id).trim().toLowerCase() === prodKey);
+
+    if (exists) {
+      if (isAuthenticated && authUser?.id) {
+        let targetWishlistId = wishlistIdMap[prodKey];
+
+        // If item was just added and wishlist_id isn't cached yet, fetch it once
+        if (!targetWishlistId) {
+          const latest = await fetchWishlistItemsApi({
+            user_id: authUser.id,
+            Type: 'WISHLIST',
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+          });
+          if (latest.success) {
+            const matchedRow = latest.rows.find(
+              (r) => String(r.product_id || r.Item_code || '').trim().toLowerCase() === prodKey
+            );
+            targetWishlistId = Number(matchedRow?.wishlist_id ?? matchedRow?.Wishlist_id ?? 0);
+          }
+        }
+
+        if (targetWishlistId > 0) {
+          const delRes = await deleteWishlistItemApi({
+            wishlist_id: targetWishlistId,
+            user_id: authUser.id,
+            Type: 'WISHLIST',
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+          });
+
+          if (!delRes.success) {
+            showToast('Remove Failed', delRes.message || 'Could not remove from wishlist', 'error');
+            return;
+          }
+        }
       }
-      showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
-      return [...prev, product];
-    });
+
+      setWishlist((prev) =>
+        prev.filter((p) => String(p.id).trim().toLowerCase() !== prodKey)
+      );
+      setWishlistIdMap((prev) => {
+        const next = { ...prev };
+        delete next[prodKey];
+        return next;
+      });
+      showToast('Removed from Wishlist', product.title.slice(0, 30) + '...', 'info');
+      return;
+    }
+
+    setWishlist((prev) => [...prev, product]);
+    showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
   };
 
   const isInWishlist = (productId: string) => wishlist.some((p) => p.id === productId);
@@ -1301,37 +1372,82 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCompare = () => setComparedProducts([]);
 
-  // Addresses
-  const [addresses, setAddresses] = useState<Address[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_addresses');
-      return saved ? JSON.parse(saved) : DEFAULT_ADDRESSES;
-    } catch {
-      return DEFAULT_ADDRESSES;
+  // Addresses (Backend-driven via addressService)
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [addressesLoading, setAddressesLoading] = useState<boolean>(false);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
+
+  const refreshAddresses = async () => {
+    if (!isAuthenticated || !authUser?.id) {
+      setAddresses([]);
+      setSelectedAddressId('');
+      return;
     }
-  });
+
+    setAddressesLoading(true);
+    try {
+      const list = await fetchUserCustomerDetails(
+        {
+          company_code: activeCompanyCode,
+          user_code: authUser.id,
+          location_code: activeLocationCode,
+        },
+        authUser.phone || ''
+      );
+
+      setAddresses(list);
+      setSelectedAddressId((prevId) => {
+        if (prevId && list.some((a) => a.id === prevId)) return prevId;
+        const defaultAddr = list.find((a) => a.isDefault) || list[0];
+        return defaultAddr ? defaultAddr.id : '';
+      });
+    } catch (err) {
+      console.error('Error fetching saved addresses:', err);
+      setAddresses([]);
+    } finally {
+      setAddressesLoading(false);
+    }
+  };
 
   useEffect(() => {
+    refreshAddresses();
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
+
+  const addAddress = async (
+    newAddr: Omit<Address, 'id'> & { country?: string }
+  ): Promise<boolean> => {
+    if (!isAuthenticated || !authUser?.id) {
+      showToast('Sign In Required', 'Please sign in to save a delivery address', 'error');
+      return false;
+    }
+
     try {
-      localStorage.setItem('yjk_addresses', JSON.stringify(addresses));
-    } catch {
-      // ignore
-    }
-  }, [addresses]);
+      const formattedArea = newAddr.pincode
+        ? `${newAddr.city.trim()} - ${newAddr.pincode.trim()}`
+        : newAddr.city.trim();
 
-  const [selectedAddressId, setSelectedAddressId] = useState<string>('addr-default');
+      await createCustomerAddressLink({
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        user_code: authUser.id,
+        customer_name: newAddr.name.trim(),
+        customer_addr_1: newAddr.addressLine.trim(),
+        customer_addr_2: (newAddr.locality || '').trim(),
+        customer_area: formattedArea,
+        customer_state: (newAddr.state || '').trim(),
+        customer_country: (newAddr.country || 'India').trim(),
+        office_type: newAddr.type || 'Home',
+        created_by: authUser.id,
+      });
 
-  const addAddress = (newAddr: Omit<Address, 'id'>) => {
-    const id = 'addr-' + Date.now();
-    const created: Address = { ...newAddr, id };
-    if (created.isDefault) {
-      setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: false })).concat(created));
-      setSelectedAddressId(id);
-    } else {
-      setAddresses((prev) => [...prev, created]);
-      setSelectedAddressId(id);
+      await refreshAddresses();
+      showToast('Address Saved', 'New delivery destination registered', 'success');
+      return true;
+    } catch (err) {
+      console.error('Error saving address:', err);
+      showToast('Save Failed', (err as Error).message || 'Could not save address', 'error');
+      return false;
     }
-    showToast('Address Saved', 'New delivery destination registered', 'success');
   };
 
   const updateAddress = (updated: Address) => {
@@ -1372,7 +1488,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 const placeOrder = async (
     speed: 'Standard' | 'Express' | 'Scheduled',
-    paymentMethod: string
+    paymentMethod: string,
+    backendSummary?: {
+      subtotal_amount: number;
+      product_discount: number;
+      coupon_code: string | null;
+      coupon_discount: number;
+      shipping_fee: number;
+      tax_amount: number;
+      total_amount: number;
+    }
   ): Promise<Order | null> => {
     if (cart.length === 0) return null;
 
@@ -1385,6 +1510,16 @@ const placeOrder = async (
     const estimatedDelivery =
       speed === 'Express' ? 'Tomorrow by 1:00 PM' : 'In 2–3 Business Days';
 
+    const finalSubtotal = backendSummary ? backendSummary.subtotal_amount : cartSubtotal;
+    const finalProductDiscount = backendSummary ? backendSummary.product_discount : cartDiscount;
+    const finalCouponCode = backendSummary
+      ? backendSummary.coupon_code || null
+      : appliedCoupon?.code || null;
+    const finalCouponDiscount = backendSummary ? backendSummary.coupon_discount : cartCouponDiscount;
+    const finalShipping = backendSummary ? backendSummary.shipping_fee : cartShipping;
+    const finalTax = backendSummary ? backendSummary.tax_amount : cartTax;
+    const finalTotal = backendSummary ? backendSummary.total_amount : cartGrandTotal;
+
     try {
       const apiRes = await createOrderApi({
         header: {
@@ -1392,13 +1527,13 @@ const placeOrder = async (
           order_number: orderNumber,
           user_id: authUser?.id || 'GUEST',
           order_date: nowIso,
-          subtotal_amount: cartSubtotal,
-          product_discount: cartDiscount,
-          coupon_code: appliedCoupon?.code || '',
-          coupon_discount: cartCouponDiscount,
-          shipping_fee: cartShipping,
-          tax_amount: cartTax,
-          total_amount: cartGrandTotal,
+          subtotal_amount: finalSubtotal,
+          product_discount: finalProductDiscount,
+          coupon_code: finalCouponCode,
+          coupon_discount: finalCouponDiscount,
+          shipping_fee: finalShipping,
+          tax_amount: finalTax,
+          total_amount: finalTotal,
           delivery_address_id: deliveryAddress?.id || '',
           recipient_name: deliveryAddress?.name || authUser?.name || 'Customer',
           recipient_phone: deliveryAddress?.phone || authUser?.phone || '',
@@ -1436,12 +1571,12 @@ const placeOrder = async (
         orderNumber,
         date: nowIso.replace('T', ' ').slice(0, 16),
         items: [...cart],
-        subtotal: cartSubtotal,
-        discount: cartDiscount,
-        couponDiscount: cartCouponDiscount,
-        shipping: cartShipping,
-        tax: cartTax,
-        totalAmount: cartGrandTotal,
+        subtotal: finalSubtotal,
+        discount: finalProductDiscount,
+        couponDiscount: finalCouponDiscount,
+        shipping: finalShipping,
+        tax: finalTax,
+        totalAmount: finalTotal,
         deliveryAddress,
         deliverySpeed: speed,
         paymentMethod,
@@ -1662,8 +1797,11 @@ const placeOrder = async (
       setAuthUser(null);
       setRecentSearches([]);
       setWishlist([]);
+      setWishlistIdMap({});
       setCart([]);
       setSavedForLater([]);
+      setAddresses([]);
+      setSelectedAddressId('');
       showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
       if (activeRoute === 'admin' || activeRoute === 'account') {
         navigate('auth');
@@ -2728,6 +2866,8 @@ const placeOrder = async (
         removeCoupon,
         couponsList,
         addresses,
+        addressesLoading,
+        refreshAddresses,
         addAddress,
         updateAddress,
         deleteAddress,

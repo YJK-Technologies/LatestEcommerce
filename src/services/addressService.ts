@@ -12,6 +12,7 @@ export interface CreateCustomerAddressPayload {
   customer_area?: string;
   customer_state?: string;
   customer_country?: string;
+  office_type?: string;
   created_by: string;
 }
 
@@ -112,7 +113,11 @@ export const fetchUserCustomerDetails = async (
       city: String(row.customer_city || parsedCity || ''),
       state: String(row.customer_state || row.state || ''),
       pincode: String(row.customer_pincode || row.pincode || parsedPincode || ''),
-      type: 'Home',
+      type:
+        String(row.office_type || '').trim().toLowerCase().includes('work') ||
+        String(row.office_type || '').trim().toLowerCase().includes('office')
+          ? 'Work'
+          : 'Home',
       // isDefault: index === 0,
       isDefault:
         String(row.default_customer || '').trim().toLowerCase() === 'yes',

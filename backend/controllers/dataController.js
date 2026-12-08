@@ -2148,7 +2148,7 @@ const getItemGroupCode = async (req, res) => {
 //Code added By SakthiGanesh J on 04-12-2026
 const userCustomerCreateLink = async (req, res) => {
   const { company_code, location_code, user_code, customer_name, customer_addr_1, customer_addr_2,
-    customer_area, customer_state, customer_country, created_by, } = req.body;
+    customer_area, customer_state, customer_country, office_type, created_by, } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -2162,10 +2162,11 @@ const userCustomerCreateLink = async (req, res) => {
       .input("customer_area", sql.NVarChar, customer_area)
       .input("customer_state", sql.NVarChar, customer_state)
       .input("customer_country", sql.NVarChar, customer_country)
+      .input("office_type", sql.NVarChar, office_type)
       .input("created_by", sql.NVarChar, created_by)
       .query(` EXEC dbo.sp_user_customer_create_link @company_code, @location_code, 
       @user_code, @customer_name, @customer_addr_1, @customer_addr_2, @customer_area, 
-      @customer_state, @customer_country, @created_by `);
+      @customer_state, @customer_country, @office_type,@created_by `);
 
     const responseData = result.recordset?.[0] || {};
 
@@ -5745,7 +5746,7 @@ const ordersCreate = async (req, res) => {
       .input("order_date", sql.DateTime, header.order_date || new Date().toISOString())
       .input("subtotal_amount", sql.Decimal(18, 2), Number(header.subtotal_amount) || 0)
       .input("product_discount", sql.Decimal(18, 2), Number(header.product_discount) || 0)
-      .input("coupon_code", sql.NVarChar, header.coupon_code || "")
+      .input("coupon_code", sql.NVarChar, header.coupon_code ? String(header.coupon_code).trim() : null)
       .input("coupon_discount", sql.Decimal(18, 2), Number(header.coupon_discount) || 0)
       .input("shipping_fee", sql.Decimal(18, 2), Number(header.shipping_fee) || 0)
       .input("tax_amount", sql.Decimal(18, 2), Number(header.tax_amount) || 0)
@@ -5836,6 +5837,29 @@ const ordersGetAll = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul on 07-12-2026
+
+//Code added By Dinesh Gokul on 08-12-2026
+const ordersCalculateSummary = async (req, res) => {
+  const { user_id, coupon_code, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "CALC")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("coupon_code", sql.NVarChar, coupon_code || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC sp_orders_hdr @mode, '', '', @user_id, NULL, 0, 0, @coupon_code, 0, 0, 0, 0, '', '', '', '', '', '', '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    const summary = result.recordset?.[0] || null;
+    res.status(200).json({ success: true, data: summary });
+  } catch (err) {
+    console.error("Error in ordersCalculateSummary:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 08-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -6047,5 +6071,6 @@ module.exports = {
   user_add_infoUpdate,
   ordersCreate,
   ordersGetAll,
+  ordersCalculateSummary,
 
 };

@@ -21,6 +21,13 @@ export interface GetUserCustomerDetailsPayload {
   location_code?: string;
 }
 
+export interface DeleteCustomerAddressPayload {
+  keyfield: string;
+  customer_code: string;
+  company_code: string;
+  modified_by: string;
+}
+
 const getBaseUrl = (): string => {
   const cfg = config as Record<string, string>;
   return (
@@ -87,8 +94,11 @@ export const fetchUserCustomerDetails = async (
       ? rawArea.split(' - ').map((s) => s.trim())
       : [rawArea, ''];
 
+    const customerCode = String(row.customer_code || '').trim();
+    const keyfield = String(row.keyfield || row.Keyfield || '').trim();
+
     return {
-      id: String(row.customer_code || row.id || `cust-${index + 1}`),
+      id: String(keyfield || customerCode || row.id || `cust-${index + 1}`),
       name: String(row.customer_name || row.name || 'Customer'),
       phone: String(
         row.customer_mobile ||
@@ -103,7 +113,86 @@ export const fetchUserCustomerDetails = async (
       state: String(row.customer_state || row.state || ''),
       pincode: String(row.customer_pincode || row.pincode || parsedPincode || ''),
       type: 'Home',
-      isDefault: index === 0,
-    };
+      // isDefault: index === 0,
+      isDefault:
+        String(row.default_customer || '').trim().toLowerCase() === 'yes',
+      ...(keyfield ? { keyfield } : {}),
+      ...(customerCode ? { customer_code: customerCode } : {}),
+    } as Address;
   });
+};
+
+export const deleteCustomerAddress = async (
+  payload: DeleteCustomerAddressPayload
+): Promise<{ success: boolean; message: string }> => {
+  const token = localStorage.getItem('token');
+  const baseUrl = getBaseUrl();
+
+  const response = await fetch(`${baseUrl}/customerdeleteData`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      company_code: payload.company_code,
+      modified_by: payload.modified_by,
+      keyfieldsToDelete: [
+        {
+          keyfield: payload.keyfield,
+          customer_code: payload.customer_code,
+        },
+      ],
+    }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data === 'string' ? data : data?.message || 'Failed to delete address'
+    );
+  }
+
+  return {
+    success: true,
+    message:
+      typeof data === 'string'
+        ? data
+        : data?.message || 'Customer data deleted successfully',
+  };
+};
+
+export interface SetDefaultAddressPayload {
+  customer_code: string;
+  company_code: string;
+  keyfield: string;
+  modified_by: string;
+}
+
+export const setDefaultCustomerAddressApi = async (
+  payload: SetDefaultAddressPayload
+): Promise<{ success: boolean; message: string }> => {
+  const token = localStorage.getItem('token');
+  const baseUrl = getBaseUrl();
+
+  const response = await fetch(`${baseUrl}/setDefaultCustomerAddress`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || data?.success === false) {
+    throw new Error(data?.message || 'Failed to set default address');
+  }
+
+  return {
+    success: true,
+    message: data?.message || 'Default address updated successfully',
+  };
 };

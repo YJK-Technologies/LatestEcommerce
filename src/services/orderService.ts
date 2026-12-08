@@ -1,0 +1,76 @@
+import { apiRequest } from "./apiClient";
+
+export interface OrderHeaderPayload {
+  order_id?: string;
+  order_number: string;
+  user_id: string;
+  order_date: string;
+  subtotal_amount: number;
+  product_discount: number;
+  coupon_code: string;
+  coupon_discount: number;
+  shipping_fee: number;
+  tax_amount: number;
+  total_amount: number;
+  delivery_address_id: string;
+  recipient_name: string;
+  recipient_phone: string;
+  delivery_speed: string;
+  payment_method: string;
+  payment_status: string;
+  order_status: string;
+  estimated_delivery: string;
+  company_code: string;
+  location_code: string;
+  created_by: string;
+}
+
+export interface OrderDetailPayload {
+  product_id: string;
+  product_title: string;
+  brand_name: string;
+  product_uom: string;
+  product_quantity: number;
+  unit_original_price: number;
+  unit_selling_price: number;
+  line_total_amount: number;
+  selected_color: string;
+  selected_size: string;
+  selected_storage: string;
+}
+
+export async function createOrderApi(payload: {
+  header: OrderHeaderPayload;
+  items: OrderDetailPayload[];
+}): Promise<{ success: boolean; order_id?: string; message?: string }> {
+  return apiRequest<{ success: boolean; order_id?: string; message?: string }>(
+    "/ordersCreate",
+    {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function fetchAllOrdersApi(payload: {
+  company_code: string;
+  location_code: string;
+  user_id?: string;
+}): Promise<{ success: boolean; headers: Record<string, unknown>[]; details: Record<string, unknown>[] }> {
+  return apiRequest("/ordersGetAll", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateOrderHeaderApi(
+  payload: OrderHeaderPayload & { modified_by: string; modified_date: string }
+): Promise<void> {
+  await apiRequest("/orders_hdrUpdate", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}

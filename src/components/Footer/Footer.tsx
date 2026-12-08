@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import { getStoreSettingsApi } from '../../services/storeSettingsService';
 import { useShop } from '../../context/ShopContext';
 import {
   ShieldCheck,
@@ -11,8 +13,26 @@ import {
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { navigate, showToast } = useShop();
+const { navigate, showToast, storeSettings } = useShop();
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [brandName, setBrandName] = useState(storeSettings?.storeName || 'YJK');
+  const [brandLogo, setBrandLogo] = useState<string>(
+    (storeSettings as any)?.companyLogo || ''
+  );
+
+  useEffect(() => {
+    let active = true;
+    getStoreSettingsApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code)
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.storeName) setBrandName(data.storeName);
+        if (data.companyLogo) setBrandLogo(data.companyLogo);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -98,11 +118,19 @@ export const Footer: React.FC = () => {
           {/* Brand Col */}
           <div className="lg:col-span-2 pr-4">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base">
-                Y
-              </div>
+              {brandLogo ? (
+                <img
+                  src={brandLogo}
+                  alt={brandName}
+                  className="w-8 h-8 rounded-lg object-contain bg-white p-0.5"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base">
+                  {brandName.charAt(0).toUpperCase()}
+                </div>
+              )}
               <span className="text-xl font-bold tracking-tight text-white font-display">
-                YJK
+                {brandName}
               </span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed mb-4 max-w-sm">
@@ -271,7 +299,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar with payment logos simulation */}
-        <div className="mt-12 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+        {/* <div className="mt-12 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div>
             © 2026 YJK International Retail Group. UI Template & Workflow Demonstration Platform.
           </div>
@@ -296,7 +324,7 @@ export const Footer: React.FC = () => {
               COD
             </span>
           </div>
-        </div>
+        </div> */}
       </div>
     </footer>
   );

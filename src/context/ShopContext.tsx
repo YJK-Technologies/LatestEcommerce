@@ -2080,6 +2080,7 @@ const placeOrder = async (
         terms_and_conditions: coupon.terms || '',
         category_id: coupon.category || '',
         is_active: coupon.active === false ? 0 : 1,
+        show_suggestion: coupon.showSuggestion === false ? 0 : 1,
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
         created_by: authUser?.id || 'admin',
@@ -2107,6 +2108,7 @@ const placeOrder = async (
         terms_and_conditions: coupon.terms || '',
         category_id: coupon.category || '',
         is_active: coupon.active === false ? 0 : 1,
+        show_suggestion: coupon.showSuggestion === false ? 0 : 1,
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
         modified_by: authUser?.id || 'admin',
@@ -2124,6 +2126,7 @@ const placeOrder = async (
     const target = couponsList.find((c) => c.code === code);
     if (!target) return;
     const nextActive = target.active === false;
+    const nextSuggestion = target.showSuggestion === false;
 
     try {
       await updateCouponApi({
@@ -2138,6 +2141,7 @@ const placeOrder = async (
         terms_and_conditions: target.terms || '',
         category_id: target.category || '',
         is_active: nextActive ? 1 : 0,
+        show_suggestion: nextSuggestion ? 1 : 0,
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
         modified_by: authUser?.id || 'admin',

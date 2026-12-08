@@ -66,6 +66,7 @@ export function mapHeroBannerRow(row: HeroBannerSearchRow, index: number): Banne
     ctaText: String(row.cta_text ?? "Shop Now").trim(),
     categoryLink: String(row.category_link ?? "").trim(),
     image: bufferToImageSrc(row.image_url),
+    // image: String(row.image_url ?? "").trim(),
     theme: row.banner_theme === "light" ? "light" : "dark",
     accentColor: String(row.accent_color ?? "#4f46e5").trim() || "#4f46e5",
   };

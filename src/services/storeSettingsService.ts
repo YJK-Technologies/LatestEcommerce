@@ -9,6 +9,13 @@ export interface StoreSettingsData {
   enableCod: boolean;
   enableGuestCheckout: boolean;
   maintenanceMode: boolean;
+  companyCode?: string;
+  locationCode?: string;
+  companyName?: string;
+  locationName?: string;
+  userCompanyCode?: string;
+  userLocationCode?: string;
+  companyLogo?: string;
 }
 
 export interface StoreSettingsInsertPayload {
@@ -22,8 +29,22 @@ export interface StoreSettingsInsertPayload {
   maintenance_mode: number;
   company_code: string;
   location_code: string;
+  company_name?: string;
+  location_name?: string;
+  User_Company_code: string;
+  User_Location_code: string;
   created_by: string;
   created_date: string;
+}
+
+export interface UserCompanyMappingRow {
+  user_code: string;
+  user_name: string;
+  company_no: string;
+  company_name: string;
+  location_no: string;
+  location_name: string;
+  short_name?: string;
 }
 
 interface StoreSettingsApiRow {
@@ -35,11 +56,53 @@ interface StoreSettingsApiRow {
   enable_cod?: boolean | number;
   enable_guest_checkout?: boolean | number;
   maintenance_mode?: boolean | number;
+  company_code?: string;
+  location_code?: string;
+  company_name?: string;
+  location_name?: string;
+  User_Company_code?: string;
+  User_Location_code?: string;
+  company_logo?: { type?: string; data?: number[] } | string | null;
 }
 
 interface ApiActionResponse {
   success?: boolean;
   message?: string;
+}
+
+export async function getUserCompanyMappingsApi(
+  userCode: string
+): Promise<UserCompanyMappingRow[]> {
+  try {
+    const res = await apiRequest<
+      UserCompanyMappingRow[] | { data?: UserCompanyMappingRow[]; recordset?: UserCompanyMappingRow[] }
+    >("/getusercompany", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({ user_code: userCode }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows.map((r) => ({
+      user_code: String(r.user_code || "").trim(),
+      user_name: String(r.user_name || "").trim(),
+      company_no: String(r.company_no || "").trim(),
+      company_name: String(r.company_name || "").trim(),
+      location_no: String(r.location_no || "").trim(),
+      location_name: String(r.location_name || "").trim(),
+      short_name: String(r.short_name || "").trim(),
+    }));
+  } catch (err) {
+    console.error("Error fetching user company mappings:", err);
+    return [];
+  }
 }
 
 export async function getStoreSettingsApi(
@@ -80,9 +143,15 @@ export async function getStoreSettingsApi(
         row.enable_guest_checkout === true || row.enable_guest_checkout === 1,
       maintenanceMode:
         row.maintenance_mode === true || row.maintenance_mode === 1,
+      companyCode: String(row.company_code || "").trim(),
+      locationCode: String(row.location_code || "").trim(),
+      companyName: String(row.company_name || "").trim(),
+      locationName: String(row.location_name || "").trim(),
+      userCompanyCode: String(row.User_Company_code || "").trim(),
+      userLocationCode: String(row.User_Location_code || "").trim(),
+      companyLogo: bufferToImageSrc(row.company_logo),
     };
   } catch (err) {
-    // Handles 404 "Data not found" cleanly
     console.error("Error fetching store settings:", err);
     return null;
   }
@@ -107,4 +176,25 @@ export async function insertStoreSettingsApi(
       message: err?.message || "Failed to save store settings",
     };
   }
+}
+
+function bufferToImageSrc(
+  img: { type?: string; data?: number[] } | string | null | undefined
+): string {
+  if (!img) return "";
+  if (typeof img === "string") {
+    const trimmed = img.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("data:") || trimmed.startsWith("http")) return trimmed;
+    return `data:image/png;base64,${trimmed}`;
+  }
+  if (Array.isArray(img.data) && img.data.length > 0) {
+    let binary = "";
+    const bytes = new Uint8Array(img.data);
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return `data:image/png;base64,${window.btoa(binary)}`;
+  }
+  return "";
 }

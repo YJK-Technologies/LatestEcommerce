@@ -214,6 +214,9 @@ router.post("/offer_campaignsGet", dataController.offer_campaignsGet);
 router.post("/store_settingsGet", dataController.store_settingsGet);
 router.post("/getUserCustomerDetails", dataController.getUserCustomerDetails);
 router.post("/userCustomerCreateLink", dataController.userCustomerCreateLink);
+router.post("/customerdeleteData",dataController.customerdeleteData)
+router.post("/setDefaultCustomerAddress",dataController.setDefaultCustomerAddress)
+router.post("/getusercompany",dataController.getusercompany)
 router.post("/productBestSellersGetAll", dataController.productBestSellersGetAll);
 router.post("/productNewArrivalsGetAll", dataController.productNewArrivalsGetAll);
 router.post("/user_add_infoUpdate", dataController.user_add_infoUpdate);

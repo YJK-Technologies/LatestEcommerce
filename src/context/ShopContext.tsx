@@ -884,9 +884,18 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
         if (!matchedProduct) continue;
 
+        const backendPrice = Number(row.discounted_price);
+        const backendMrp = Number(row.MRP_price);
+        const backendDiscount = Number(row.discount_Percentage);
+
         const mapped: CartItem = {
           cartItemId: Number(row.cart_item_id),
-          product: matchedProduct,
+          product: {
+            ...matchedProduct,
+            price: Number.isFinite(backendPrice) && backendPrice > 0 ? backendPrice : matchedProduct.price,
+            originalPrice: Number.isFinite(backendMrp) && backendMrp > 0 ? backendMrp : matchedProduct.originalPrice,
+            discount: Number.isFinite(backendDiscount) ? backendDiscount : matchedProduct.discount,
+          },
           quantity: Number(row.product_quantity) || 1,
           selectedColor: row.selected_color || undefined,
           selectedSize: row.selected_size || undefined,

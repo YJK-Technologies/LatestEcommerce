@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { Address } from '../../types';
+import { Address, Coupon } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
 import {
   MapPin,
@@ -34,6 +34,7 @@ import {
   fetchCountriesMaster,
   CountryOption,
 } from '../../services/attributeMasterService';
+import { fetchSuggestedCouponsApi } from '../../services/couponService';
 
 export const CheckoutPage: React.FC = () => {
   const {
@@ -46,6 +47,7 @@ export const CheckoutPage: React.FC = () => {
     cartShipping,
     cartGrandTotal,
     appliedCoupon,
+    couponsList,
     addresses,
     addressesLoading,
     selectedAddressId,
@@ -85,6 +87,32 @@ export const CheckoutPage: React.FC = () => {
   const [activeCouponCode, setActiveCouponCode] = useState(appliedCoupon?.code || '');
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [backendSummary, setBackendSummary] = useState<OrderSummaryCalculation | null>(null);
+
+  const [suggestedCoupons, setSuggestedCoupons] = useState<Coupon[]>([]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id || cart.length === 0) {
+      setSuggestedCoupons([]);
+      return;
+    }
+
+    let isMounted = true;
+    const loadSuggestedCoupons = async () => {
+      const list = await fetchSuggestedCouponsApi({
+        user_id: authUser.id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      if (isMounted) {
+        setSuggestedCoupons(list);
+      }
+    };
+
+    loadSuggestedCoupons();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, authUser?.id, cart.length, companyCode, locationCode]);
 
   const fetchBackendSummary = async (codeToApply: string, showFeedback = false) => {
     if (!authUser?.id) return;
@@ -697,48 +725,73 @@ export const CheckoutPage: React.FC = () => {
                   </button>
                 </form>
               )}
+
+              {/* Suggested Coupons from Backend (Mode CS) */}
+              {suggestedCoupons.length > 0 && (
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1.5">
+                    Suggested Coupons:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestedCoupons.map((cp) => (
+                        <button
+                          key={cp.code}
+                          type="button"
+                          disabled={summaryLoading}
+                          onClick={() => {
+                            setCouponInput(cp.code);
+                            fetchBackendSummary(cp.code, true);
+                          }}
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-dashed border-indigo-300 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-50 cursor-pointer"
+                        >
+                          {cp.code}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2 text-xs divide-y divide-slate-100 dark:divide-slate-800">
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-1">
                 <span>Items Subtotal</span>
                 <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                  {formatPrice(cartSubtotal)}
+                  {formatPrice(displaySubtotal)}
                 </span>
               </div>
 
-              {cartDiscount > 0 && (
+              {displayProductDiscount > 0 && (
                 <div className="flex justify-between text-emerald-600 pt-2">
                   <span>Product Savings</span>
-                  <span className="tabular-nums font-bold">-{formatPrice(cartDiscount)}</span>
+                  <span className="tabular-nums font-bold">-{formatPrice(displayProductDiscount)}</span>
                 </div>
               )}
 
-              {cartCouponDiscount > 0 && (
+              {displayCouponDiscount > 0 && (
                 <div className="flex justify-between text-indigo-600 pt-2">
-                  <span>Coupon Rebate ({appliedCoupon?.code})</span>
-                  <span className="tabular-nums font-bold">-{formatPrice(cartCouponDiscount)}</span>
+                  <span>Coupon ({activeCouponCode})</span>
+                  <span className="tabular-nums font-bold">-{formatPrice(displayCouponDiscount)}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
-                <span>Taxes & GST ({storeSettings.gstRate}%)</span>
+                <span>Taxes & GST ({displayGstRate}%)</span>
                 <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                  {formatPrice(cartTax)}
+                  {formatPrice(displayTax)}
                 </span>
               </div>
 
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
                 <span>Delivery Charges</span>
-                <span className={`font-bold ${cartShipping === 0 ? 'text-emerald-600' : 'text-slate-900 dark:text-white'}`}>
-                  {cartShipping === 0 ? 'FREE' : formatPrice(cartShipping)}
+                <span className={`font-bold ${displayShipping === 0 ? 'text-emerald-600' : 'text-slate-900 dark:text-white'}`}>
+                  {displayShipping === 0 ? 'FREE' : formatPrice(displayShipping)}
                 </span>
               </div>
 
               <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-3">
                 <span>Amount Payable</span>
                 <span className="tabular-nums text-xl text-indigo-600 dark:text-indigo-400">
-                  {formatPrice(cartGrandTotal)}
+                  {formatPrice(displayGrandTotal)}
                 </span>
               </div>
             </div>
@@ -766,7 +819,7 @@ export const CheckoutPage: React.FC = () => {
               ) : (
                 <>
                   <Lock className="w-4 h-4" />
-                  <span>Authorize & Place Order ({formatPrice(cartGrandTotal)})</span>
+                  <span>Authorize & Place Order ({formatPrice(displayGrandTotal)})</span>
                 </>
               )}
             </button>

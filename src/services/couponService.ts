@@ -113,3 +113,38 @@ export async function deleteCouponApi(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export async function fetchSuggestedCouponsApi(payload: {
+  user_id: string;
+  company_code: string;
+  location_code: string;
+}): Promise<Coupon[]> {
+  try {
+    const res = await apiRequest<{ success?: boolean; data?: Record<string, unknown>[] }>(
+      "/couponsSuggestedGetAll",
+      {
+        method: "POST",
+        requiresAuth: false,
+        body: JSON.stringify(payload),
+      }
+    );
+
+    const rows = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+    return rows.map((r) => ({
+      code: String(r.coupon_code || "").trim(),
+      title: String(r.coupon_title || "").trim(),
+      discountPercent: Number(r.discount_percent) || 0,
+      flatDiscount: Number(r.flat_discount) || 0,
+      maxDiscount: Number(r.max_discount) || 0,
+      minSpend: Number(r.min_spend) || 0,
+      expiryDate: String(r.expiry_date || ""),
+      description: String(r.coupon_description || ""),
+      terms: String(r.terms_and_conditions || ""),
+      category: String(r.category_id || ""),
+      active: Boolean(r.is_active),
+    }));
+  } catch (err) {
+    console.error("Error in fetchSuggestedCouponsApi:", err);
+    return [];
+  }
+}

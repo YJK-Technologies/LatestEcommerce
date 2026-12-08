@@ -5869,6 +5869,25 @@ const ordersCalculateSummary = async (req, res) => {
     res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
   }
 };
+
+const couponsSuggestedGetAll = async (req, res) => {
+  const { user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "CS")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, user_id || "")
+      .query(`EXEC sp_coupons @mode, '', '', 0, 0, 0, 0, NULL, '', '', '', 1, 1, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error in couponsSuggestedGetAll:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul on 08-12-2026
 
 module.exports = {
@@ -6082,5 +6101,5 @@ module.exports = {
   ordersCreate,
   ordersGetAll,
   ordersCalculateSummary,
-
+  couponsSuggestedGetAll,
 };

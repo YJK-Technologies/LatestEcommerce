@@ -173,7 +173,7 @@ export const HomePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [companyCode, locationCode]);
+  }, []);
 
   const [recentViewedItems, setRecentViewedItems] = useState<Product[]>([]);
 
@@ -189,8 +189,8 @@ export const HomePage: React.FC = () => {
       try {
         const list = await fetchRecentlyViewedProducts(
           authUser.id,
-          companyCode,
-          locationCode
+           INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.location_code
         );
         if (isMounted) {
           setRecentViewedItems(list.length > 0 ? list : recentlyViewed);
@@ -208,7 +208,7 @@ export const HomePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, authUser?.id, companyCode, locationCode, recentlyViewed]);
+  }, [isAuthenticated, authUser?.id, recentlyViewed]);
   
   // Sync productsLoading & brandsLoading state with allProducts availability
   useEffect(() => {

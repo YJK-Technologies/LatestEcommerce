@@ -183,8 +183,8 @@ export const ProductDetailsPage: React.FC = () => {
   // Bundle: Frequently Bought Together
   const bundleAddon = allProducts.find((p) => p.id !== product.id && p.price < 35000);
 
-  const handleBuyNow = () => {
-    addToCart(product, quantity, selectedColor, selectedSize, selectedStorage);
+  const handleBuyNow = async () => {
+    await addToCart(product, quantity, selectedColor, selectedSize, selectedStorage);
     navigate('checkout');
   };
 
@@ -612,9 +612,15 @@ export const ProductDetailsPage: React.FC = () => {
             </div>
 
             <button
-              onClick={() => {
-                addToCart(product);
-                addToCart(bundleAddon);
+              onClick={async () => {
+                await addToCart(product, 1, selectedColor, selectedSize, selectedStorage);
+                await addToCart(
+                  bundleAddon,
+                  1,
+                  bundleAddon.colors?.[0]?.name || '',
+                  bundleAddon.sizes?.[0] || '',
+                  bundleAddon.storage?.[0] || ''
+                );
                 showToast('Bundle Added', 'Both items added to shopping bag with bundle discount', 'success');
               }}
               className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shrink-0 cursor-pointer shadow-xs"

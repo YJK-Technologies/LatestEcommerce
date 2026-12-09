@@ -1,7 +1,6 @@
 //AdminCatalogModules.tsx
 import React, { useState, useEffect } from 'react';
 import {
-  resolveCategoryImageLocation,
   insertCategoryApi,
   updateCategoryApi,
   deleteCategoryApi,
@@ -24,46 +23,12 @@ import {
   AttributeOption,
 } from '../../services/attributeMasterService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
+import { resolveImageLocation } from "../../services/imageLocationService";
 
 const PRODUCTS_PER_PAGE = 10;
 
-const PRODUCT_BACKEND_URL = "http://localhost:5508";
-
 export function resolveProductImageLocation(rawImage: unknown): string {
-  if (!rawImage) return "";
-
-  if (typeof rawImage === "string") {
-    const trimmed = rawImage.trim();
-    if (!trimmed) return "";
-
-    if (
-      trimmed.startsWith("data:image/") ||
-      trimmed.startsWith("http://") ||
-      trimmed.startsWith("https://") ||
-      trimmed.startsWith("blob:")
-    ) {
-      return trimmed;
-    }
-
-    const normalizedPath = trimmed.replace(/\\/g, "/");
-
-    if (/^[a-zA-Z]:\//.test(normalizedPath)) {
-      const fileName = normalizedPath.split("/").pop() || "";
-      return `${PRODUCT_BACKEND_URL}/products/${encodeURIComponent(fileName)}`;
-    }
-
-    if (normalizedPath.startsWith("/")) {
-      return `${PRODUCT_BACKEND_URL}${encodeURI(normalizedPath)}`;
-    }
-
-    if (normalizedPath.includes("/")) {
-      return `${PRODUCT_BACKEND_URL}/${encodeURI(normalizedPath)}`;
-    }
-
-    return `${PRODUCT_BACKEND_URL}/products/${encodeURIComponent(normalizedPath)}`;
-  }
-
-  return "";
+  return resolveImageLocation(rawImage, "products");
 }
 
 export const AdminProductsModule: React.FC = () => {
@@ -2069,7 +2034,7 @@ export const AdminCategoriesModule: React.FC = () => {
   const normalizeCategories = (list: Category[]): Category[] =>
     list.map((c) => ({
       ...c,
-      image: resolveCategoryImageLocation(c.image),
+      image: resolveImageLocation(c.image),
     }));
 
   const fetchFromCategorySearch = async (term = "") => {
@@ -2189,7 +2154,7 @@ export const AdminCategoriesModule: React.FC = () => {
         Is_Active: editingCat.status === "Hidden" ? 0 : 1,
         Display_Order: Number(editingCat.displayOrder) || 1,
         product_count: Number(editingCat.productCount) || 0,
-        Keyfield: `${String(editingCat.id).trim()}_${INSERT_CONFIG.company_code.trim()}`,
+        Keyfield: `${String(editingCat.id).trim()}${INSERT_CONFIG.company_code.trim()}`,
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
         modified_by: authUser?.id || "admin",
@@ -2212,7 +2177,7 @@ export const AdminCategoriesModule: React.FC = () => {
 
     setUpdatingCatId(cat.id);
     try {
-      const currentImg = resolveCategoryImageLocation(cat.image);
+      const currentImg = resolveImageLocation(cat.image);
       const res = await updateCategoryApi({
         Item_Category_Code: cat.id,
         Item_Category_Name: cat.name.trim(),
@@ -2293,7 +2258,7 @@ export const AdminCategoriesModule: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {categoriesData.map((cat) => {
             const isHidden = cat.status === "Hidden";
-            const displayImage = resolveCategoryImageLocation(cat.image);
+            const displayImage = resolveImageLocation(cat.image);
             return (
               <div
                 key={cat.id}
@@ -2422,7 +2387,7 @@ export const AdminCategoriesModule: React.FC = () => {
                 {image ? (
                   <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
                     <img
-                      src={resolveCategoryImageLocation(image)}
+                      src={resolveImageLocation(image)}
                       alt="Category preview"
                       className="w-full h-full object-cover block"
                     />
@@ -2530,7 +2495,7 @@ export const AdminCategoriesModule: React.FC = () => {
                 {editingCat.image ? (
                   <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
                     <img
-                      src={resolveCategoryImageLocation(editingCat.image)}
+                      src={resolveImageLocation(editingCat.image)}
                       alt={editingCat.name}
                       className="w-full h-full object-cover block"
                     />

@@ -1,8 +1,11 @@
 // categoryService.ts
 import { Category, Subcategory } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
+import { resolveImageLocation } from "./imageLocationService";
 
-const CATEGORY_BACKEND_URL = "http://localhost:5508";
+export function normalizeCategoryImage(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "categories");
+}
 
 export interface CategoryMasterApiRow {
   Item_Category_Code: string;
@@ -132,35 +135,6 @@ export interface SubcategorySearchRow {
   status?: string;
 }
 
-export function resolveCategoryImageLocation(rawImage: unknown): string {
-  const val = String(rawImage ?? "").trim();
-  if (!val) return "";
-
-  if (
-    val.startsWith("http://") ||
-    val.startsWith("https://") ||
-    val.startsWith("data:image/") ||
-    val.startsWith("blob:")
-  ) {
-    return val;
-  }
-
-  const normalizedPath = val.replace(/\\/g, "/");
-
-  if (/^[a-zA-Z]:\//.test(normalizedPath)) {
-    const fileName = normalizedPath.split("/").pop() || "";
-    return `${CATEGORY_BACKEND_URL}/categories/${encodeURIComponent(fileName)}`;
-  }
-
-  if (normalizedPath.includes("/")) {
-    const cleanPath = normalizedPath.startsWith("/")
-      ? normalizedPath
-      : `/${normalizedPath}`;
-    return `${CATEGORY_BACKEND_URL}${encodeURI(cleanPath)}`;
-  }
-
-  return `data:image/jpeg;base64,${val}`;
-}
 
 export function bufferToImageSrc(
   imageData: CategoryMasterApiRow["Item_Category_Image"]
@@ -168,7 +142,7 @@ export function bufferToImageSrc(
   if (!imageData) return "";
 
   if (typeof imageData === "string") {
-    return resolveCategoryImageLocation(imageData);
+    return normalizeCategoryImage(imageData);
   }
 
   const bytes = Array.isArray(imageData.data) ? imageData.data : [];
@@ -422,7 +396,7 @@ export async function insertCategoryApi(
       description: cleanDescription,
       displayOrder,
       iconName: "Tag",
-      image: resolveCategoryImageLocation(res?.image_url || body.Item_Category_Image),
+      image: normalizeCategoryImage(res?.image_url || body.Item_Category_Image),
       subcategories: [],
       productCount,
       status: normalizedActive === 1 ? "Active" : "Hidden",
@@ -459,7 +433,7 @@ export async function updateCategoryApi(
   const cleanCode = String(payload.Item_Category_Code).trim();
   const cleanCompany = payload.company_code.trim();
   const resolvedKeyfield =
-    payload.Keyfield?.trim() || `${cleanCode}_${cleanCompany}`;
+    payload.Keyfield?.trim() || `${cleanCode}${cleanCompany}`;
 
   const body = {
     Item_Category_Code: cleanCode,
@@ -497,7 +471,7 @@ export async function updateCategoryApi(
     return {
       success: true,
       message: res?.message || "category updated successfully",
-      image_url: resolveCategoryImageLocation(res?.image_url || body.Item_Category_Image),
+      image_url: normalizeCategoryImage(res?.image_url || body.Item_Category_Image),
     };
   } catch (err) {
     const apiErr = err as ApiError;

@@ -19,47 +19,45 @@ import {
   Award,
   Zap,
 } from 'lucide-react';
+import {
+  fetchAuthorizedBrandsApi,
+  AuthorizedBrandItem,
+} from '../../services/brandService';
+import { INSERT_CONFIG } from '../../config/insertConfig';
 
 const ProductCardSkeleton: React.FC<{ dark?: boolean }> = ({ dark = false }) => (
   <div
-    className={`rounded-2xl border p-3.5 space-y-3 animate-pulse ${
-      dark
-        ? 'bg-white/5 border-white/10'
-        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-    }`}
+    className={`rounded-2xl border p-3.5 space-y-3 animate-pulse ${dark
+      ? 'bg-white/5 border-white/10'
+      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+      }`}
   >
     <div
-      className={`aspect-[4/3] w-full rounded-xl ${
-        dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
-      }`}
+      className={`aspect-[4/3] w-full rounded-xl ${dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
+        }`}
     />
     <div className="space-y-2">
       <div
-        className={`h-3 w-20 rounded ${
-          dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
-        }`}
+        className={`h-3 w-20 rounded ${dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
+          }`}
       />
       <div
-        className={`h-4 w-5/6 rounded ${
-          dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
-        }`}
+        className={`h-4 w-5/6 rounded ${dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
+          }`}
       />
       <div
-        className={`h-4 w-2/3 rounded ${
-          dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
-        }`}
+        className={`h-4 w-2/3 rounded ${dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
+          }`}
       />
     </div>
     <div className="pt-1 flex items-center justify-between gap-2">
       <div
-        className={`h-5 w-24 rounded ${
-          dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
-        }`}
+        className={`h-5 w-24 rounded ${dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
+          }`}
       />
       <div
-        className={`h-8 w-20 rounded-xl ${
-          dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
-        }`}
+        className={`h-8 w-20 rounded-xl ${dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
+          }`}
       />
     </div>
   </div>
@@ -74,23 +72,16 @@ export const HomePage: React.FC = () => {
     setSelectedCategorySlug,
   } = useShop();
 
-  const companyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
-  const locationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
-
   const [homeCategories, setHomeCategories] = useState<Category[]>([]);
   const [homeCategoriesLoading, setHomeCategoriesLoading] = useState<boolean>(true);
-  const [bannerChecking, setBannerChecking] = useState<boolean>(
-    !Array.isArray(bannersList) || bannersList.length === 0
-  );
+  const [heroBanners, setHeroBanners] = useState<any[]>([]); // replace `any` with your Banner type if exported from ../../types
+  const [bannersLoading, setBannersLoading] = useState<boolean>(true);
+
   const [productsLoading, setProductsLoading] = useState<boolean>(
     !Array.isArray(allProducts) || allProducts.length === 0
   );
+
+  const [authorizedBrands, setAuthorizedBrands] = useState<AuthorizedBrandItem[]>([]);
   const [brandsLoading, setBrandsLoading] = useState<boolean>(true);
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -99,9 +90,39 @@ export const HomePage: React.FC = () => {
   useEffect(() => {
     let isMounted = true;
 
+    const loadAuthorizedBrands = async () => {
+      setBrandsLoading(true);
+      try {
+        const list = await fetchAuthorizedBrandsApi({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        });
+        if (isMounted) {
+          setAuthorizedBrands(list);
+        }
+      } finally {
+        if (isMounted) {
+          setBrandsLoading(false);
+        }
+      }
+    };
+
+    loadAuthorizedBrands();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
     const loadBestSellers = async () => {
       try {
-        const list = await fetchBestSellerProducts(companyCode, locationCode);
+        const list = await fetchBestSellerProducts(
+          INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.location_code
+        );
         if (isMounted) {
           setBestSellers(list);
         }
@@ -118,7 +139,7 @@ export const HomePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [companyCode, locationCode]);
+  }, []);
 
   const [newArrivalItems, setNewArrivalItems] = useState<Product[]>([]);
 
@@ -127,7 +148,10 @@ export const HomePage: React.FC = () => {
 
     const loadNewArrivals = async () => {
       try {
-        const list = await fetchNewArrivalProducts(companyCode, locationCode);
+        const list = await fetchNewArrivalProducts(
+          INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.location_code
+        );
         if (isMounted) {
           setNewArrivalItems(list);
         }
@@ -144,7 +168,7 @@ export const HomePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [companyCode, locationCode]);
+  }, []);
 
   // Sync productsLoading state with allProducts availability
   useEffect(() => {
@@ -163,36 +187,46 @@ export const HomePage: React.FC = () => {
   }, [allProducts]);
 
   // Check / load hero banners via getHeroBannersApi until resolved
-  useEffect(() => {
+ useEffect(() => {
     let isMounted = true;
 
-    const checkHeroBanners = async () => {
-      if (Array.isArray(bannersList) && bannersList.length > 0) {
-        if (isMounted) setBannerChecking(false);
-        return;
-      }
-
-      setBannerChecking(true);
+    const loadHeroBanners = async () => {
+      setBannersLoading(true);
       try {
-        await getHeroBannersApi({
-          company_code: companyCode,
-          location_code: locationCode,
+        const res = await getHeroBannersApi({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
         });
+
+        const rows = Array.isArray(res)
+          ? res
+          : Array.isArray((res as { data?: unknown[] })?.data)
+            ? (res as { data: unknown[] }).data
+            : Array.isArray((res as { recordset?: unknown[] })?.recordset)
+              ? (res as { recordset: unknown[] }).recordset
+              : [];
+
+        if (isMounted) {
+          setHeroBanners(rows);
+        }
       } catch (err) {
-        console.error('Failed to check getHeroBannersApi for HomePage:', err);
+        console.error('Failed to load getHeroBannersApi for HomePage:', err);
+        if (isMounted) {
+          setHeroBanners([]);
+        }
       } finally {
         if (isMounted) {
-          setBannerChecking(false);
+          setBannersLoading(false);
         }
       }
     };
 
-    checkHeroBanners();
+    loadHeroBanners();
 
     return () => {
       isMounted = false;
     };
-  }, [bannersList, companyCode, locationCode]);
+  }, []);
 
   // Load Home category list (code, name, image, product_count) from getCategoriesMasterApi
   useEffect(() => {
@@ -201,7 +235,10 @@ export const HomePage: React.FC = () => {
     const loadHomeCategories = async () => {
       setHomeCategoriesLoading(true);
       try {
-        const masterCats = await getCategoriesMasterApi(companyCode, locationCode);
+        const masterCats = await getCategoriesMasterApi(
+          INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.location_code
+        );
         if (isMounted) {
           setHomeCategories(Array.isArray(masterCats) ? masterCats : []);
         }
@@ -222,7 +259,7 @@ export const HomePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [companyCode, locationCode]);
+  }, []);
 
   // Keep slide index valid when bannersList changes
   useEffect(() => {
@@ -280,8 +317,9 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="space-y-12 pb-16">
+
       {/* 1. Hero Promotional Carousel Section */}
-      {bannerChecking ? (
+      {bannersLoading ? (
         <section
           aria-label="Loading banners"
           className="relative overflow-hidden bg-slate-950"
@@ -308,19 +346,18 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
       ) : (
-        bannersList.length > 0 && (
+        heroBanners.length > 0 && (
           <section className="relative overflow-hidden bg-slate-950">
             <div className="relative h-[440px] sm:h-[500px] lg:h-[560px] w-full">
-              {bannersList.map((banner, index) => {
+              {heroBanners.map((banner, index) => {
                 const isActive = index === currentSlide;
                 return (
                   <div
-                    key={banner.id}
-                    className={`absolute inset-0 transition-opacity duration-1000 ${
-                      isActive
-                        ? 'opacity-100 z-10'
-                        : 'opacity-0 z-0 pointer-events-none'
-                    }`}
+                    key={banner.id ?? index}
+                    className={`absolute inset-0 transition-opacity duration-1000 ${isActive
+                      ? 'opacity-100 z-10'
+                      : 'opacity-0 z-0 pointer-events-none'
+                      }`}
                   >
                     <img
                       src={banner.image}
@@ -375,16 +412,15 @@ export const HomePage: React.FC = () => {
               })}
             </div>
 
-            {bannersList.length > 1 && (
+            {heroBanners.length > 1 && (
               <div className="absolute bottom-6 right-6 z-20 flex items-center gap-3">
                 <div className="flex gap-2">
-                  {bannersList.map((_, i) => (
+                  {heroBanners.map((_, i) => (
                     <button
                       key={i}
                       onClick={() => setCurrentSlide(i)}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                        currentSlide === i ? 'w-8 bg-white' : 'w-2 bg-white/40'
-                      }`}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${currentSlide === i ? 'w-8 bg-white' : 'w-2 bg-white/40'
+                        }`}
                       aria-label={`Slide ${i + 1}`}
                     />
                   ))}
@@ -394,7 +430,7 @@ export const HomePage: React.FC = () => {
                   <button
                     onClick={() =>
                       setCurrentSlide(
-                        (prev) => (prev - 1 + bannersList.length) % bannersList.length
+                        (prev) => (prev - 1 + heroBanners.length) % heroBanners.length
                       )
                     }
                     className="p-2 rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-md border border-white/20 cursor-pointer transition-colors"
@@ -404,7 +440,7 @@ export const HomePage: React.FC = () => {
                   </button>
                   <button
                     onClick={() =>
-                      setCurrentSlide((prev) => (prev + 1) % bannersList.length)
+                      setCurrentSlide((prev) => (prev + 1) % heroBanners.length)
                     }
                     className="p-2 rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-md border border-white/20 cursor-pointer transition-colors"
                     aria-label="Next slide"
@@ -615,73 +651,68 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* 5. Luxury Brand Atelier Strip Section */}
-      <section className="bg-slate-100 dark:bg-slate-900/60 py-12 border-y border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          {brandsLoading ? (
-            <div className="animate-pulse">
-              <div className="text-center max-w-xl mx-auto mb-8 space-y-2.5">
-                <div className="h-3 w-40 mx-auto rounded bg-slate-200 dark:bg-slate-800" />
-                <div className="h-7 w-64 mx-auto rounded-lg bg-slate-200 dark:bg-slate-800" />
-                <div className="h-3.5 w-80 max-w-full mx-auto rounded bg-slate-200 dark:bg-slate-800" />
-              </div>
+      {(brandsLoading || authorizedBrands.length > 0) && (
+        <section className="bg-slate-100 dark:bg-slate-900/60 py-12 border-y border-slate-200 dark:border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            {brandsLoading ? (
+              <div className="animate-pulse">
+                <div className="text-center max-w-xl mx-auto mb-8 space-y-2.5">
+                  <div className="h-3 w-40 mx-auto rounded bg-slate-200 dark:bg-slate-800" />
+                  <div className="h-7 w-64 mx-auto rounded-lg bg-slate-200 dark:bg-slate-800" />
+                  <div className="h-3.5 w-80 max-w-full mx-auto rounded bg-slate-200 dark:bg-slate-800" />
+                </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2"
-                  >
-                    <div className="h-4 w-24 mx-auto rounded bg-slate-200 dark:bg-slate-700" />
-                    <div className="h-3 w-28 mx-auto rounded bg-slate-200 dark:bg-slate-700" />
-                    <div className="h-3 w-14 mx-auto rounded bg-slate-200 dark:bg-slate-700 mt-1" />
-                  </div>
-                ))}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2"
+                    >
+                      <div className="h-4 w-24 mx-auto rounded bg-slate-200 dark:bg-slate-700" />
+                      <div className="h-3 w-28 mx-auto rounded bg-slate-200 dark:bg-slate-700" />
+                      <div className="h-3 w-14 mx-auto rounded bg-slate-200 dark:bg-slate-700 mt-1" />
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <>
-              <div className="text-center max-w-xl mx-auto mb-8">
-                <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-                  Authorized Brand Boutiques
-                </span>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white font-display mt-1">
-                  Direct-Sourced Authenticity
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Every creation is backed by original international certificates, manufacturer warranty, and certified provenance.
-                </p>
-              </div>
+            ) : (
+              <>
+                <div className="text-center max-w-xl mx-auto mb-8">
+                  <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+                    Authorized Brand Boutiques
+                  </span>
+                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white font-display mt-1">
+                    Direct-Sourced Authenticity
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Every creation is backed by original international certificates, manufacturer warranty, and certified provenance.
+                  </p>
+                </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-                {[
-                  { name: 'Apple Flagship', desc: 'Authorized Reseller', count: '18 Items' },
-                  { name: 'Sony Bravia', desc: 'Official Electronics', count: '14 Items' },
-                  { name: 'Herman Miller', desc: 'Architectural Seating', count: '8 Items' },
-                  { name: 'Tissot Swiss', desc: 'Official Horology', count: '12 Items' },
-                  { name: 'Breville Atelier', desc: 'Artisanal Espresso', count: '6 Items' },
-                  { name: 'Tiffany & Co.', desc: 'High Jewelry', count: '5 Items' },
-                ].map((brand, i) => (
-                  <div
-                    key={i}
-                    onClick={() => navigate('products', { q: brand.name.split(' ')[0] })}
-                    className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-center hover:border-indigo-500 hover:shadow-md transition-all cursor-pointer"
-                  >
-                    <div className="text-sm font-bold text-slate-900 dark:text-white">
-                      {brand.name}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                  {authorizedBrands.map((brand) => (
+                    <div
+                      key={brand.id}
+                      onClick={() => navigate('products', { q: brand.name })}
+                      className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-center hover:border-indigo-500 hover:shadow-md transition-all cursor-pointer"
+                    >
+                      <div className="text-sm font-bold text-slate-900 dark:text-white">
+                        {brand.name}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        {brand.category}
+                      </div>
+                      <span className="inline-block mt-2 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                        {brand.productCount} {brand.productCount === 1 ? 'Item' : 'Items'}
+                      </span>
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {brand.desc}
-                    </div>
-                    <span className="inline-block mt-2 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
-                      {brand.count}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </section>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* 6. New Arrivals Grid Section */}
       {productsLoading ? (
@@ -729,6 +760,7 @@ export const HomePage: React.FC = () => {
           </section>
         )
       )}
+      
     </div>
   );
 };

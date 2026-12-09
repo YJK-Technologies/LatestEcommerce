@@ -1,34 +1,12 @@
 // heroBannerService.ts
 import { Banner } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
+import { resolveImageLocation } from "./imageLocationService";
 
-const BACKEND_SERVER_URL = "http://localhost:5508";
-
-export function resolveDirectBannerLocation(rawImage: unknown): string {
-  const value = String(rawImage ?? "").trim();
-  if (!value) return "";
-
-  if (
-    value.startsWith("http://") ||
-    value.startsWith("https://") ||
-    value.startsWith("data:image/") ||
-    value.startsWith("blob:")
-  ) {
-    return value;
-  }
-
-  const normalizedPath = value.replace(/\\/g, "/");
-
-  if (/^[a-zA-Z]:\//.test(normalizedPath)) {
-    const fileName = normalizedPath.split("/").pop() || "";
-    return `${BACKEND_SERVER_URL}/hero_banners/${encodeURIComponent(fileName)}`;
-  }
-
-  const cleanPath = normalizedPath.startsWith("/")
-    ? normalizedPath
-    : `/${normalizedPath}`;
-  return `${BACKEND_SERVER_URL}${encodeURI(cleanPath)}`;
+export function normalizeBannerImage(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "hero_banners");
 }
+
 
 export interface HeroBannerSearchRow {
   banner_id?: string | number;
@@ -94,7 +72,7 @@ export function mapHeroBannerRow(row: HeroBannerSearchRow, index: number): Banne
     subtitle: String(row.banner_subtitle ?? "").trim(),
     ctaText: String(row.cta_text ?? "Shop Now").trim(),
     categoryLink: String(row.category_link ?? "").trim(),
-    image: resolveDirectBannerLocation(row.image_url),
+    image: normalizeBannerImage(row.image_url),
     theme: row.banner_theme === "light" ? "light" : "dark",
     accentColor: String(row.accent_color ?? "#4f46e5").trim() || "#4f46e5",
   };
@@ -181,7 +159,7 @@ export async function insertHeroBannerApi(
       subtitle: body.banner_subtitle,
       ctaText: body.cta_text,
       categoryLink: body.category_link,
-      image: resolveDirectBannerLocation(res?.image_url || body.image_url),
+      image: normalizeBannerImage(res?.image_url || body.image_url),
       theme: body.banner_theme === "light" ? "light" : "dark",
       accentColor: body.accent_color,
     };

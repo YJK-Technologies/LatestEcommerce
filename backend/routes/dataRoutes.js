@@ -226,6 +226,7 @@ router.post("/couponsSuggestedGetAll", dataController.couponsSuggestedGetAll);
 router.post("/ordersGetAll", dataController.ordersGetAll);
 router.post("/ordersUpdateStatus", dataController.ordersUpdateStatus);
 router.post("/userAddInfoGetAll", dataController.userAddInfoGetAll);
+router.post("/getAuthorizedBrands", dataController.getAuthorizedBrands);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

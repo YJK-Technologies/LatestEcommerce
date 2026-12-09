@@ -10,6 +10,10 @@ import {
 import {
   ProductGalleryRow,
   resolveGalleryImageUrl,
+  updateProductGalleryApi,
+  insertProductGalleryApi,
+  deleteProductGalleryApi,
+  searchProductGalleryApi
 } from '../../services/productGalleryService';
 import { ProductHighlightRow } from '../../services/productHighlightsService';
 import { ProductColorRow } from '../../services/productColorsService';
@@ -62,18 +66,7 @@ function useProductItemOptions(companyCode: string) {
    1. PRODUCT GALLERY TAB (Direct Upload + Sort Order CRUD)
 ============================================================================ */
 export const AdminProductGalleryTab: React.FC = () => {
-  const {
-    allProducts,
-    adminAddProductGallery,
-    adminUpdateProductGallery,
-    adminDeleteProductGallery,
-    adminSearchProductGallery,
-    authUser,
-  } = useShop();
-
-  const searchFnRef = useRef(adminSearchProductGallery);
-  searchFnRef.current = adminSearchProductGallery;
-
+  const { allProducts, authUser, showToast } = useShop();
   const { itemOptions, isLoadingItems } = useProductItemOptions(INSERT_CONFIG.company_code);
 
   const [sortOrder, setSortOrder] = useState<number>(1);
@@ -89,6 +82,7 @@ export const AdminProductGalleryTab: React.FC = () => {
 
   const [selectedProductId, setSelectedProductId] = useState('');
   const [imageData, setImageData] = useState('');
+  const [originalImageData, setOriginalImageData] = useState('');
   const [editIndex, setEditIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -100,14 +94,11 @@ export const AdminProductGalleryTab: React.FC = () => {
   const fetchGallery = useCallback(async (selectedProdId: string) => {
     setIsLoadingGallery(true);
     try {
-      const res = await searchFnRef.current(
-        {
-          product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        },
-        { silent: true }
-      );
+      const res = await searchProductGalleryApi({
+        product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
       if (res.success) {
         setGalleryRows(res.rows);
       }
@@ -177,6 +168,7 @@ export const AdminProductGalleryTab: React.FC = () => {
 
     setSelectedProductId(String(targetProdId));
     setImageData('');
+    setOriginalImageData('');
     setGalleryId(null);
     setSortOrder(existingCount + 1);
     setEditIndex(null);
@@ -184,8 +176,10 @@ export const AdminProductGalleryTab: React.FC = () => {
   };
 
   const openEdit = (row: (typeof tableRows)[number]) => {
+    const resolved = resolveGalleryImageUrl(row.imageUrl);
     setSelectedProductId(row.productId);
-    setImageData(row.imageUrl);
+    setImageData(resolved);
+    setOriginalImageData(resolved);
     setGalleryId(row.galleryId);
     setSortOrder(row.sortOrder);
     setEditIndex(row.index);
@@ -199,22 +193,26 @@ export const AdminProductGalleryTab: React.FC = () => {
     setIsSaving(true);
     try {
       if (editIndex !== null && galleryId !== null) {
-        const res = await adminUpdateProductGallery({
+        const res = await updateProductGalleryApi({
           gallery_id: galleryId,
           product_id: String(selectedProductId),
-          index: editIndex,
           image_url: imageData,
+          old_image_url: originalImageData,
           company_code: INSERT_CONFIG.company_code,
           location_code: INSERT_CONFIG.location_code,
           modified_by: authUser?.id || '',
         });
 
         if (res.success) {
+          showToast(res.message || 'Gallery image updated', 'success');
           setIsModalOpen(false);
           setImageData('');
+          setOriginalImageData('');
           setGalleryId(null);
           setEditIndex(null);
           await fetchGallery(productFilter);
+        } else {
+          showToast(res.message || 'Failed to update gallery image', 'error');
         }
         return;
       }
@@ -223,7 +221,7 @@ export const AdminProductGalleryTab: React.FC = () => {
         (r) => String(r.product_id).trim() === String(selectedProductId)
       ).length;
 
-      const res = await adminAddProductGallery({
+      const res = await insertProductGalleryApi({
         product_id: String(selectedProductId),
         image_url: imageData,
         sort_order: Number(sortOrder) || existingCount + 1,
@@ -233,11 +231,15 @@ export const AdminProductGalleryTab: React.FC = () => {
       });
 
       if (res.success) {
+        showToast(res.message || 'Gallery image added', 'success');
         setIsModalOpen(false);
         setImageData('');
+        setOriginalImageData('');
         setGalleryId(null);
         setEditIndex(null);
         await fetchGallery(productFilter);
+      } else {
+        showToast(res.message || 'Failed to add gallery image', 'error');
       }
     } finally {
       setIsSaving(false);
@@ -249,16 +251,18 @@ export const AdminProductGalleryTab: React.FC = () => {
 
     setDeletingKey(row.rowKey);
     try {
-      const res = await adminDeleteProductGallery({
+      const res = await deleteProductGalleryApi({
         gallery_id: row.galleryId,
-        product_id: row.productId,
-        index: row.index,
+        image_url: row.imageUrl,
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
 
       if (res.success) {
+        showToast(res.message || 'Gallery image deleted', 'success');
         await fetchGallery(productFilter);
+      } else {
+        showToast(res.message || 'Failed to delete gallery image', 'error');
       }
     } finally {
       setDeletingKey(null);
@@ -324,15 +328,13 @@ export const AdminProductGalleryTab: React.FC = () => {
                     className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
                   >
                     <td className="py-3 px-4">
-                      <td className="py-3 px-4">
-                        <div className="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
-                          <ProductImage
-                            src={row.imageUrl}
-                            alt={row.productTitle}
-                            className="w-full h-full"
-                          />
-                        </div>
-                      </td>
+                      <div className="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <ProductImage
+                          src={row.imageUrl}
+                          alt={row.productTitle}
+                          className="w-full h-full"
+                        />
+                      </div>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                       <div>{row.productTitle}</div>
@@ -436,7 +438,11 @@ export const AdminProductGalleryTab: React.FC = () => {
                 <label className="font-semibold block mb-1">Gallery Image</label>
                 {imageData ? (
                   <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                    <img src={imageData} alt="Preview" className="w-full h-full object-cover block" />
+                    <img
+                      src={resolveGalleryImageUrl(imageData)}
+                      alt="Preview"
+                      className="w-full h-full object-cover block"
+                    />
                     <button
                       type="button"
                       disabled={isSaving}

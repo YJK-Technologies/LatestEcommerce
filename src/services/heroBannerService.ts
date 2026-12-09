@@ -1,7 +1,34 @@
 // heroBannerService.ts
 import { Banner } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
-import { bufferToImageSrc } from "./categoryService";
+
+const BACKEND_SERVER_URL = "http://localhost:5508";
+
+export function resolveDirectBannerLocation(rawImage: unknown): string {
+  const value = String(rawImage ?? "").trim();
+  if (!value) return "";
+
+  if (
+    value.startsWith("http://") ||
+    value.startsWith("https://") ||
+    value.startsWith("data:image/") ||
+    value.startsWith("blob:")
+  ) {
+    return value;
+  }
+
+  const normalizedPath = value.replace(/\\/g, "/");
+
+  if (/^[a-zA-Z]:\//.test(normalizedPath)) {
+    const fileName = normalizedPath.split("/").pop() || "";
+    return `${BACKEND_SERVER_URL}/hero_banners/${encodeURIComponent(fileName)}`;
+  }
+
+  const cleanPath = normalizedPath.startsWith("/")
+    ? normalizedPath
+    : `/${normalizedPath}`;
+  return `${BACKEND_SERVER_URL}${encodeURI(cleanPath)}`;
+}
 
 export interface HeroBannerSearchRow {
   banner_id?: string | number;
@@ -48,6 +75,7 @@ export interface InsertHeroBannerPayload {
 export interface DeleteHeroBannerPayload {
   banner_id: string;
   category_link?: string;
+  image_url?: string;
   company_code: string;
   location_code: string;
 }
@@ -55,6 +83,7 @@ export interface DeleteHeroBannerPayload {
 export interface HeroBannerApiResponse {
   success?: boolean;
   message?: string;
+  image_url?: string;
 }
 
 export function mapHeroBannerRow(row: HeroBannerSearchRow, index: number): Banner {
@@ -65,8 +94,7 @@ export function mapHeroBannerRow(row: HeroBannerSearchRow, index: number): Banne
     subtitle: String(row.banner_subtitle ?? "").trim(),
     ctaText: String(row.cta_text ?? "Shop Now").trim(),
     categoryLink: String(row.category_link ?? "").trim(),
-    image: bufferToImageSrc(row.image_url),
-    // image: String(row.image_url ?? "").trim(),
+    image: resolveDirectBannerLocation(row.image_url),
     theme: row.banner_theme === "light" ? "light" : "dark",
     accentColor: String(row.accent_color ?? "#4f46e5").trim() || "#4f46e5",
   };
@@ -122,7 +150,7 @@ export async function insertHeroBannerApi(
     banner_subtitle: payload.banner_subtitle.trim(),
     cta_text: payload.cta_text.trim(),
     category_link: payload.category_link.trim(),
-    image_url: payload.image_url,
+    image_url: String(payload.image_url ?? "").trim(),
     banner_theme: payload.banner_theme || "dark",
     accent_color: payload.accent_color || "#4f46e5",
     display_order: Number(payload.display_order ?? 1),
@@ -153,7 +181,7 @@ export async function insertHeroBannerApi(
       subtitle: body.banner_subtitle,
       ctaText: body.cta_text,
       categoryLink: body.category_link,
-      image: body.image_url,
+      image: resolveDirectBannerLocation(res?.image_url || body.image_url),
       theme: body.banner_theme === "light" ? "light" : "dark",
       accentColor: body.accent_color,
     };
@@ -178,6 +206,7 @@ export async function deleteHeroBannerApi(
   const body = {
     banner_id: String(payload.banner_id).trim(),
     category_link: (payload.category_link || "").trim(),
+    image_url: (payload.image_url || "").trim(),
     company_code: payload.company_code.trim(),
     location_code: payload.location_code.trim(),
   };

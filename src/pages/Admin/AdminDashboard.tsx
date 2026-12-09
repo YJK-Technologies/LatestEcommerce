@@ -24,6 +24,10 @@ import {
   AdminSettingsModule,
   AdminNotificationsModule,
   AdminServiceablePincodesModule,
+  AdminAnnouncementBarModule,
+  AdminFooterMenuSectionsModule,
+  AdminFooterMenuItemsModule,
+  AdminFooterTrustPillarsModule,
 } from './AdminOperationsModules';
 import {
   LayoutDashboard,
@@ -57,6 +61,9 @@ import {
   ArrowRight,
   Bell,
   MapPin,
+  Megaphone,
+  PanelBottom,
+  Link2,
 } from 'lucide-react';
 
 type AdminModuleId =
@@ -78,7 +85,11 @@ type AdminModuleId =
   | 'reports'
   | 'settings'
   | 'notifications'
-  | 'pincodes';
+  | 'pincodes'
+  | 'announcements'
+  | 'footer-sections'
+  | 'footer-items'
+  | 'footer-trust-pillars';
 
 interface SidebarGroup {
   label: string;
@@ -121,6 +132,10 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'settings', label: 'Store Settings', icon: Settings },
       { id: 'notifications', label: 'Notifications', icon: Bell },
       { id: 'pincodes', label: 'Serviceable Pincodes', icon: MapPin },
+      { id: 'announcements', label: 'Announcement Bar', icon: Megaphone },
+      { id: 'footer-sections', label: 'Footer Sections', icon: PanelBottom },
+      { id: 'footer-items', label: 'Footer Menu Items', icon: Link2 },
+      { id: 'footer-trust-pillars', label: 'Footer Trust Pillars', icon: ShieldCheck },
     ],
   },
 ];
@@ -201,6 +216,22 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   pincodes: {
     title: 'Serviceable Pincodes',
     subtitle: 'Manage deliverable postal codes, Express Air, White-Glove, and COD coverage.',
+  },
+  announcements: {
+    title: 'Storefront Announcement Bar',
+    subtitle: 'Manage top-bar promotional announcements, linked coupons, and CTA routes.',
+  },
+  'footer-sections': {
+    title: 'Footer Menu Sections',
+    subtitle: 'Create and organize storefront footer columns and display order.',
+  },
+  'footer-items': {
+    title: 'Footer Menu Items',
+    subtitle: 'Manage footer navigation links, route parameters, external URLs, and highlights.',
+  },
+  'footer-trust-pillars': {
+    title: 'Footer Trust Pillars',
+    subtitle: 'Configure storefront trust badges, icons, titles, and assurance descriptions.',
   },
 };
 
@@ -639,6 +670,14 @@ export const AdminDashboard: React.FC = () => {
         return <AdminNotificationsModule />;
       case 'pincodes':
         return <AdminServiceablePincodesModule />;
+      case 'announcements':
+        return <AdminAnnouncementBarModule />;
+      case 'footer-sections':
+        return <AdminFooterMenuSectionsModule />;
+      case 'footer-items':
+        return <AdminFooterMenuItemsModule />;
+      case 'footer-trust-pillars':
+        return <AdminFooterTrustPillarsModule />;
       default:
         return renderDashboardOverview();
     }

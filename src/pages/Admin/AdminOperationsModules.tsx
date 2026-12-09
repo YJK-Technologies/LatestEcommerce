@@ -1,11 +1,37 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import {Star,CheckCircle2,EyeOff,Trash2,MessageSquare,RotateCcw,Search,CreditCard,Truck,MapPin,Download,BarChart3,Save,Sliders,Plus,Pencil,X,Bell} from 'lucide-react';
+import {Star,CheckCircle2,EyeOff,Trash2,MessageSquare,RotateCcw,Search,CreditCard,Truck,MapPin,Download,BarChart3,Save,Sliders,Plus,Pencil,X,Bell,ExternalLink,Tag,Edit2,Megaphone,Calendar} from 'lucide-react';
 import {getStoreSettingsApi,insertStoreSettingsApi,getUserCompanyMappingsApi,UserCompanyMappingRow,} from '../../services/storeSettingsService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import {NotificationMasterItem,fetchAllNotificationMastersApi,insertNotificationMasterApi,updateNotificationMasterApi,deleteNotificationMasterApi,} from '../../services/notificationMasterService';
 import {ServiceablePincodeItem,fetchAllServiceablePincodesApi,insertServiceablePincodeApi,updateServiceablePincodeApi,deleteServiceablePincodeApi,} from '../../services/serviceablePincodeService';
+import {
+  AnnouncementBarItem,
+  fetchAnnouncementBarsApi,
+  insertAnnouncementBarApi,
+  updateAnnouncementBarApi,
+  deleteAnnouncementBarApi,
+} from '../../services/announcementBarService';
+import {
+  FooterMenuSectionItem,
+  fetchFooterMenuSectionsApi,
+  insertFooterMenuSectionApi,
+  updateFooterMenuSectionApi,
+  deleteFooterMenuSectionApi,
+  FooterMenuItem,
+  fetchFooterMenuItemsApi,
+  insertFooterMenuItemApi,
+  updateFooterMenuItemApi,
+  deleteFooterMenuItemApi,
+} from '../../services/footerMenuService';
+import {
+  FooterTrustPillarItem,
+  fetchFooterTrustPillarsApi,
+  insertFooterTrustPillarApi,
+  updateFooterTrustPillarApi,
+  deleteFooterTrustPillarApi,
+} from '../../services/footerTrustPillarService';
 
 export const AdminReviewsModule: React.FC = () => {
   const { adminReviews, adminModerateReview, adminDeleteReview } = useShop();
@@ -1881,6 +1907,1881 @@ export const AdminServiceablePincodesModule: React.FC = () => {
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
                   {isSaving ? 'Saving...' : editingId !== null ? 'Update Pincode' : 'Add Pincode'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const AdminAnnouncementBarModule: React.FC = () => {
+  const { storeSettings, authUser, couponsList, showToast } = useShop();
+
+  const companyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const locationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
+  const [items, setItems] = useState<AnnouncementBarItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingItem, setEditingItem] = useState<AnnouncementBarItem | null>(null);
+
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [announcementMessage, setAnnouncementMessage] = useState('');
+  const [announcementType, setAnnouncementType] = useState('Promo');
+  const [couponCode, setCouponCode] = useState('');
+  const [couponDescription, setCouponDescription] = useState('');
+  const [linkText, setLinkText] = useState('');
+  const [linkRoute, setLinkRoute] = useState('products');
+  const [displayOrder, setDisplayOrder] = useState<number>(1);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+
+  const loadAnnouncements = async () => {
+    setLoading(true);
+    try {
+      const list = await fetchAnnouncementBarsApi({
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setItems(list);
+    } catch (err) {
+      console.error('Failed to load announcements:', err);
+      showToast('Load Failed', 'Could not fetch announcement bar records', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAnnouncements();
+  }, [companyCode, locationCode]);
+
+  const openCreateModal = () => {
+    setEditingItem(null);
+    setAnnouncementTitle('');
+    setAnnouncementMessage('');
+    setAnnouncementType('Promo');
+    setCouponCode('');
+    setCouponDescription('');
+    setLinkText('Shop Now');
+    setLinkRoute('products');
+    setDisplayOrder(items.length + 1);
+    setStartDate('');
+    setEndDate('');
+    setStatus('Active');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: AnnouncementBarItem) => {
+    setEditingItem(item);
+    setAnnouncementTitle(item.announcement_title);
+    setAnnouncementMessage(item.announcement_message);
+    setAnnouncementType(item.announcement_type || 'Promo');
+    setCouponCode(item.coupon_code);
+    setCouponDescription(item.coupon_description);
+    setLinkText(item.link_text);
+    setLinkRoute(item.link_route || 'products');
+    setDisplayOrder(item.display_order || 1);
+    setStartDate(item.start_date || '');
+    setEndDate(item.end_date || '');
+    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!announcementType.trim() || Number(displayOrder) <= 0) {
+      showToast('Validation Error', 'Announcement Type and Display Order (> 0) are required', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editingItem) {
+        await updateAnnouncementBarApi({
+          announcement_id: editingItem.announcement_id,
+          announcement_title: announcementTitle.trim(),
+          announcement_message: announcementMessage.trim(),
+          announcement_type: announcementType.trim(),
+          coupon_code: couponCode.trim().toUpperCase(),
+          coupon_description: couponDescription.trim(),
+          link_text: linkText.trim(),
+          link_route: linkRoute.trim(),
+          display_order: Number(displayOrder) || 1,
+          start_date: startDate,
+          end_date: endDate,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          modified_by: authUser?.id || 'admin',
+        });
+        showToast('Updated', 'Announcement bar updated successfully', 'success');
+      } else {
+        await insertAnnouncementBarApi({
+          announcement_title: announcementTitle.trim(),
+          announcement_message: announcementMessage.trim(),
+          announcement_type: announcementType.trim(),
+          coupon_code: couponCode.trim().toUpperCase(),
+          coupon_description: couponDescription.trim(),
+          link_text: linkText.trim(),
+          link_route: linkRoute.trim(),
+          display_order: Number(displayOrder) || 1,
+          start_date: startDate,
+          end_date: endDate,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          created_by: authUser?.id || 'admin',
+        });
+        showToast('Created', 'New announcement added to bar', 'success');
+      }
+
+      setIsModalOpen(false);
+      await loadAnnouncements();
+    } catch (err) {
+      console.error('Error saving announcement:', err);
+      showToast('Save Failed', (err as Error).message || 'Could not save announcement', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleStatus = async (item: AnnouncementBarItem) => {
+    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    try {
+      await updateAnnouncementBarApi({
+        ...item,
+        status: nextStatus,
+        company_code: companyCode,
+        location_code: locationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await loadAnnouncements();
+      showToast('Status Updated', `Announcement marked as ${nextStatus}`, 'info');
+    } catch (err) {
+      console.error('Error toggling status:', err);
+      showToast('Update Failed', 'Could not update status', 'error');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm('Delete this announcement bar message?')) return;
+    try {
+      await deleteAnnouncementBarApi({
+        announcement_id: id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      await loadAnnouncements();
+      showToast('Deleted', 'Announcement removed', 'info');
+    } catch (err) {
+      console.error('Error deleting announcement:', err);
+      showToast('Delete Failed', 'Could not delete announcement', 'error');
+    }
+  };
+
+  const filteredItems = items.filter((item) => {
+    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      item.announcement_title.toLowerCase().includes(q) ||
+      item.announcement_message.toLowerCase().includes(q) ||
+      item.announcement_type.toLowerCase().includes(q) ||
+      item.coupon_code.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search title, message, type, or coupon..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs">
+            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Announcement</span>
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {loading ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            Loading announcement bar entries...
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No announcements found. Click &quot;New Announcement&quot; to create one.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="py-3 px-4">Order</th>
+                  <th className="py-3 px-4">Type</th>
+                  <th className="py-3 px-4">Title & Message</th>
+                  <th className="py-3 px-4">Coupon</th>
+                  <th className="py-3 px-4">Link / Route</th>
+                  <th className="py-3 px-4">Schedule</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredItems.map((item) => (
+                  <tr key={item.announcement_id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                      #{item.display_order}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-bold text-[10px] uppercase">
+                        {item.announcement_type}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 max-w-xs">
+                      <div className="font-bold text-slate-900 dark:text-white line-clamp-1">
+                        {item.announcement_title || '—'}
+                      </div>
+                      <div className="text-[11px] text-slate-500 line-clamp-2">
+                        {item.announcement_message}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      {item.coupon_code ? (
+                        <div>
+                          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                            {item.coupon_code}
+                          </span>
+                          {item.coupon_description && (
+                            <p className="text-[10px] text-slate-400 line-clamp-1">
+                              {item.coupon_description}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      {item.link_text || item.link_route ? (
+                        <div className="text-[11px]">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                            {item.link_text || 'Link'}
+                          </span>
+                          {item.link_route && (
+                            <span className="text-slate-400 block font-mono text-[10px]">
+                              /{item.link_route}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap">
+                      {item.start_date || item.end_date
+                        ? `${item.start_date || 'Now'} → ${item.end_date || 'No Expiry'}`
+                        : 'Always On'}
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(item)}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                          item.status === 'Active'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {item.status}
+                      </button>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer"
+                          title="Edit"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.announcement_id)}
+                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
+                {editingItem
+                  ? `Edit Announcement #${editingItem.announcement_id}`
+                  : 'Create Announcement Bar Item'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Announcement Type *</label>
+                  <select
+                    required
+                    value={announcementType}
+                    onChange={(e) => setAnnouncementType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="Promo">Promo</option>
+                    <option value="Coupon">Coupon</option>
+                    <option value="Shipping">Shipping</option>
+                    <option value="Flash Sale">Flash Sale</option>
+                    <option value="Notice">Notice</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Display Order *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={displayOrder}
+                    onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Status *</label>
+                  <select
+                    required
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Announcement Title</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Complimentary Insured Express Delivery"
+                  value={announcementTitle}
+                  onChange={(e) => setAnnouncementTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Announcement Message</label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Enjoy free doorstep shipping on orders above ₹5,000"
+                  value={announcementMessage}
+                  onChange={(e) => setAnnouncementMessage(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Coupon Code (Optional)</label>
+                  <input
+                    type="text"
+                    list="announcement-coupon-codes"
+                    placeholder="e.g. FESTIVAL50"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
+                  />
+                  <datalist id="announcement-coupon-codes">
+                    {couponsList.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Coupon Description</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Extra 15% off on Skin Care"
+                    value={couponDescription}
+                    onChange={(e) => setCouponDescription(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Link Text</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Shop Collection"
+                    value={linkText}
+                    onChange={(e) => setLinkText(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Link Route</label>
+                  <select
+                    value={linkRoute}
+                    onChange={(e) => setLinkRoute(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="">None</option>
+                    <option value="products">products (Catalog)</option>
+                    <option value="offers">offers (Offers & Promos)</option>
+                    <option value="home">home (Home Page)</option>
+                    <option value="auth">auth (Sign In / Sign Up)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Start Date</label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">End Date</label>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-3">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingItem ? 'Update Announcement' : 'Create Announcement'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const AdminFooterMenuSectionsModule: React.FC = () => {
+  const { storeSettings, authUser, showToast } = useShop();
+
+  const companyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const locationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
+  const [sections, setSections] = useState<FooterMenuSectionItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingItem, setEditingItem] = useState<FooterMenuSectionItem | null>(null);
+
+  const [sectionTitle, setSectionTitle] = useState('');
+  const [displayOrder, setDisplayOrder] = useState<number>(1);
+  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+
+  const loadSections = async () => {
+    setLoading(true);
+    try {
+      const list = await fetchFooterMenuSectionsApi({
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setSections(list);
+    } catch (err) {
+      console.error('Failed to load footer menu sections:', err);
+      showToast('Load Failed', 'Could not fetch footer menu sections', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSections();
+  }, [companyCode, locationCode]);
+
+  const openCreateModal = () => {
+    setEditingItem(null);
+    setSectionTitle('');
+    setDisplayOrder(sections.length + 1);
+    setStatus('Active');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: FooterMenuSectionItem) => {
+    setEditingItem(item);
+    setSectionTitle(item.section_title);
+    setDisplayOrder(item.display_order || 1);
+    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sectionTitle.trim() || Number(displayOrder) <= 0) {
+      showToast('Validation Error', 'Section Title and Display Order (> 0) are required', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editingItem) {
+        await updateFooterMenuSectionApi({
+          section_id: editingItem.section_id,
+          section_title: sectionTitle.trim(),
+          display_order: Number(displayOrder) || 1,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          modified_by: authUser?.id || 'admin',
+        });
+        showToast('Updated', 'Footer section updated successfully', 'success');
+      } else {
+        await insertFooterMenuSectionApi({
+          section_title: sectionTitle.trim(),
+          display_order: Number(displayOrder) || 1,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          created_by: authUser?.id || 'admin',
+        });
+        showToast('Created', 'New footer section added', 'success');
+      }
+
+      setIsModalOpen(false);
+      await loadSections();
+    } catch (err) {
+      console.error('Error saving footer section:', err);
+      showToast('Save Failed', (err as Error).message || 'Could not save footer section', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleStatus = async (item: FooterMenuSectionItem) => {
+    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    try {
+      await updateFooterMenuSectionApi({
+        ...item,
+        status: nextStatus,
+        company_code: companyCode,
+        location_code: locationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await loadSections();
+      showToast('Status Updated', `Section marked as ${nextStatus}`, 'info');
+    } catch (err) {
+      console.error('Error toggling section status:', err);
+      showToast('Update Failed', 'Could not update status', 'error');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm('Delete this footer menu section?')) return;
+    try {
+      await deleteFooterMenuSectionApi({
+        section_id: id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      await loadSections();
+      showToast('Deleted', 'Footer section removed', 'info');
+    } catch (err) {
+      console.error('Error deleting footer section:', err);
+      showToast('Delete Failed', 'Could not delete footer section', 'error');
+    }
+  };
+
+  const filteredSections = sections.filter((item) => {
+    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+    if (!searchTerm.trim()) return true;
+    return item.section_title.toLowerCase().includes(searchTerm.toLowerCase());
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search footer section title..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs">
+            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Footer Section</span>
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {loading ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            Loading footer menu sections...
+          </div>
+        ) : filteredSections.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No footer sections found. Click &quot;New Footer Section&quot; to create one.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="py-3 px-4">Order</th>
+                  <th className="py-3 px-4">Section ID</th>
+                  <th className="py-3 px-4">Section Title</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredSections.map((item) => (
+                  <tr key={item.section_id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                      #{item.display_order}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-slate-500">
+                      {item.section_id}
+                    </td>
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                      {item.section_title}
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(item)}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                          item.status === 'Active'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {item.status}
+                      </button>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer"
+                          title="Edit"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.section_id)}
+                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
+                {editingItem
+                  ? `Edit Footer Section #${editingItem.section_id}`
+                  : 'Create Footer Menu Section'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div>
+                <label className="font-semibold block mb-1">Section Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Customer Care, About YJK, Policies"
+                  value={sectionTitle}
+                  onChange={(e) => setSectionTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Display Order *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={displayOrder}
+                    onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Status *</label>
+                  <select
+                    required
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-3">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingItem ? 'Update Section' : 'Create Section'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const AdminFooterMenuItemsModule: React.FC = () => {
+  const { storeSettings, authUser, showToast } = useShop();
+
+  const companyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const locationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
+  const [sections, setSections] = useState<FooterMenuSectionItem[]>([]);
+  const [items, setItems] = useState<FooterMenuItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [sectionFilter, setSectionFilter] = useState<number>(0);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingItem, setEditingItem] = useState<FooterMenuItem | null>(null);
+
+  const [sectionId, setSectionId] = useState<number>(0);
+  const [itemText, setItemText] = useState('');
+  const [navigationType, setNavigationType] = useState<'Internal' | 'External'>('Internal');
+  const [linkRoute, setLinkRoute] = useState('products');
+  const [routeParamKey, setRouteParamKey] = useState('');
+  const [routeParamValue, setRouteParamValue] = useState('');
+  const [externalUrl, setExternalUrl] = useState('');
+  const [displayOrder, setDisplayOrder] = useState<number>(1);
+  const [highlightFlag, setHighlightFlag] = useState<boolean>(false);
+  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [sectionList, itemList] = await Promise.all([
+        fetchFooterMenuSectionsApi({
+          company_code: companyCode,
+          location_code: locationCode,
+        }),
+        fetchFooterMenuItemsApi({
+          company_code: companyCode,
+          location_code: locationCode,
+        }),
+      ]);
+      setSections(sectionList);
+      setItems(itemList);
+    } catch (err) {
+      console.error('Failed to load footer menu items:', err);
+      showToast('Load Failed', 'Could not fetch footer menu items', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [companyCode, locationCode]);
+
+  const openCreateModal = () => {
+    const defaultSectionId = sectionFilter > 0 ? sectionFilter : sections[0]?.section_id || 0;
+    setEditingItem(null);
+    setSectionId(defaultSectionId);
+    setItemText('');
+    setNavigationType('Internal');
+    setLinkRoute('products');
+    setRouteParamKey('');
+    setRouteParamValue('');
+    setExternalUrl('');
+    setDisplayOrder(items.filter((i) => i.section_id === defaultSectionId).length + 1);
+    setHighlightFlag(false);
+    setStatus('Active');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: FooterMenuItem) => {
+    setEditingItem(item);
+    setSectionId(item.section_id);
+    setItemText(item.item_text);
+    setNavigationType(item.navigation_type === 'External' ? 'External' : 'Internal');
+    setLinkRoute(item.link_route);
+    setRouteParamKey(item.route_param_key);
+    setRouteParamValue(item.route_param_value);
+    setExternalUrl(item.external_url);
+    setDisplayOrder(item.display_order || 1);
+    setHighlightFlag(Boolean(item.highlight_flag));
+    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sectionId || Number(sectionId) <= 0) {
+      showToast('Validation Error', 'Please select a Footer Section', 'error');
+      return;
+    }
+    if (!itemText.trim() || Number(displayOrder) <= 0) {
+      showToast('Validation Error', 'Item Text and Display Order (> 0) are required', 'error');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editingItem) {
+        await updateFooterMenuItemApi({
+          menu_item_id: editingItem.menu_item_id,
+          section_id: Number(sectionId),
+          item_text: itemText.trim(),
+          navigation_type: navigationType,
+          link_route: navigationType === 'Internal' ? linkRoute.trim() : '',
+          route_param_key: navigationType === 'Internal' ? routeParamKey.trim() : '',
+          route_param_value: navigationType === 'Internal' ? routeParamValue.trim() : '',
+          external_url: navigationType === 'External' ? externalUrl.trim() : '',
+          display_order: Number(displayOrder) || 1,
+          highlight_flag: highlightFlag,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          modified_by: authUser?.id || 'admin',
+        });
+        showToast('Updated', 'Footer menu item updated successfully', 'success');
+      } else {
+        await insertFooterMenuItemApi({
+          section_id: Number(sectionId),
+          item_text: itemText.trim(),
+          navigation_type: navigationType,
+          link_route: navigationType === 'Internal' ? linkRoute.trim() : '',
+          route_param_key: navigationType === 'Internal' ? routeParamKey.trim() : '',
+          route_param_value: navigationType === 'Internal' ? routeParamValue.trim() : '',
+          external_url: navigationType === 'External' ? externalUrl.trim() : '',
+          display_order: Number(displayOrder) || 1,
+          highlight_flag: highlightFlag,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          created_by: authUser?.id || 'admin',
+        });
+        showToast('Created', 'New footer menu item added', 'success');
+      }
+
+      setIsModalOpen(false);
+      await loadData();
+    } catch (err) {
+      console.error('Error saving footer menu item:', err);
+      showToast('Save Failed', (err as Error).message || 'Could not save footer menu item', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleStatus = async (item: FooterMenuItem) => {
+    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    try {
+      await updateFooterMenuItemApi({
+        ...item,
+        status: nextStatus,
+        company_code: companyCode,
+        location_code: locationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await loadData();
+      showToast('Status Updated', `Item marked as ${nextStatus}`, 'info');
+    } catch (err) {
+      console.error('Error toggling item status:', err);
+      showToast('Update Failed', 'Could not update status', 'error');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm('Delete this footer menu item?')) return;
+    try {
+      await deleteFooterMenuItemApi({
+        menu_item_id: id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      await loadData();
+      showToast('Deleted', 'Footer menu item removed', 'info');
+    } catch (err) {
+      console.error('Error deleting footer menu item:', err);
+      showToast('Delete Failed', 'Could not delete footer menu item', 'error');
+    }
+  };
+
+  const sectionNameMap = new Map<number, string>(
+    sections.map((s) => [s.section_id, s.section_title])
+  );
+
+  const filteredItems = items.filter((item) => {
+    if (sectionFilter > 0 && item.section_id !== sectionFilter) return false;
+    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    const secTitle = (item.section_title || sectionNameMap.get(item.section_id) || '').toLowerCase();
+    return (
+      item.item_text.toLowerCase().includes(q) ||
+      secTitle.includes(q) ||
+      item.link_route.toLowerCase().includes(q) ||
+      item.external_url.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[200px] max-w-xs">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search link label, section, or route..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+            />
+          </div>
+
+          <select
+            value={sectionFilter}
+            onChange={(e) => setSectionFilter(Number(e.target.value))}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+          >
+            <option value={0}>All Sections ({sections.length})</option>
+            {sections.map((sec) => (
+              <option key={sec.section_id} value={sec.section_id}>
+                {sec.section_title}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center gap-1.5 text-xs">
+            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Footer Item</span>
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {loading ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            Loading footer menu items...
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No footer menu items found. Click &quot;New Footer Item&quot; to add one.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="py-3 px-4">Order</th>
+                  <th className="py-3 px-4">Section</th>
+                  <th className="py-3 px-4">Item Text</th>
+                  <th className="py-3 px-4">Navigation</th>
+                  <th className="py-3 px-4">Destination / Params</th>
+                  <th className="py-3 px-4">Highlight</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredItems.map((item) => {
+                  const secLabel =
+                    item.section_title ||
+                    sectionNameMap.get(item.section_id) ||
+                    `Section #${item.section_id}`;
+                  return (
+                    <tr
+                      key={item.menu_item_id}
+                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        #{item.display_order}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
+                          {secLabel}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        {item.item_text}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            item.navigation_type === 'External'
+                              ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
+                              : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'
+                          }`}
+                        >
+                          {item.navigation_type}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">
+                        {item.navigation_type === 'External'
+                          ? item.external_url || '—'
+                          : `/${item.link_route || ''}${
+                              item.route_param_key
+                                ? `?${item.route_param_key}=${item.route_param_value}`
+                                : ''
+                            }`}
+                      </td>
+                      <td className="py-3 px-4">
+                        {item.highlight_flag ? (
+                          <span className="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold">
+                            Highlighted
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-[11px]">Normal</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                            item.status === 'Active'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                          }`}
+                        >
+                          {item.status}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.menu_item_id)}
+                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
+                {editingItem
+                  ? `Edit Footer Item #${editingItem.menu_item_id}`
+                  : 'Create Footer Menu Item'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Footer Section *</label>
+                  <select
+                    required
+                    value={sectionId}
+                    onChange={(e) => setSectionId(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value={0}>-- Select Section --</option>
+                    {sections.map((sec) => (
+                      <option key={sec.section_id} value={sec.section_id}>
+                        {sec.section_title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Item Text (Link Label) *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Track Your Order, Return Policy"
+                    value={itemText}
+                    onChange={(e) => setItemText(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Navigation Type *</label>
+                  <select
+                    required
+                    value={navigationType}
+                    onChange={(e) =>
+                      setNavigationType(e.target.value as 'Internal' | 'External')
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="Internal">Internal Route</option>
+                    <option value="External">External URL</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Display Order *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={displayOrder}
+                    onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Status *</label>
+                  <select
+                    required
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              {navigationType === 'Internal' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="font-semibold block mb-1">Link Route</label>
+                    <select
+                      value={linkRoute}
+                      onChange={(e) => setLinkRoute(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    >
+                      <option value="">None</option>
+                      <option value="home">home</option>
+                      <option value="products">products</option>
+                      <option value="offers">offers</option>
+                      <option value="orders">orders</option>
+                      <option value="wishlist">wishlist</option>
+                      <option value="account">account</option>
+                      <option value="auth">auth</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="font-semibold block mb-1">Route Param Key</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. cat, q, mode"
+                      value={routeParamKey}
+                      onChange={(e) => setRouteParamKey(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold block mb-1">Route Param Value</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Electronics"
+                      value={routeParamValue}
+                      onChange={(e) => setRouteParamValue(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label className="font-semibold block mb-1">External URL</label>
+                  <input
+                    type="url"
+                    placeholder="https://example.com/privacy-policy"
+                    value={externalUrl}
+                    onChange={(e) => setExternalUrl(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              )}
+
+              <label className="flex items-center gap-2 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={highlightFlag}
+                  onChange={(e) => setHighlightFlag(e.target.checked)}
+                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Highlight this menu link (Featured badge / accent styling)
+                </span>
+              </label>
+
+              <div className="flex gap-3 pt-3">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingItem ? 'Update Item' : 'Create Item'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const AdminFooterTrustPillarsModule: React.FC = () => {
+  const { storeSettings, authUser, showToast } = useShop();
+
+  const companyCode =
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
+    'YJKT';
+  const locationCode =
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
+    'PON001';
+
+  const [pillars, setPillars] = useState<FooterTrustPillarItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingItem, setEditingItem] = useState<FooterTrustPillarItem | null>(null);
+
+  const [iconName, setIconName] = useState('ShieldCheck');
+  const [pillarTitle, setPillarTitle] = useState('');
+  const [pillarDescription, setPillarDescription] = useState('');
+  const [displayOrder, setDisplayOrder] = useState<number>(1);
+  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+
+  const loadPillars = async () => {
+    setLoading(true);
+    try {
+      const list = await fetchFooterTrustPillarsApi({
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setPillars(list);
+    } catch (err) {
+      console.error('Failed to load footer trust pillars:', err);
+      showToast('Load Failed', 'Could not fetch footer trust pillars', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPillars();
+  }, [companyCode, locationCode]);
+
+  const openCreateModal = () => {
+    setEditingItem(null);
+    setIconName('ShieldCheck');
+    setPillarTitle('');
+    setPillarDescription('');
+    setDisplayOrder(pillars.length + 1);
+    setStatus('Active');
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: FooterTrustPillarItem) => {
+    setEditingItem(item);
+    setIconName(item.icon_name || 'ShieldCheck');
+    setPillarTitle(item.pillar_title);
+    setPillarDescription(item.pillar_description);
+    setDisplayOrder(item.display_order || 1);
+    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !iconName.trim() ||
+      !pillarTitle.trim() ||
+      !pillarDescription.trim() ||
+      Number(displayOrder) <= 0
+    ) {
+      showToast(
+        'Validation Error',
+        'Icon Name, Title, Description, and Display Order (> 0) are required',
+        'error'
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editingItem) {
+        await updateFooterTrustPillarApi({
+          trust_pillar_id: editingItem.trust_pillar_id,
+          icon_name: iconName.trim(),
+          pillar_title: pillarTitle.trim(),
+          pillar_description: pillarDescription.trim(),
+          display_order: Number(displayOrder) || 1,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          modified_by: authUser?.id || 'admin',
+        });
+        showToast('Updated', 'Footer trust pillar updated successfully', 'success');
+      } else {
+        await insertFooterTrustPillarApi({
+          icon_name: iconName.trim(),
+          pillar_title: pillarTitle.trim(),
+          pillar_description: pillarDescription.trim(),
+          display_order: Number(displayOrder) || 1,
+          status,
+          company_code: companyCode,
+          location_code: locationCode,
+          created_by: authUser?.id || 'admin',
+        });
+        showToast('Created', 'New footer trust pillar added', 'success');
+      }
+
+      setIsModalOpen(false);
+      await loadPillars();
+    } catch (err) {
+      console.error('Error saving footer trust pillar:', err);
+      showToast(
+        'Save Failed',
+        (err as Error).message || 'Could not save footer trust pillar',
+        'error'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleStatus = async (item: FooterTrustPillarItem) => {
+    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    try {
+      await updateFooterTrustPillarApi({
+        ...item,
+        status: nextStatus,
+        company_code: companyCode,
+        location_code: locationCode,
+        modified_by: authUser?.id || 'admin',
+      });
+      await loadPillars();
+      showToast('Status Updated', `Trust pillar marked as ${nextStatus}`, 'info');
+    } catch (err) {
+      console.error('Error toggling trust pillar status:', err);
+      showToast('Update Failed', 'Could not update status', 'error');
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm('Delete this footer trust pillar?')) return;
+    try {
+      await deleteFooterTrustPillarApi({
+        trust_pillar_id: id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      await loadPillars();
+      showToast('Deleted', 'Footer trust pillar removed', 'info');
+    } catch (err) {
+      console.error('Error deleting footer trust pillar:', err);
+      showToast('Delete Failed', 'Could not delete footer trust pillar', 'error');
+    }
+  };
+
+  const filteredPillars = pillars.filter((item) => {
+    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      item.pillar_title.toLowerCase().includes(q) ||
+      item.pillar_description.toLowerCase().includes(q) ||
+      item.icon_name.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search title, description, or icon name..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs">
+            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Trust Pillar</span>
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {loading ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            Loading footer trust pillars...
+          </div>
+        ) : filteredPillars.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No trust pillars found. Click &quot;New Trust Pillar&quot; to create one.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="py-3 px-4">Order</th>
+                  <th className="py-3 px-4">Icon Name</th>
+                  <th className="py-3 px-4">Pillar Title</th>
+                  <th className="py-3 px-4">Description</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredPillars.map((item) => (
+                  <tr
+                    key={item.trust_pillar_id}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                  >
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                      #{item.display_order}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-mono font-bold text-[11px]">
+                        {item.icon_name}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                      {item.pillar_title}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400 max-w-md">
+                      {item.pillar_description}
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(item)}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                          item.status === 'Active'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {item.status}
+                      </button>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer"
+                          title="Edit"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item.trust_pillar_id)}
+                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white font-display">
+                {editingItem
+                  ? `Edit Trust Pillar #${editingItem.trust_pillar_id}`
+                  : 'Create Footer Trust Pillar'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Icon Name *</label>
+                  <input
+                    type="text"
+                    required
+                    list="trust-pillar-icons"
+                    placeholder="e.g. ShieldCheck"
+                    value={iconName}
+                    onChange={(e) => setIconName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                  />
+                  <datalist id="trust-pillar-icons">
+                    <option value="ShieldCheck" />
+                    <option value="Truck" />
+                    <option value="RotateCcw" />
+                    <option value="Headphones" />
+                    <option value="Award" />
+                    <option value="CreditCard" />
+                    <option value="Lock" />
+                    <option value="Sparkles" />
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Display Order *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={displayOrder}
+                    onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Status *</label>
+                  <select
+                    required
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Pillar Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. 100% Authentic Luxury"
+                  value={pillarTitle}
+                  onChange={(e) => setPillarTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Pillar Description *</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="e.g. Direct-sourced from authorized ateliers with verified provenance"
+                  value={pillarDescription}
+                  onChange={(e) => setPillarDescription(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-3">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingItem ? 'Update Pillar' : 'Create Pillar'}
                 </button>
               </div>
             </form>

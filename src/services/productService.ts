@@ -1,7 +1,12 @@
 // services/productService.ts
 import { Product } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
+<<<<<<< HEAD
 import { resolveImageLocation } from "./imageLocationService";
+=======
+import { resolveGalleryImageUrl } from "./productGalleryService";
+import { fetchWishlistItemsApi } from "./wishlistService";
+>>>>>>> 608348cff75fc2c676813575dea51f90b52a9afb
 
 export function normalizeGalleryImage(rawImage: unknown): string {
   return resolveImageLocation(rawImage, "products");
@@ -759,4 +764,25 @@ export async function fetchNewArrivalProducts(
     console.error("Error in fetchNewArrivalProducts:", err);
     return [];
   }
+}
+
+export async function fetchRecentlyViewedProducts(
+  userId: string,
+  companyCode: string,
+  locationCode: string
+): Promise<Product[]> {
+  if (!userId) return [];
+
+  const res = await fetchWishlistItemsApi({
+    user_id: userId,
+    Type: "RECENTLY_VIEWED",
+    company_code: companyCode,
+    location_code: locationCode,
+  });
+
+  if (!res.success || !Array.isArray(res.rows)) return [];
+
+  return res.rows.map((row, idx) =>
+    mapProductRow(row as ProductSearchRow, idx)
+  );
 }

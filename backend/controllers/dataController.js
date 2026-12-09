@@ -6513,6 +6513,239 @@ const footerMenuSectionDelete = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const footerMenuItemGetAll = async (req, res) => {
+  const { company_code, location_code, section_id } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, @section_id, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuItemGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItemInsert = async (req, res) => {
+  const {
+    section_id,
+    item_text,
+    navigation_type,
+    link_route,
+    route_param_key,
+    route_param_value,
+    external_url,
+    display_order,
+    highlight_flag,
+    status,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("menu_item_id", sql.Int, 0)
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("item_text", sql.NVarChar, item_text || "")
+      .input("navigation_type", sql.NVarChar, navigation_type || "Internal")
+      .input("link_route", sql.NVarChar, link_route || "")
+      .input("route_param_key", sql.NVarChar, route_param_key || "")
+      .input("route_param_value", sql.NVarChar, route_param_value || "")
+      .input("external_url", sql.NVarChar, external_url || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("highlight_flag", sql.NVarChar, highlight_flag ? "1" : "0")
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer menu item inserted successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuItemInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItemUpdate = async (req, res) => {
+  const {
+    menu_item_id,
+    section_id,
+    item_text,
+    navigation_type,
+    link_route,
+    route_param_key,
+    route_param_value,
+    external_url,
+    display_order,
+    highlight_flag,
+    status,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("menu_item_id", sql.Int, Number(menu_item_id) || 0)
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("item_text", sql.NVarChar, item_text || "")
+      .input("navigation_type", sql.NVarChar, navigation_type || "Internal")
+      .input("link_route", sql.NVarChar, link_route || "")
+      .input("route_param_key", sql.NVarChar, route_param_key || "")
+      .input("route_param_value", sql.NVarChar, route_param_value || "")
+      .input("external_url", sql.NVarChar, external_url || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("highlight_flag", sql.NVarChar, highlight_flag ? "1" : "0")
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, '', NULL, @modified_by, NULL`);
+
+    res.status(200).json({ success: true, message: "Footer menu item updated successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuItemUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItemDelete = async (req, res) => {
+  const { menu_item_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("menu_item_id", sql.Int, Number(menu_item_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, @menu_item_id, 0, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer menu item deleted successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuItemDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerTrustPillarGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarInsert = async (req, res) => {
+  const {
+    icon_name,
+    pillar_title,
+    pillar_description,
+    display_order,
+    status,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("trust_pillar_id", sql.Int, 0)
+      .input("icon_name", sql.NVarChar, icon_name || "")
+      .input("pillar_title", sql.NVarChar, pillar_title || "")
+      .input("pillar_description", sql.NVarChar, pillar_description || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer trust pillar inserted successfully" });
+  } catch (err) {
+    console.error("Error during footerTrustPillarInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarUpdate = async (req, res) => {
+  const {
+    trust_pillar_id,
+    icon_name,
+    pillar_title,
+    pillar_description,
+    display_order,
+    status,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("trust_pillar_id", sql.Int, Number(trust_pillar_id) || 0)
+      .input("icon_name", sql.NVarChar, icon_name || "")
+      .input("pillar_title", sql.NVarChar, pillar_title || "")
+      .input("pillar_description", sql.NVarChar, pillar_description || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, '', NULL, @modified_by, NULL`);
+
+    res.status(200).json({ success: true, message: "Footer trust pillar updated successfully" });
+  } catch (err) {
+    console.error("Error during footerTrustPillarUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarDelete = async (req, res) => {
+  const { trust_pillar_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("trust_pillar_id", sql.Int, Number(trust_pillar_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, @trust_pillar_id, '', '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer trust pillar deleted successfully" });
+  } catch (err) {
+    console.error("Error during footerTrustPillarDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul on 09-12-2026
 
 module.exports = {
@@ -6737,4 +6970,12 @@ module.exports = {
   footerMenuSectionInsert,
   footerMenuSectionUpdate,
   footerMenuSectionDelete,
+  footerMenuItemGetAll,
+  footerMenuItemInsert,
+  footerMenuItemUpdate,
+  footerMenuItemDelete,
+  footerTrustPillarGetAll,
+  footerTrustPillarInsert,
+  footerTrustPillarUpdate,
+  footerTrustPillarDelete,
 };

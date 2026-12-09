@@ -26,6 +26,8 @@ import {
   AdminServiceablePincodesModule,
   AdminAnnouncementBarModule,
   AdminFooterMenuSectionsModule,
+  AdminFooterMenuItemsModule,
+  AdminFooterTrustPillarsModule,
 } from './AdminOperationsModules';
 import {
   LayoutDashboard,
@@ -61,6 +63,7 @@ import {
   MapPin,
   Megaphone,
   PanelBottom,
+  Link2,
 } from 'lucide-react';
 
 type AdminModuleId =
@@ -84,7 +87,9 @@ type AdminModuleId =
   | 'notifications'
   | 'pincodes'
   | 'announcements'
-  | 'footer-sections';
+  | 'footer-sections'
+  | 'footer-items'
+  | 'footer-trust-pillars';
 
 interface SidebarGroup {
   label: string;
@@ -129,6 +134,8 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'pincodes', label: 'Serviceable Pincodes', icon: MapPin },
       { id: 'announcements', label: 'Announcement Bar', icon: Megaphone },
       { id: 'footer-sections', label: 'Footer Sections', icon: PanelBottom },
+      { id: 'footer-items', label: 'Footer Menu Items', icon: Link2 },
+      { id: 'footer-trust-pillars', label: 'Footer Trust Pillars', icon: ShieldCheck },
     ],
   },
 ];
@@ -217,6 +224,14 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   'footer-sections': {
     title: 'Footer Menu Sections',
     subtitle: 'Create and organize storefront footer columns and display order.',
+  },
+  'footer-items': {
+    title: 'Footer Menu Items',
+    subtitle: 'Manage footer navigation links, route parameters, external URLs, and highlights.',
+  },
+  'footer-trust-pillars': {
+    title: 'Footer Trust Pillars',
+    subtitle: 'Configure storefront trust badges, icons, titles, and assurance descriptions.',
   },
 };
 
@@ -659,6 +674,10 @@ export const AdminDashboard: React.FC = () => {
         return <AdminAnnouncementBarModule />;
       case 'footer-sections':
         return <AdminFooterMenuSectionsModule />;
+      case 'footer-items':
+        return <AdminFooterMenuItemsModule />;
+      case 'footer-trust-pillars':
+        return <AdminFooterTrustPillarsModule />;
       default:
         return renderDashboardOverview();
     }

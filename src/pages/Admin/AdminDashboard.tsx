@@ -24,6 +24,8 @@ import {
   AdminSettingsModule,
   AdminNotificationsModule,
   AdminServiceablePincodesModule,
+  AdminAnnouncementBarModule,
+  AdminFooterMenuSectionsModule,
 } from './AdminOperationsModules';
 import {
   LayoutDashboard,
@@ -57,6 +59,8 @@ import {
   ArrowRight,
   Bell,
   MapPin,
+  Megaphone,
+  PanelBottom,
 } from 'lucide-react';
 
 type AdminModuleId =
@@ -78,7 +82,9 @@ type AdminModuleId =
   | 'reports'
   | 'settings'
   | 'notifications'
-  | 'pincodes';
+  | 'pincodes'
+  | 'announcements'
+  | 'footer-sections';
 
 interface SidebarGroup {
   label: string;
@@ -121,6 +127,8 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'settings', label: 'Store Settings', icon: Settings },
       { id: 'notifications', label: 'Notifications', icon: Bell },
       { id: 'pincodes', label: 'Serviceable Pincodes', icon: MapPin },
+      { id: 'announcements', label: 'Announcement Bar', icon: Megaphone },
+      { id: 'footer-sections', label: 'Footer Sections', icon: PanelBottom },
     ],
   },
 ];
@@ -201,6 +209,14 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   pincodes: {
     title: 'Serviceable Pincodes',
     subtitle: 'Manage deliverable postal codes, Express Air, White-Glove, and COD coverage.',
+  },
+  announcements: {
+    title: 'Storefront Announcement Bar',
+    subtitle: 'Manage top-bar promotional announcements, linked coupons, and CTA routes.',
+  },
+  'footer-sections': {
+    title: 'Footer Menu Sections',
+    subtitle: 'Create and organize storefront footer columns and display order.',
   },
 };
 
@@ -639,6 +655,10 @@ export const AdminDashboard: React.FC = () => {
         return <AdminNotificationsModule />;
       case 'pincodes':
         return <AdminServiceablePincodesModule />;
+      case 'announcements':
+        return <AdminAnnouncementBarModule />;
+      case 'footer-sections':
+        return <AdminFooterMenuSectionsModule />;
       default:
         return renderDashboardOverview();
     }

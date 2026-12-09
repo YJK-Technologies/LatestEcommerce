@@ -6,6 +6,7 @@ import { getCategoriesMasterApi } from '../../services/categoryService';
 import {
   fetchBestSellerProducts,
   fetchNewArrivalProducts,
+  fetchRecentlyViewedProducts,
 } from '../../services/productService';
 import { getHeroBannersApi } from '../../services/heroBannerService';
 import { ProductCard } from '../../components/Product/ProductCard';
@@ -18,6 +19,7 @@ import {
   TrendingUp,
   Award,
   Zap,
+  History,
 } from 'lucide-react';
 
 const ProductCardSkeleton: React.FC<{ dark?: boolean }> = ({ dark = false }) => (
@@ -72,6 +74,9 @@ export const HomePage: React.FC = () => {
     storeSettings,
     navigate,
     setSelectedCategorySlug,
+    isAuthenticated,
+    authUser,
+    recentlyViewed,
   } = useShop();
 
   const companyCode =
@@ -144,9 +149,44 @@ export const HomePage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [companyCode, locationCode]);
+  }, [bannersList, companyCode, locationCode]);
 
-  // Sync productsLoading state with allProducts availability
+  const [recentViewedItems, setRecentViewedItems] = useState<Product[]>([]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id) {
+      setRecentViewedItems([]);
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadRecentlyViewed = async () => {
+      try {
+        const list = await fetchRecentlyViewedProducts(
+          authUser.id,
+          companyCode,
+          locationCode
+        );
+        if (isMounted) {
+          setRecentViewedItems(list.length > 0 ? list : recentlyViewed);
+        }
+      } catch (err) {
+        console.error('Failed to load recently viewed products:', err);
+        if (isMounted) {
+          setRecentViewedItems(recentlyViewed);
+        }
+      }
+    };
+
+    loadRecentlyViewed();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, authUser?.id, companyCode, locationCode, recentlyViewed]);
+
+  // Sync productsLoading & brandsLoading state with allProducts availability
   useEffect(() => {
     if (Array.isArray(allProducts) && allProducts.length > 0) {
       setProductsLoading(false);
@@ -267,6 +307,7 @@ export const HomePage: React.FC = () => {
     return () => clearInterval(countdown);
   }, []);
 
+  const featuredRecentlyViewed = isAuthenticated ? recentViewedItems.slice(0, 4) : [];
   const featuredBestSellers = bestSellers.slice(0, 8);
   const newArrivals = newArrivalItems.slice(0, 8);
   const flashSaleItems = allProducts.filter((p) => p.discount >= 15).slice(0, 4);
@@ -565,6 +606,35 @@ export const HomePage: React.FC = () => {
             </div>
           </section>
         )
+      )}
+
+      {/* Recently Viewed Showcase Section (Logged-In Users Only) */}
+      {isAuthenticated && featuredRecentlyViewed.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                <History className="w-3.5 h-3.5" /> Your Browsing History
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
+                Recently Viewed Products
+              </h2>
+            </div>
+            <button
+              onClick={() => navigate('products')}
+              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <span>Explore All</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {featuredRecentlyViewed.map((prod) => (
+              <ProductCard key={`${prod.id}-${prod.image ? '1' : '0'}`} product={prod} />
+            ))}
+          </div>
+        </section>
       )}
 
       {/* 4. Trending & Best Sellers Showcase Section */}

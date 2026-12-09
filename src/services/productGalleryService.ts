@@ -1,4 +1,7 @@
+// ProductGalleryService.ts
 import { apiRequest, ApiError } from "./apiClient";
+
+const GALLERY_BACKEND_URL = "http://localhost:5508";
 
 export interface GalleryBufferObject {
   type: "Buffer" | string;
@@ -13,15 +16,32 @@ export function resolveGalleryImageUrl(rawImage: unknown): string {
   if (typeof rawImage === "string") {
     const trimmed = rawImage.trim();
     if (!trimmed) return "";
+
     if (
       trimmed.startsWith("data:image") ||
       trimmed.startsWith("http://") ||
       trimmed.startsWith("https://") ||
-      trimmed.startsWith("blob:") ||
-      trimmed.startsWith("/")
+      trimmed.startsWith("blob:")
     ) {
       return trimmed;
     }
+
+    const normalizedPath = trimmed.replace(/\\/g, "/");
+
+    // Local drive path like "D:\yjk_uploads\product_gallery\GAL-xxx.jpg"
+    if (/^[a-zA-Z]:\//.test(normalizedPath)) {
+      const fileName = normalizedPath.split("/").pop() || "";
+      return `${GALLERY_BACKEND_URL}/product_gallery/${encodeURIComponent(fileName)}`;
+    }
+
+    if (normalizedPath.startsWith("/")) {
+      return `${GALLERY_BACKEND_URL}${encodeURI(normalizedPath)}`;
+    }
+
+    if (normalizedPath.includes("/")) {
+      return `${GALLERY_BACKEND_URL}/${encodeURI(normalizedPath)}`;
+    }
+
     return `data:image/jpeg;base64,${trimmed}`;
   }
 
@@ -75,7 +95,7 @@ export function resolveGalleryImageUrl(rawImage: unknown): string {
     return decodedText;
   }
 
-  return `data:${mime};base64,${btoa(binary)}`;
+  return resolveGalleryImageUrl(decodedText);
 }
 
 export interface ProductGalleryInsertPayload {
@@ -90,6 +110,7 @@ export interface ProductGalleryInsertPayload {
 interface ProductGalleryApiResponse {
   success?: boolean;
   message?: string;
+  image_url?: string;
 }
 
 export async function insertProductGalleryApi(
@@ -127,10 +148,11 @@ export async function insertProductGalleryApi(
       };
     }
 
+    const resolved = resolveGalleryImageUrl(res?.image_url || cleanImageUrl);
     return {
       success: true,
       message: res?.message || "product gallery inserted successfully",
-      imageUrl: cleanImageUrl,
+      imageUrl: resolved,
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -141,11 +163,11 @@ export async function insertProductGalleryApi(
   }
 }
 
-//product gallery update
 export interface ProductGalleryUpdatePayload {
   gallery_id?: number | string | null;
   product_id?: string;
   image_url: string;
+  old_image_url?: string;
   company_code: string;
   location_code: string;
   modified_by: string;
@@ -172,6 +194,7 @@ export async function updateProductGalleryApi(
         gallery_id: Number.isFinite(numericGalleryId) ? numericGalleryId : 0,
         product_id: String(payload.product_id || "").trim(),
         image_url: cleanImageUrl,
+        old_image_url: String(payload.old_image_url || "").trim(),
         company_code: payload.company_code,
         location_code: payload.location_code,
         modified_by: payload.modified_by,
@@ -185,10 +208,11 @@ export async function updateProductGalleryApi(
       };
     }
 
+    const resolved = resolveGalleryImageUrl(res?.image_url || cleanImageUrl);
     return {
       success: true,
       message: res?.message || "product gallery updated successfully",
-      imageUrl: cleanImageUrl,
+      imageUrl: resolved,
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -199,9 +223,9 @@ export async function updateProductGalleryApi(
   }
 }
 
-//product gallery delete
 export interface ProductGalleryDeletePayload {
   gallery_id: number | string;
+  image_url?: string;
   company_code: string;
   location_code: string;
 }
@@ -221,6 +245,7 @@ export async function deleteProductGalleryApi(
       requiresAuth: false,
       body: JSON.stringify({
         gallery_id: numericGalleryId,
+        image_url: String(payload.image_url || "").trim(),
         company_code: payload.company_code,
         location_code: payload.location_code,
       }),
@@ -246,7 +271,6 @@ export async function deleteProductGalleryApi(
   }
 }
 
-//product gallery search
 export interface ProductGalleryRow {
   gallery_id: number;
   product_id: string;

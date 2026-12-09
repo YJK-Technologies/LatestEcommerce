@@ -221,7 +221,19 @@ router.post("/productBestSellersGetAll", dataController.productBestSellersGetAll
 router.post("/productNewArrivalsGetAll", dataController.productNewArrivalsGetAll);
 router.post("/user_add_infoUpdate", dataController.user_add_infoUpdate);
 router.post("/ordersCreate", dataController.ordersCreate);
+router.post("/ordersCalculateSummary", dataController.ordersCalculateSummary);
+router.post("/couponsSuggestedGetAll", dataController.couponsSuggestedGetAll);
 router.post("/ordersGetAll", dataController.ordersGetAll);
+router.post("/ordersUpdateStatus", dataController.ordersUpdateStatus);
+router.post("/userAddInfoGetAll", dataController.userAddInfoGetAll);
+router.post("/announcementBarGetAll", dataController.announcementBarGetAll);
+router.post("/announcementBarInsert", dataController.announcementBarInsert);
+router.post("/announcementBarUpdate", dataController.announcementBarUpdate);
+router.post("/announcementBarDelete", dataController.announcementBarDelete);
+router.post("/footerMenuSectionGetAll", dataController.footerMenuSectionGetAll);
+router.post("/footerMenuSectionInsert", dataController.footerMenuSectionInsert);
+router.post("/footerMenuSectionUpdate", dataController.footerMenuSectionUpdate);
+router.post("/footerMenuSectionDelete", dataController.footerMenuSectionDelete);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

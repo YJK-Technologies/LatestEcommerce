@@ -57,18 +57,92 @@ export async function fetchAllOrdersApi(payload: {
   company_code: string;
   location_code: string;
   user_id?: string;
-}): Promise<{ success: boolean; headers: Record<string, unknown>[]; details: Record<string, unknown>[] }> {
-  return apiRequest("/ordersGetAll", {
+}): Promise<{
+  success: boolean;
+  headers: Record<string, unknown>[];
+  details: Record<string, unknown>[];
+}> {
+  const res = await apiRequest<{
+    success?: boolean;
+    data?: Record<string, unknown>[];
+  }>("/ordersGetAll", {
     method: "POST",
     requiresAuth: false,
     body: JSON.stringify(payload),
   });
+
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const seenOrders = new Set<string>();
+  const headers: Record<string, unknown>[] = [];
+  const details: Record<string, unknown>[] = [];
+
+  for (const row of rows) {
+    const orderId = String(row.order_id || "").trim();
+    if (!orderId) continue;
+
+    if (!seenOrders.has(orderId)) {
+      seenOrders.add(orderId);
+      headers.push(row);
+    }
+
+    if (row.product_id && String(row.product_id).trim() !== "") {
+      details.push(row);
+    }
+  }
+
+  return {
+    success: Boolean(res?.success),
+    headers,
+    details,
+  };
 }
 
 export async function updateOrderHeaderApi(
   payload: OrderHeaderPayload & { modified_by: string; modified_date: string }
 ): Promise<void> {
   await apiRequest("/orders_hdrUpdate", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface OrderSummaryCalculation {
+  subtotal_amount: number;
+  product_discount: number;
+  coupon_discount: number;
+  shipping_fee: number;
+  tax_amount: number;
+  total_amount: number;
+  gst_rate: number;
+  coupon_valid: boolean;
+  coupon_message: string;
+  applied_coupon_code: string | null;
+  applied_coupon_title: string;
+}
+
+export async function calculateOrderSummaryApi(payload: {
+  user_id: string;
+  coupon_code: string;
+  company_code: string;
+  location_code: string;
+}): Promise<{ success: boolean; data: OrderSummaryCalculation | null; message?: string }> {
+  return apiRequest("/ordersCalculateSummary", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateOrderStatusApi(payload: {
+  order_id: string;
+  order_status: string;
+  payment_status?: string;
+  company_code: string;
+  location_code: string;
+  modified_by: string;
+}): Promise<{ success: boolean; message?: string }> {
+  return apiRequest("/ordersUpdateStatus", {
     method: "POST",
     requiresAuth: false,
     body: JSON.stringify(payload),

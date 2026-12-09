@@ -9,6 +9,9 @@ export interface CartItemApiRow {
   selected_size?: string;
   selected_storage?: string;
   is_saved_for_later: boolean | number;
+  MRP_price?: number;
+  discount_Percentage?: number;
+  discounted_price?: number;
   company_code: string;
   location_code: string;
 }

@@ -1,6 +1,12 @@
 //AdminCatalogModules.tsx
 import React, { useState, useEffect } from 'react';
-import { getCategoriesCodeNameApi } from '../../services/categoryService';
+import {
+  resolveCategoryImageLocation,
+  insertCategoryApi,
+  updateCategoryApi,
+  deleteCategoryApi,
+  getCategoriesCodeNameApi
+} from "../../services/categoryService";
 import { apiRequest } from '../../services/apiClient';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
@@ -21,6 +27,44 @@ import { INSERT_CONFIG } from '../../config/insertConfig';
 
 const PRODUCTS_PER_PAGE = 10;
 
+const PRODUCT_BACKEND_URL = "http://localhost:5508";
+
+export function resolveProductImageLocation(rawImage: unknown): string {
+  if (!rawImage) return "";
+
+  if (typeof rawImage === "string") {
+    const trimmed = rawImage.trim();
+    if (!trimmed) return "";
+
+    if (
+      trimmed.startsWith("data:image/") ||
+      trimmed.startsWith("http://") ||
+      trimmed.startsWith("https://") ||
+      trimmed.startsWith("blob:")
+    ) {
+      return trimmed;
+    }
+
+    const normalizedPath = trimmed.replace(/\\/g, "/");
+
+    if (/^[a-zA-Z]:\//.test(normalizedPath)) {
+      const fileName = normalizedPath.split("/").pop() || "";
+      return `${PRODUCT_BACKEND_URL}/products/${encodeURIComponent(fileName)}`;
+    }
+
+    if (normalizedPath.startsWith("/")) {
+      return `${PRODUCT_BACKEND_URL}${encodeURI(normalizedPath)}`;
+    }
+
+    if (normalizedPath.includes("/")) {
+      return `${PRODUCT_BACKEND_URL}/${encodeURI(normalizedPath)}`;
+    }
+
+    return `${PRODUCT_BACKEND_URL}/products/${encodeURIComponent(normalizedPath)}`;
+  }
+
+  return "";
+}
 
 export const AdminProductsModule: React.FC = () => {
   const {
@@ -56,6 +100,7 @@ export const AdminProductsModule: React.FC = () => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [originalEditProductImage, setOriginalEditProductImage] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
   const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
@@ -270,7 +315,12 @@ export const AdminProductsModule: React.FC = () => {
   const [searchedProducts, setSearchedProducts] = useState<Product[]>(allProducts);
 
   useEffect(() => {
-    setSearchedProducts(allProducts);
+    setSearchedProducts(
+      allProducts.map((p) => ({
+        ...p,
+        image: resolveProductImageLocation(p.image),
+      }))
+    );
   }, [allProducts]);
 
   const filtered = searchedProducts.filter((p) => {
@@ -354,6 +404,7 @@ export const AdminProductsModule: React.FC = () => {
         setIsAddOpen(false);
         setNewProd(INITIAL_PRODUCT_FORM);
         setPage(1);
+        await refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
       }
     } finally {
       setIsCreating(false);
@@ -367,8 +418,11 @@ export const AdminProductsModule: React.FC = () => {
         opt.value === rawBrand ||
         opt.label.toLowerCase() === rawBrand.toLowerCase()
     );
+    const resolvedImg = resolveProductImageLocation(p.image);
+    setOriginalEditProductImage(resolvedImg);
     setEditingProduct({
       ...p,
+      image: resolvedImg,
       brand: matchedBrand ? matchedBrand.value : rawBrand,
     });
   };
@@ -409,6 +463,7 @@ export const AdminProductsModule: React.FC = () => {
         Item_Our_Brand: editingProduct.ourBrand || '',
         status: editingProduct.status || 'Active',
         item_images: editingProduct.image || '',
+        old_image_url: originalEditProductImage,
         Item_other_purch_taxtype: editingProduct.otherPurchaseTaxType || '',
         Item_other_sales_taxtype: editingProduct.otherSalesTaxType || '',
         MRP_Price: mrp,
@@ -431,21 +486,29 @@ export const AdminProductsModule: React.FC = () => {
 
       if (res.success) {
         setEditingProduct(null);
+        setOriginalEditProductImage('');
+        await refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
       }
     } finally {
       setIsUpdating(false);
     }
   };
 
-  const handleDeleteProduct = async (productId: string) => {
-    if (deletingProductId === productId) return;
-    setDeletingProductId(productId);
+  const handleDeleteProduct = async (product: Product) => {
+    if (deletingProductId === product.id) return;
+    setDeletingProductId(product.id);
     try {
-      await adminDeleteProduct({
-        Item_code: productId,
+      const res = await adminDeleteProduct({
+        Item_code: product.id,
+        item_images: resolveProductImageLocation(product.image),
+        image_url: resolveProductImageLocation(product.image),
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
+
+      if (res.success) {
+        await refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
+      }
     } finally {
       setDeletingProductId(null);
     }
@@ -589,91 +652,94 @@ export const AdminProductsModule: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    paginated.map((p) => (
-                      <tr
-                        key={p.id}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
-                      >
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
-                              <ProductImage
-                                src={p.image}
-                                alt={p.title}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="font-bold text-slate-900 dark:text-white line-clamp-1 max-w-xs">
-                                {p.title}
+                    paginated.map((p) => {
+                      const displayImage = resolveProductImageLocation(p.image);
+                      return (
+                        <tr
+                          key={p.id}
+                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                        >
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
+                                <ProductImage
+                                  src={displayImage}
+                                  alt={p.title}
+                                  className="w-full h-full object-cover"
+                                />
                               </div>
-                              <div className="text-[11px] text-slate-500">
-                                {p.brand} · <span className="font-mono">{p.id}</span>
+                              <div className="min-w-0">
+                                <div className="font-bold text-slate-900 dark:text-white line-clamp-1 max-w-xs">
+                                  {p.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500">
+                                  {p.brand} · <span className="font-mono">{p.id}</span>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                            {p.categoryName || p.category || '—'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 tabular-nums">
-                          <div className="font-bold text-slate-900 dark:text-white">
-                            {formatPrice(p.price)}
-                          </div>
-                          {p.discount > 0 && (
-                            <div className="text-[10px] text-emerald-600 font-semibold">
-                              -{p.discount}% off MRP
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                              {p.categoryName || p.category || '—'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 tabular-nums">
+                            <div className="font-bold text-slate-900 dark:text-white">
+                              {formatPrice(p.price)}
                             </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 tabular-nums">
-                          {p.stockCount === 0 ? (
-                            <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 font-bold text-[11px]">
-                              Out of Stock
-                            </span>
-                          ) : p.stockCount < 10 ? (
-                            <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 font-bold text-[11px]">
-                              Low ({p.stockCount})
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
-                              {p.stockCount} units
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setViewingProduct(p)}
-                              title="Inspect Details"
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openEditProductModal(p)}
-                              title="Edit Product"
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 cursor-pointer"
-                            >
-                              <Edit className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={deletingProductId === p.id}
-                              onClick={() => handleDeleteProduct(p.id)}
-                              title="Delete Product"
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                            {p.discount > 0 && (
+                              <div className="text-[10px] text-emerald-600 font-semibold">
+                                -{p.discount}% off MRP
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 tabular-nums">
+                            {p.stockCount === 0 ? (
+                              <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 font-bold text-[11px]">
+                                Out of Stock
+                              </span>
+                            ) : p.stockCount < 10 ? (
+                              <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 font-bold text-[11px]">
+                                Low ({p.stockCount})
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
+                                {p.stockCount} units
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setViewingProduct({ ...p, image: displayImage })}
+                                title="Inspect Details"
+                                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openEditProductModal(p)}
+                                title="Edit Product"
+                                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 cursor-pointer"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingProductId === p.id}
+                                onClick={() => handleDeleteProduct(p)}
+                                title="Delete Product"
+                                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -1222,7 +1288,7 @@ export const AdminProductsModule: React.FC = () => {
                     {newProd.image ? (
                       <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
                         <img
-                          src={newProd.image}
+                          src={resolveProductImageLocation(newProd.image)}
                           alt="Product preview"
                           className="w-full h-full object-cover block"
                         />
@@ -1289,7 +1355,10 @@ export const AdminProductsModule: React.FC = () => {
                   <button
                     type="button"
                     disabled={isUpdating}
-                    onClick={() => setEditingProduct(null)}
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setOriginalEditProductImage('');
+                    }}
                     className="p-1 text-slate-400 cursor-pointer"
                   >
                     <X className="w-5 h-5" />
@@ -1855,7 +1924,7 @@ export const AdminProductsModule: React.FC = () => {
                     {editingProduct.image ? (
                       <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
                         <img
-                          src={editingProduct.image}
+                          src={resolveProductImageLocation(editingProduct.image)}
                           alt={editingProduct.title}
                           className="w-full h-full object-cover block"
                         />
@@ -1893,7 +1962,10 @@ export const AdminProductsModule: React.FC = () => {
                     <button
                       type="button"
                       disabled={isUpdating}
-                      onClick={() => setEditingProduct(null)}
+                      onClick={() => {
+                        setEditingProduct(null);
+                        setOriginalEditProductImage('');
+                      }}
                       className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
                     >
                       Cancel
@@ -1919,7 +1991,7 @@ export const AdminProductsModule: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
                       <ProductImage
-                        src={viewingProduct.image}
+                        src={resolveProductImageLocation(viewingProduct.image)}
                         alt={viewingProduct.title}
                         className="w-full h-full object-cover"
                       />
@@ -1975,31 +2047,32 @@ export const AdminProductsModule: React.FC = () => {
 };
 
 export const AdminCategoriesModule: React.FC = () => {
-  const {
-    authUser,
-    searchCategories,
-    adminAddCategory,
-    adminUpdateCategory,
-    adminDeleteCategory,
-  } = useShop();
+  const { authUser, searchCategories } = useShop();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [categoriesData, setCategoriesData] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editingCat, setEditingCat] = useState<Category | null>(null);
+  const [originalEditImage, setOriginalEditImage] = useState("");
   const [isEditingSaving, setIsEditingSaving] = useState(false);
   const [updatingCatId, setUpdatingCatId] = useState<string | null>(null);
   const [deletingCatId, setDeletingCatId] = useState<string | null>(null);
 
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [displayOrder, setDisplayOrder] = useState(1);
-  const [image, setImage] = useState('');
+  const [image, setImage] = useState("");
 
-  const fetchFromCategorySearch = async (term = '') => {
+  const normalizeCategories = (list: Category[]): Category[] =>
+    list.map((c) => ({
+      ...c,
+      image: resolveCategoryImageLocation(c.image),
+    }));
+
+  const fetchFromCategorySearch = async (term = "") => {
     setIsLoading(true);
     try {
       const results = await searchCategories({
@@ -2007,9 +2080,9 @@ export const AdminCategoriesModule: React.FC = () => {
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
-      setCategoriesData(Array.isArray(results) ? results : []);
+      setCategoriesData(Array.isArray(results) ? normalizeCategories(results) : []);
     } catch (err) {
-      console.error('Error fetching from categorySearch:', err);
+      console.error("Error fetching from categorySearch:", err);
       setCategoriesData([]);
     } finally {
       setIsLoading(false);
@@ -2029,10 +2102,12 @@ export const AdminCategoriesModule: React.FC = () => {
           location_code: INSERT_CONFIG.location_code,
         });
         if (!cancelled) {
-          setCategoriesData(Array.isArray(results) ? results : []);
+          setCategoriesData(
+            Array.isArray(results) ? normalizeCategories(results) : []
+          );
         }
       } catch (err) {
-        console.error('Error searching categories via categorySearch:', err);
+        console.error("Error searching categories via categorySearch:", err);
         if (!cancelled) {
           setCategoriesData([]);
         }
@@ -2057,12 +2132,12 @@ export const AdminCategoriesModule: React.FC = () => {
     if (!file) return;
     const reader = new FileReader();
     reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
+      if (typeof reader.result === "string") {
         onLoaded(reader.result);
       }
     };
     reader.readAsDataURL(file);
-    e.target.value = '';
+    e.target.value = "";
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -2074,31 +2149,24 @@ export const AdminCategoriesModule: React.FC = () => {
 
     setIsSaving(true);
     try {
-      const res = await adminAddCategory(
-        {
-          name: cleanName,
-          slug: cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          description: description.trim(),
-          displayOrder: orderNum,
-          iconName: 'Layers',
-          image,
-          subcategories: [],
-          productCount: 0,
-          status: 'Active',
-        },
-        {
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-          created_by: authUser?.id || 'admin',
-        }
-      );
+      const res = await insertCategoryApi({
+        Item_Category_Name: cleanName,
+        Item_Category_Description: description.trim(),
+        Item_Category_Image: image,
+        Is_Active: 1,
+        Display_Order: orderNum,
+        product_count: 0,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        created_by: authUser?.id || "admin",
+      });
 
       if (res.success) {
         setIsAddOpen(false);
-        setName('');
-        setDescription('');
+        setName("");
+        setDescription("");
         setDisplayOrder(1);
-        setImage('');
+        setImage("");
         await fetchFromCategorySearch(search);
       }
     } finally {
@@ -2112,22 +2180,24 @@ export const AdminCategoriesModule: React.FC = () => {
 
     setIsEditingSaving(true);
     try {
-      const res = await adminUpdateCategory(
-        {
-          ...editingCat,
-          name: editingCat.name.trim(),
-          description: (editingCat.description || '').trim(),
-          displayOrder: Number(editingCat.displayOrder) || 1,
-        },
-        {
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-          modified_by: authUser?.id || 'admin',
-        }
-      );
+      const res = await updateCategoryApi({
+        Item_Category_Code: editingCat.id,
+        Item_Category_Name: editingCat.name.trim(),
+        Item_Category_Description: (editingCat.description || "").trim(),
+        Item_Category_Image: editingCat.image || "",
+        old_image_url: originalEditImage,
+        Is_Active: editingCat.status === "Hidden" ? 0 : 1,
+        Display_Order: Number(editingCat.displayOrder) || 1,
+        product_count: Number(editingCat.productCount) || 0,
+        Keyfield: `${String(editingCat.id).trim()}_${INSERT_CONFIG.company_code.trim()}`,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        modified_by: authUser?.id || "admin",
+      });
 
       if (res.success) {
         setEditingCat(null);
+        setOriginalEditImage("");
         await fetchFromCategorySearch(search);
       }
     } finally {
@@ -2137,18 +2207,26 @@ export const AdminCategoriesModule: React.FC = () => {
 
   const handleToggleCatStatus = async (cat: Category) => {
     if (updatingCatId === cat.id) return;
-    const nextStatus: Category['status'] = cat.status === 'Hidden' ? 'Active' : 'Hidden';
+    const nextStatus: Category["status"] =
+      cat.status === "Hidden" ? "Active" : "Hidden";
 
     setUpdatingCatId(cat.id);
     try {
-      const res = await adminUpdateCategory(
-        { ...cat, status: nextStatus },
-        {
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-          modified_by: authUser?.id || 'admin',
-        }
-      );
+      const currentImg = resolveCategoryImageLocation(cat.image);
+      const res = await updateCategoryApi({
+        Item_Category_Code: cat.id,
+        Item_Category_Name: cat.name.trim(),
+        Item_Category_Description: (cat.description || "").trim(),
+        Item_Category_Image: currentImg,
+        old_image_url: currentImg,
+        Is_Active: nextStatus === "Hidden" ? 0 : 1,
+        Display_Order: Number(cat.displayOrder) || 1,
+        product_count: Number(cat.productCount) || 0,
+        Keyfield: `${String(cat.id).trim()}_${INSERT_CONFIG.company_code.trim()}`,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+        modified_by: authUser?.id || "admin",
+      });
 
       if (res.success) {
         await fetchFromCategorySearch(search);
@@ -2163,7 +2241,11 @@ export const AdminCategoriesModule: React.FC = () => {
 
     setDeletingCatId(cat.id);
     try {
-      const res = await adminDeleteCategory(cat.id, {
+      const res = await deleteCategoryApi({
+        Item_Category_Code: cat.id,
+        Item_Category_Image: cat.image || "",
+        image_url: cat.image || "",
+        Keyfield: `${String(cat.id).trim()}_${INSERT_CONFIG.company_code.trim()}`,
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
@@ -2210,14 +2292,19 @@ export const AdminCategoriesModule: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {categoriesData.map((cat) => {
-            const isHidden = cat.status === 'Hidden';
+            const isHidden = cat.status === "Hidden";
+            const displayImage = resolveCategoryImageLocation(cat.image);
             return (
               <div
                 key={cat.id}
                 className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex gap-4 items-start"
               >
                 <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
-                  <ProductImage src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
+                  <ProductImage
+                    src={displayImage}
+                    alt={cat.name}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
@@ -2227,11 +2314,11 @@ export const AdminCategoriesModule: React.FC = () => {
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         isHidden
-                          ? 'bg-slate-100 text-slate-500 dark:bg-slate-800'
-                          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                          ? "bg-slate-100 text-slate-500 dark:bg-slate-800"
+                          : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
                       }`}
                     >
-                      {cat.status || 'Active'}
+                      {cat.status || "Active"}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
@@ -2250,7 +2337,13 @@ export const AdminCategoriesModule: React.FC = () => {
                   <div className="flex items-center gap-2 mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
                     <button
                       type="button"
-                      onClick={() => setEditingCat(cat)}
+                      onClick={() => {
+                        setOriginalEditImage(displayImage);
+                        setEditingCat({
+                          ...cat,
+                          image: displayImage,
+                        });
+                      }}
                       className="font-semibold text-indigo-600 hover:underline cursor-pointer"
                     >
                       Edit
@@ -2262,10 +2355,10 @@ export const AdminCategoriesModule: React.FC = () => {
                       className="font-semibold text-slate-600 dark:text-slate-300 hover:underline disabled:opacity-50 cursor-pointer"
                     >
                       {updatingCatId === cat.id
-                        ? 'Updating...'
+                        ? "Updating..."
                         : isHidden
-                          ? 'Activate'
-                          : 'Hide'}
+                          ? "Activate"
+                          : "Hide"}
                     </button>
                     <button
                       type="button"
@@ -2273,7 +2366,7 @@ export const AdminCategoriesModule: React.FC = () => {
                       onClick={() => handleDeleteCat(cat)}
                       className="font-semibold text-rose-600 hover:underline disabled:opacity-50 ml-auto cursor-pointer"
                     >
-                      {deletingCatId === cat.id ? 'Removing...' : 'Delete'}
+                      {deletingCatId === cat.id ? "Removing..." : "Delete"}
                     </button>
                   </div>
                 </div>
@@ -2329,13 +2422,13 @@ export const AdminCategoriesModule: React.FC = () => {
                 {image ? (
                   <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
                     <img
-                      src={image}
+                      src={resolveCategoryImageLocation(image)}
                       alt="Category preview"
                       className="w-full h-full object-cover block"
                     />
                     <button
                       type="button"
-                      onClick={() => setImage('')}
+                      onClick={() => setImage("")}
                       title="Remove image"
                       className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
                     >
@@ -2374,7 +2467,7 @@ export const AdminCategoriesModule: React.FC = () => {
                   disabled={isSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {isSaving ? 'Saving...' : 'Create Category'}
+                  {isSaving ? "Saving..." : "Create Category"}
                 </button>
               </div>
             </form>
@@ -2395,7 +2488,9 @@ export const AdminCategoriesModule: React.FC = () => {
                   type="text"
                   required
                   value={editingCat.name}
-                  onChange={(e) => setEditingCat({ ...editingCat, name: e.target.value })}
+                  onChange={(e) =>
+                    setEditingCat({ ...editingCat, name: e.target.value })
+                  }
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                 />
               </div>
@@ -2403,7 +2498,7 @@ export const AdminCategoriesModule: React.FC = () => {
                 <label className="font-semibold block mb-1">Description</label>
                 <textarea
                   rows={2}
-                  value={editingCat.description || ''}
+                  value={editingCat.description || ""}
                   onChange={(e) =>
                     setEditingCat({
                       ...editingCat,
@@ -2435,13 +2530,13 @@ export const AdminCategoriesModule: React.FC = () => {
                 {editingCat.image ? (
                   <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
                     <img
-                      src={editingCat.image}
+                      src={resolveCategoryImageLocation(editingCat.image)}
                       alt={editingCat.name}
                       className="w-full h-full object-cover block"
                     />
                     <button
                       type="button"
-                      onClick={() => setEditingCat({ ...editingCat, image: '' })}
+                      onClick={() => setEditingCat({ ...editingCat, image: "" })}
                       title="Remove existing image"
                       className="absolute top-1.5 right-1.5 p-1 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
                     >
@@ -2474,7 +2569,10 @@ export const AdminCategoriesModule: React.FC = () => {
                 <button
                   type="button"
                   disabled={isEditingSaving}
-                  onClick={() => setEditingCat(null)}
+                  onClick={() => {
+                    setEditingCat(null);
+                    setOriginalEditImage("");
+                  }}
                   className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
@@ -2484,7 +2582,7 @@ export const AdminCategoriesModule: React.FC = () => {
                   disabled={isEditingSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {isEditingSaving ? 'Saving...' : 'Save Changes'}
+                  {isEditingSaving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>

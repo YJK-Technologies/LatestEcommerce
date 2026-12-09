@@ -1,14 +1,19 @@
-//categoryService.ts
+// categoryService.ts
 import { Category, Subcategory } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
+
+const CATEGORY_BACKEND_URL = "http://localhost:5508";
 
 export interface CategoryMasterApiRow {
   Item_Category_Code: string;
   Item_Category_Name: string;
-  Item_Category_Image?: {
-    type?: string;
-    data?: number[];
-  } | string | null;
+  Item_Category_Image?:
+    | {
+        type?: string;
+        data?: number[];
+      }
+    | string
+    | null;
   product_count?: number | string | null;
 }
 
@@ -50,6 +55,7 @@ export interface CategoryUpdatePayload {
   Item_Category_Name: string;
   Item_Category_Description?: string;
   Item_Category_Image?: string;
+  old_image_url?: string;
   Is_Active?: boolean | number;
   Display_Order?: number;
   product_count?: number;
@@ -61,6 +67,8 @@ export interface CategoryUpdatePayload {
 
 export interface CategoryDeletePayload {
   Item_Category_Code: string;
+  Item_Category_Image?: string;
+  image_url?: string;
   Keyfield?: string;
   company_code: string;
   location_code: string;
@@ -124,20 +132,43 @@ export interface SubcategorySearchRow {
   status?: string;
 }
 
+export function resolveCategoryImageLocation(rawImage: unknown): string {
+  const val = String(rawImage ?? "").trim();
+  if (!val) return "";
+
+  if (
+    val.startsWith("http://") ||
+    val.startsWith("https://") ||
+    val.startsWith("data:image/") ||
+    val.startsWith("blob:")
+  ) {
+    return val;
+  }
+
+  const normalizedPath = val.replace(/\\/g, "/");
+
+  if (/^[a-zA-Z]:\//.test(normalizedPath)) {
+    const fileName = normalizedPath.split("/").pop() || "";
+    return `${CATEGORY_BACKEND_URL}/categories/${encodeURIComponent(fileName)}`;
+  }
+
+  if (normalizedPath.includes("/")) {
+    const cleanPath = normalizedPath.startsWith("/")
+      ? normalizedPath
+      : `/${normalizedPath}`;
+    return `${CATEGORY_BACKEND_URL}${encodeURI(cleanPath)}`;
+  }
+
+  return `data:image/jpeg;base64,${val}`;
+}
+
 export function bufferToImageSrc(
   imageData: CategoryMasterApiRow["Item_Category_Image"]
 ): string {
   if (!imageData) return "";
 
   if (typeof imageData === "string") {
-    if (
-      imageData.startsWith("data:image") ||
-      imageData.startsWith("http://") ||
-      imageData.startsWith("https://")
-    ) {
-      return imageData;
-    }
-    return `data:image/jpeg;base64,${imageData}`;
+    return resolveCategoryImageLocation(imageData);
   }
 
   const bytes = Array.isArray(imageData.data) ? imageData.data : [];
@@ -185,7 +216,9 @@ export function mapCategoryRow(row: CategoryFullApiRow, index: number): Category
   const isActive =
     row.Is_Active === undefined
       ? true
-      : row.Is_Active === true || row.Is_Active === 1 || String(row.Is_Active).trim() === "1";
+      : row.Is_Active === true ||
+        row.Is_Active === 1 ||
+        String(row.Is_Active).trim() === "1";
 
   return {
     id: code,
@@ -209,7 +242,9 @@ export function mapSubcategoryRow(
   const catId = String(row.category_id ?? "").trim();
   const matchedCat = categories.find((c) => String(c.id) === catId);
 
-  const rawStatus = String(row.subcategory_status ?? row.status ?? "").trim().toLowerCase();
+  const rawStatus = String(row.subcategory_status ?? row.status ?? "")
+    .trim()
+    .toLowerCase();
   const rawActive =
     row.Is_Active !== undefined
       ? row.Is_Active
@@ -224,7 +259,8 @@ export function mapSubcategoryRow(
     rawActive === 0 ||
     String(rawActive).trim() === "0";
 
-  const displayOrderVal = Number(row.Display_Order ?? row.display_order ?? index + 1) || 1;
+  const displayOrderVal =
+    Number(row.Display_Order ?? row.display_order ?? index + 1) || 1;
   const subName = String(row.subcategory_name ?? "").trim();
 
   return {
@@ -238,17 +274,14 @@ export function mapSubcategoryRow(
   };
 }
 
-// ==========================================
-// Category Master APIs
-// ==========================================
-
 export async function getCategoriesMasterApi(
   companyCode: string,
   locationCode: string
 ): Promise<Category[]> {
   try {
     const res = await apiRequest<
-      CategoryMasterApiRow[] | { data?: CategoryMasterApiRow[]; recordset?: CategoryMasterApiRow[] }
+      | CategoryMasterApiRow[]
+      | { data?: CategoryMasterApiRow[]; recordset?: CategoryMasterApiRow[] }
     >("/getCategoriesMaster", {
       method: "POST",
       requiresAuth: false,
@@ -297,7 +330,8 @@ export async function getCategoriesCodeNameApi(
 ): Promise<CategoryCodeNameOption[]> {
   try {
     const res = await apiRequest<
-      CategoryCodeNameRow[] | { data?: CategoryCodeNameRow[]; recordset?: CategoryCodeNameRow[] }
+      | CategoryCodeNameRow[]
+      | { data?: CategoryCodeNameRow[]; recordset?: CategoryCodeNameRow[] }
     >("/getCategoriesCodeName", {
       method: "POST",
       body: JSON.stringify({
@@ -364,7 +398,11 @@ export async function insertCategoryApi(
   };
 
   try {
-    const res = await apiRequest<{ success?: boolean; message?: string }>("/categoryInsert", {
+    const res = await apiRequest<{
+      success?: boolean;
+      message?: string;
+      image_url?: string;
+    }>("/categoryInsert", {
       method: "POST",
       requiresAuth: true,
       body: JSON.stringify(body),
@@ -384,7 +422,7 @@ export async function insertCategoryApi(
       description: cleanDescription,
       displayOrder,
       iconName: "Tag",
-      image: bufferToImageSrc(body.Item_Category_Image),
+      image: resolveCategoryImageLocation(res?.image_url || body.Item_Category_Image),
       subcategories: [],
       productCount,
       status: normalizedActive === 1 ? "Active" : "Hidden",
@@ -406,7 +444,7 @@ export async function insertCategoryApi(
 
 export async function updateCategoryApi(
   payload: CategoryUpdatePayload
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; image_url?: string }> {
   const normalizedActive =
     typeof payload.Is_Active === "boolean"
       ? payload.Is_Active
@@ -421,13 +459,14 @@ export async function updateCategoryApi(
   const cleanCode = String(payload.Item_Category_Code).trim();
   const cleanCompany = payload.company_code.trim();
   const resolvedKeyfield =
-    payload.Keyfield?.trim() || `${cleanCode}${cleanCompany}`;
+    payload.Keyfield?.trim() || `${cleanCode}_${cleanCompany}`;
 
   const body = {
     Item_Category_Code: cleanCode,
     Item_Category_Name: payload.Item_Category_Name.trim(),
     Item_Category_Description: (payload.Item_Category_Description || "").trim(),
     Item_Category_Image: payload.Item_Category_Image || "",
+    old_image_url: (payload.old_image_url || "").trim(),
     Is_Active: normalizedActive,
     Display_Order: Number(payload.Display_Order) || 1,
     product_count: Number(payload.product_count) || 0,
@@ -438,7 +477,11 @@ export async function updateCategoryApi(
   };
 
   try {
-    const res = await apiRequest<{ success?: boolean; message?: string }>("/categoryUpdate", {
+    const res = await apiRequest<{
+      success?: boolean;
+      message?: string;
+      image_url?: string;
+    }>("/categoryUpdate", {
       method: "POST",
       requiresAuth: true,
       body: JSON.stringify(body),
@@ -454,6 +497,7 @@ export async function updateCategoryApi(
     return {
       success: true,
       message: res?.message || "category updated successfully",
+      image_url: resolveCategoryImageLocation(res?.image_url || body.Item_Category_Image),
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -472,8 +516,12 @@ export async function deleteCategoryApi(
   const resolvedKeyfield =
     payload.Keyfield?.trim() || `${cleanCode}_${cleanCompany}`;
 
+  const imageSource = (payload.Item_Category_Image || payload.image_url || "").trim();
+
   const body = {
     Item_Category_Code: cleanCode,
+    Item_Category_Image: imageSource,
+    image_url: imageSource,
     Keyfield: resolvedKeyfield,
     company_code: cleanCompany,
     location_code: payload.location_code.trim(),
@@ -513,7 +561,12 @@ export async function searchCategoriesApi(params: {
 }): Promise<Category[]> {
   try {
     const res = await apiRequest<
-      CategoryFullApiRow[] | { success?: boolean; data?: CategoryFullApiRow[]; recordset?: CategoryFullApiRow[] }
+      | CategoryFullApiRow[]
+      | {
+          success?: boolean;
+          data?: CategoryFullApiRow[];
+          recordset?: CategoryFullApiRow[];
+        }
     >("/categorySearch", {
       method: "POST",
       requiresAuth: false,
@@ -543,10 +596,6 @@ export async function searchCategoriesApi(params: {
   }
 }
 
-// ==========================================
-// Subcategory APIs (Untouched)
-// ==========================================
-
 export async function insertSubcategory(
   payload: SubcategoryInsertPayload,
   categories: Category[] = []
@@ -559,7 +608,8 @@ export async function insertSubcategory(
     subcategory_id: payload.subcategory_id ?? null,
     category_id: payload.category_id.trim(),
     subcategory_name: cleanName,
-    subcategory_slug: payload.subcategory_slug?.trim() || toSlug(cleanName, payload.category_id),
+    subcategory_slug:
+      payload.subcategory_slug?.trim() || toSlug(cleanName, payload.category_id),
     Display_Order: displayOrder,
     Is_Active: isActive,
     company_code: payload.company_code.trim(),
@@ -583,7 +633,9 @@ export async function insertSubcategory(
     }
 
     const rawData = Array.isArray(res?.data) ? res.data[0] : res?.data;
-    const matchedCat = categories.find((c) => String(c.id) === String(body.category_id));
+    const matchedCat = categories.find(
+      (c) => String(c.id) === String(body.category_id)
+    );
 
     const createdSubcategory: Subcategory = rawData
       ? mapSubcategoryRow(rawData, 0, categories)
@@ -696,7 +748,9 @@ export async function searchSubcategoriesApi(
 ): Promise<Subcategory[]> {
   try {
     const res = await apiRequest<
-      SubcategorySearchRow[] | string | { data?: SubcategorySearchRow[]; recordset?: SubcategorySearchRow[] }
+      | SubcategorySearchRow[]
+      | string
+      | { data?: SubcategorySearchRow[]; recordset?: SubcategorySearchRow[] }
     >("/searchSubcategories", {
       method: "POST",
       requiresAuth: false,

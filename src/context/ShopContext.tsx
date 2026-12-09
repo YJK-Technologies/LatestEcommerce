@@ -163,6 +163,7 @@ import {
 import {
   fetchWishlistItemsApi,
   deleteWishlistItemApi,
+  insertWishlistItemApi,
 } from '../services/wishlistService';
 import {
   updateUserAddInfoApi,
@@ -861,9 +862,31 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   const addRecentlyViewed = (product: Product) => {
+    if (!product?.id) return;
+
+    // Always update local state for both guests and signed-in users
     setRecentlyViewed((prev) => {
       const filtered = prev.filter((p) => p.id !== product.id);
       return [product, ...filtered].slice(0, 10);
+    });
+
+    // Do NOT trigger backend insert if the user is not logged in
+    if (!isAuthenticated || !authUser?.id) return;
+
+    const priceToSave = Number(product.price || product.originalPrice || 0);
+    if (priceToSave <= 0) return;
+
+    insertWishlistItemApi({
+      product_id: product.id,
+      user_id: authUser.id,
+      Type: 'RECENTLY_VIEWED',
+      added_price: priceToSave,
+      company_code: activeCompanyCode,
+      location_code: activeLocationCode,
+      created_by: authUser.id,
+      created_date: new Date().toISOString(),
+    }).catch((err) => {
+      console.error('Failed to record recently viewed item:', err);
     });
   };
 

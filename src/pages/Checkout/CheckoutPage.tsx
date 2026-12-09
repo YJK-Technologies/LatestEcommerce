@@ -254,6 +254,11 @@ export const CheckoutPage: React.FC = () => {
 
   const handleFinalOrderPlacement = async () => {
     if (isProcessing) return;
+    if (!selectedAddress) {
+      showToast('Address Required', 'Please select or add a delivery address before placing your order', 'error');
+      setCurrentStep(1);
+      return;
+    }
     setIsProcessing(true);
 
     let paymentMethodLabel = 'Instant UPI';
@@ -322,7 +327,13 @@ export const CheckoutPage: React.FC = () => {
           {/* Step 2 */}
           <div className="relative z-10 flex flex-col items-center">
             <button
-              onClick={() => setCurrentStep(2)}
+              onClick={() => {
+                if (!selectedAddress) {
+                  showToast('Address Required', 'Please select or add a delivery address first', 'error');
+                  return;
+                }
+                setCurrentStep(2);
+              }}
               className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
                 currentStep === 2
                   ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-950/60'
@@ -493,10 +504,10 @@ export const CheckoutPage: React.FC = () => {
 
               <div className="pt-4 flex justify-end">
                 <button
-                  disabled={!selectedAddress}
-                  onClick={() => setCurrentStep(2)}
-                  className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md"
-                >
+  disabled={!selectedAddress}
+  onClick={() => setCurrentStep(2)}
+  className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md"
+>
                   <span>Continue to Payment & Review</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -807,10 +818,10 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             <button
-              onClick={handleFinalOrderPlacement}
-              disabled={isProcessing}
-              className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer"
-            >
+  onClick={handleFinalOrderPlacement}
+  disabled={isProcessing || !selectedAddress}
+  className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer"
+>
               {isProcessing ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />

@@ -6177,34 +6177,6 @@ const ordersCreate = async (req, res) => {
     res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
   }
 };
-
-const ordersGetAll = async (req, res) => {
-  const { company_code, location_code, user_id } = req.body;
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    const hdrRes = await pool.request()
-      .input("mode", sql.NVarChar, "A")
-      .query(`EXEC sp_orders_hdr @mode, '', '', '', NULL, 0, 0, '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', '', '', NULL, '', NULL`);
-
-    const dtlRes = await pool.request()
-      .input("mode", sql.NVarChar, "A")
-      .query(`EXEC sp_order_details @mode, '', '', '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', NULL, '', NULL`);
-
-    const headers = (hdrRes.recordset || []).filter((h) => {
-      const matchCompany = !company_code || String(h.company_code || "").trim() === String(company_code).trim();
-      const matchLocation = !location_code || String(h.location_code || "").trim() === String(location_code).trim();
-      const matchUser = !user_id || String(h.user_id || "").trim() === String(user_id).trim();
-      return matchCompany && matchLocation && matchUser;
-    });
-
-    const details = dtlRes.recordset || [];
-    res.status(200).json({ success: true, headers, details });
-  } catch (err) {
-    console.error("Error in ordersGetAll:", err);
-    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
-  }
-};
 //Code ended By Dinesh Gokul on 07-12-2026
 
 //Code added By Dinesh Gokul on 08-12-2026
@@ -6248,6 +6220,72 @@ const couponsSuggestedGetAll = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul on 08-12-2026
+
+//Code added By Dinesh Gokul on 09-12-2026
+const ordersGetAll = async (req, res) => {
+  const { company_code, location_code, user_id } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_orders_hdr] @mode, '', '', @user_id, NULL, 0, 0, '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during ordersGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const ordersUpdateStatus = async (req, res) => {
+  const { order_id, order_status, payment_status, company_code, location_code, modified_by } = req.body;
+
+  if (!order_id || !order_status) {
+    return res.status(400).json({ success: false, message: "order_id and order_status are required" });
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "US")
+      .input("order_id", sql.NVarChar, order_id)
+      .input("payment_status", sql.NVarChar, payment_status || "")
+      .input("order_status", sql.NVarChar, order_status)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC sp_orders_hdr @mode, @order_id, '', '', NULL, 0, 0, '', 0, 0, 0, 0, '', '', '', '', '', @payment_status, @order_status, '', @company_code, @location_code, '', NULL, @modified_by, NULL`);
+
+    res.status(200).json({ success: true, message: `Order updated to ${order_status}` });
+  } catch (err) {
+    console.error("Error in ordersUpdateStatus:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const userAddInfoGetAll = async (req, res) => {
+  const { user_code, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("user_code", sql.NVarChar, user_code || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_user_add_info] @mode, @user_code, '', '', '', 0, 0, '', '', '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error in userAddInfoGetAll:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 09-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -6458,7 +6496,9 @@ module.exports = {
   productNewArrivalsGetAll,
   user_add_infoUpdate,
   ordersCreate,
-  ordersGetAll,
   ordersCalculateSummary,
   couponsSuggestedGetAll,
+  ordersGetAll,
+  ordersUpdateStatus,
+  userAddInfoGetAll,
 };

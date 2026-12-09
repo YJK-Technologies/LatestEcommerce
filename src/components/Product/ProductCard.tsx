@@ -201,9 +201,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <button
               type="button"
               onClick={(e) => {
-                e.stopPropagation();
-                addToCart(product);
-              }}
+              e.stopPropagation();
+              addToCart(
+                product,
+                1,
+                product.colors?.[0]?.name || '',
+                product.sizes?.[0] || '',
+                product.storage?.[0] || ''
+              );
+            }}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-all shadow-xs cursor-pointer"
             >
               {cartItem ? (
@@ -340,7 +346,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              addToCart(product);
+              addToCart(
+                product,
+                1,
+                product.colors?.[0]?.name || '',
+                product.sizes?.[0] || '',
+                product.storage?.[0] || ''
+              );
             }}
             className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-800 dark:text-slate-200 text-xs font-semibold transition-all duration-200 cursor-pointer group-hover:bg-indigo-600 group-hover:text-white shadow-xs"
           >

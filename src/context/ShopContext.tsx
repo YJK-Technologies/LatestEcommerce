@@ -164,8 +164,15 @@ import {
   fetchWishlistItemsApi,
   deleteWishlistItemApi,
 } from '../services/wishlistService';
-import { updateUserAddInfoApi } from '../services/userAddInfoService';
-import { createOrderApi, fetchAllOrdersApi } from '../services/orderService';
+import {
+  updateUserAddInfoApi,
+  fetchUserAddInfoApi,
+} from '../services/userAddInfoService';
+import {
+  createOrderApi,
+  fetchAllOrdersApi,
+  updateOrderStatusApi,
+} from '../services/orderService';
 import {
   fetchUserCustomerDetails,
   createCustomerAddressLink,
@@ -292,6 +299,8 @@ interface ShopContextType {
 
   // Orders
   orders: Order[];
+  ordersLoading: boolean;
+  refreshOrders: () => Promise<void>;
   placeOrder: (
   speed: 'Standard' | 'Express' | 'Scheduled',
   paymentMethod: string,
@@ -305,7 +314,7 @@ interface ShopContextType {
     total_amount: number;
   }
 ) => Promise<Order | null>;
-  cancelOrder: (orderId: string) => void;
+  cancelOrder: (orderId: string) => Promise<void>;
   returnOrder: (orderId: string) => void;
   adminUpdateOrderStatus: (orderId: string, status: OrderStatus) => void;
 
@@ -1390,6 +1399,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!isAuthenticated || !authUser?.id) {
       setAddresses([]);
       setSelectedAddressId('');
+      setTheme('light');
+      localStorage.removeItem('yjk_theme');
       return;
     }
 
@@ -1474,23 +1485,198 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSelectedAddressId(id);
   };
 
-  // Orders & Transactions
-  const [orders, setOrders] = useState<Order[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_orders');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
+ // Orders & Transactions (Backend-driven)
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState<boolean>(false);
+
+  const buildTrackingSteps = (
+    status: OrderStatus,
+    orderDateStr: string,
+    paymentMethod: string,
+    estimatedDelivery: string,
+    modifiedDateStr?: string
+  ) => {
+    const baseSteps = [
+      {
+        status: 'Order Placed',
+        date: orderDateStr,
+        completed: true,
+        description: `Order authorized via ${paymentMethod || 'Online Payment'}.`,
+      },
+      {
+        status: 'Confirmed & Payment Verified',
+        date: orderDateStr,
+        completed: ['Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered'].includes(status),
+        description: 'Order verified by YJK security engine.',
+      },
+      {
+        status: 'Packing at Hub',
+        date: 'Hub Processing',
+        completed: ['Processing', 'Shipped', 'Out for Delivery', 'Delivered'].includes(status),
+        description: 'Item reservation and tamper-evident packaging.',
+      },
+      {
+        status: 'Shipped',
+        date: 'In Transit',
+        completed: ['Shipped', 'Out for Delivery', 'Delivered'].includes(status),
+        description: 'Dispatched via insured logistics carrier.',
+      },
+      {
+        status: 'Out for Delivery',
+        date: estimatedDelivery || 'Scheduled',
+        completed: ['Out for Delivery', 'Delivered'].includes(status),
+        description: 'Courier partner is on the way to your address.',
+      },
+      {
+        status: 'Delivered',
+        date: estimatedDelivery || 'Completed',
+        completed: status === 'Delivered',
+        description: 'Digital OTP verification completed at doorstep.',
+      },
+    ];
+
+    if (status === 'Cancelled' || status === 'Returned' || status === 'Refunded') {
+      baseSteps.push({
+        status: `Order ${status}`,
+        date: modifiedDateStr || 'Updated',
+        completed: true,
+        description:
+          status === 'Cancelled'
+            ? 'Order cancelled. Refund initiated to original payment source.'
+            : `Order marked as ${status}.`,
+      });
     }
-  });
+
+    return baseSteps;
+  };
+
+  const refreshOrders = async () => {
+    if (!isAuthenticated || !authUser?.id) {
+      setOrders([]);
+      return;
+    }
+
+    setOrdersLoading(true);
+    try {
+      const res = await fetchAllOrdersApi({
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        user_id: authUser.id,
+      });
+
+      if (!res.success) return;
+
+      const detailsByOrderId = new Map<string, Record<string, unknown>[]>();
+      for (const d of res.details || []) {
+        const oid = String(d.order_id || '').trim();
+        if (!oid) continue;
+        const arr = detailsByOrderId.get(oid) || [];
+        arr.push(d);
+        detailsByOrderId.set(oid, arr);
+      }
+
+      const mappedOrders: Order[] = (res.headers || []).map((h) => {
+        const oid = String(h.order_id || '').trim();
+        const rawDate = h.order_date ? String(h.order_date) : '';
+        const formattedDate = rawDate ? rawDate.replace('T', ' ').slice(0, 16) : '';
+        const modDate = h.modified_date ? String(h.modified_date).replace('T', ' ').slice(0, 16) : '';
+        const status = (String(h.order_status || 'Order Placed').trim() || 'Order Placed') as OrderStatus;
+        const paymentMethod = String(h.payment_method || '').trim();
+        const estimatedDelivery = String(h.estimated_delivery || '').trim();
+
+        const addrId = String(h.delivery_address_id || '').trim();
+        const matchedAddr = addresses.find((a) => a.id === addrId);
+        const deliveryAddress: Address = matchedAddr || {
+          id: addrId,
+          name: String(h.recipient_name || authUser.name || 'Customer').trim(),
+          phone: String(h.recipient_phone || authUser.phone || '').trim(),
+          addressLine: '',
+          locality: '',
+          city: '',
+          state: '',
+          pincode: '',
+          type: 'Home',
+          isDefault: false,
+        };
+
+        const rawItems = detailsByOrderId.get(oid) || [];
+        const items: CartItem[] = rawItems.map((d) => {
+          const pid = String(d.product_id || '').trim();
+          const matchedProd = allProducts.find(
+            (p) => p.id.toLowerCase() === pid.toLowerCase()
+          );
+
+          const sellingPrice = Number(d.unit_selling_price) || matchedProd?.price || 0;
+          const origPrice = Number(d.unit_original_price) || matchedProd?.originalPrice || sellingPrice;
+
+          return {
+            product: matchedProd
+              ? { ...matchedProd, price: sellingPrice, originalPrice: origPrice }
+              : {
+                  id: pid,
+                  title: String(d.product_title || pid).trim(),
+                  brand: String(d.brand_name || '').trim(),
+                  category: '',
+                  subcategory: '',
+                  price: sellingPrice,
+                  originalPrice: origPrice,
+                  discount: 0,
+                  rating: 4.8,
+                  reviewsCount: 0,
+                  inStock: true,
+                  stockCount: 1,
+                  image: '',
+                  gallery: [],
+                  description: '',
+                  highlights: [],
+                  specs: {},
+                  tags: [],
+                },
+            quantity: Number(d.product_quantity) || 1,
+            selectedColor: String(d.selected_color || '').trim() || undefined,
+            selectedSize: String(d.selected_size || '').trim() || undefined,
+            selectedStorage: String(d.selected_storage || '').trim() || undefined,
+          };
+        });
+
+        return {
+          id: oid,
+          orderNumber: String(h.order_number || oid).trim(),
+          date: formattedDate,
+          items,
+          subtotal: Number(h.subtotal_amount) || 0,
+          discount: Number(h.product_discount) || 0,
+          couponDiscount: Number(h.coupon_discount) || 0,
+          shipping: Number(h.shipping_fee) || 0,
+          tax: Number(h.tax_amount) || 0,
+          totalAmount: Number(h.total_amount) || 0,
+          deliveryAddress,
+          deliverySpeed: (String(h.delivery_speed || 'Standard').trim() as Order['deliverySpeed']),
+          paymentMethod,
+          paymentStatus: (String(h.payment_status || 'Pending').trim() as Order['paymentStatus']),
+          status,
+          estimatedDelivery,
+          trackingSteps: buildTrackingSteps(
+            status,
+            formattedDate,
+            paymentMethod,
+            estimatedDelivery,
+            modDate
+          ),
+        };
+      });
+
+      setOrders(mappedOrders);
+    } catch (err) {
+      console.error('Error fetching user orders:', err);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
 
   useEffect(() => {
-    try {
-      localStorage.setItem('yjk_orders', JSON.stringify(orders));
-    } catch {
-      // ignore
-    }
-  }, [orders]);
+    refreshOrders();
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode, allProducts.length, addresses.length]);
 
   const [transactions, setTransactions] =
     useState<PaymentTransaction[]>(initialTransactions);
@@ -1612,29 +1798,38 @@ const placeOrder = async (
     }
   };
 
-  const cancelOrder = (orderId: string) => {
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status: 'Cancelled',
-              paymentStatus: 'Refunded',
-              trackingSteps: [
-                ...o.trackingSteps,
-                {
-                  status: 'Order Cancelled',
-                  date: 'Just Now',
-                  completed: true,
-                  description:
-                    'Order cancelled by customer. 100% refund initiated to source payment.',
-                },
-              ],
-            }
-          : o
-      )
-    );
-    showToast('Order Cancelled', 'Refund initiated to your payment instrument', 'info');
+  const cancelOrder = async (orderId: string) => {
+    const targetOrder = orders.find((o) => o.id === orderId);
+    const nextPaymentStatus =
+      targetOrder?.paymentStatus === 'Paid' ? 'Refunded' : 'Cancelled';
+
+    try {
+      const res = await updateOrderStatusApi({
+        order_id: orderId,
+        order_status: 'Cancelled',
+        payment_status: nextPaymentStatus,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'CUSTOMER',
+      });
+
+      if (!res.success) {
+        showToast('Cancel Failed', res.message || 'Could not cancel order', 'error');
+        return;
+      }
+
+      await refreshOrders();
+      showToast(
+        'Order Cancelled',
+        nextPaymentStatus === 'Refunded'
+          ? 'Order cancelled and refund initiated to your payment source'
+          : 'Your order has been cancelled',
+        'info'
+      );
+    } catch (err) {
+      console.error('Error cancelling order:', err);
+      showToast('Cancel Error', (err as Error).message || 'Failed to cancel order', 'error');
+    }
   };
 
   const returnOrder = (orderId: string) => {
@@ -1935,18 +2130,89 @@ const placeOrder = async (
   };
 
   // Theme & Currency
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const savedTheme = localStorage.getItem('yjk_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') return savedTheme;
+      const savedSession = localStorage.getItem('yjk_auth_session');
+      if (savedSession && savedSession !== 'null') {
+        const parsed = JSON.parse(savedSession);
+        const rawPref = String(
+          parsed?.preferred_theme || parsed?.preferredTheme || ''
+        ).toLowerCase();
+        if (rawPref === 'dark') return 'dark';
+      }
+    } catch {
+      // ignore
+    }
+    return 'light';
+  });
+
+  // Always apply theme class to <html> and <body> across the entire app
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.body.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = theme;
+    try {
+      localStorage.setItem('yjk_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  // Fetch saved preferred_theme from SQL Server on login / browser refresh
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id) return;
+
+    let isMounted = true;
+    const syncUserThemeFromBackend = async () => {
+      try {
+        const res = await fetchUserAddInfoApi({
+          user_code: authUser.id,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
+
+        if (!isMounted || !res.success || !res.data) return;
+
+        const dbThemeRaw = String(res.data.preferred_theme || '')
+          .trim()
+          .toLowerCase();
+        if (dbThemeRaw === 'dark' || dbThemeRaw === 'light') {
+          setTheme(dbThemeRaw);
+          setAuthUser((prev) =>
+            prev
+              ? ({
+                  ...prev,
+                  preferred_theme: dbThemeRaw === 'dark' ? 'Dark' : 'Light',
+                } as RegisteredUser)
+              : prev
+          );
+        }
+      } catch (err) {
+        console.error('Failed to load user theme preference:', err);
+      }
+    };
+
+    syncUserThemeFromBackend();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light';
+    const formattedBackendTheme = next === 'dark' ? 'Dark' : 'Light';
     setTheme(next);
-    if (next === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
 
     if (isAuthenticated && authUser?.id) {
+      setAuthUser((prev) =>
+        prev
+          ? ({ ...prev, preferred_theme: formattedBackendTheme } as RegisteredUser)
+          : prev
+      );
+
       updateUserAddInfoApi({
         user_code: authUser.id,
         full_name: authUser.name || '',
@@ -1954,7 +2220,7 @@ const placeOrder = async (
         total_orders: Number(authUser.totalOrders) || 0,
         total_spent: Number(authUser.totalSpent) || 0,
         saved_card_preview: '',
-        preferred_theme: next === 'dark' ? 'Dark' : 'Light',
+        preferred_theme: formattedBackendTheme,
         customer_code: '',
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
@@ -2888,6 +3154,8 @@ const placeOrder = async (
         selectedAddressId,
         setSelectedAddressId,
         orders,
+        ordersLoading,
+        refreshOrders,
         placeOrder,
         cancelOrder,
         returnOrder,

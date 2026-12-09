@@ -101,13 +101,18 @@ export const ProductDetailsPage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (product) {
+    if (product?.id) {
       addRecentlyViewed(product);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (product) {
       setActiveImage(product.gallery?.[0] || product.image || '');
       setSelectedColor(product.colors?.[0]?.name);
       setSelectedStorage(product.storage?.[0]);
       setSelectedSize(product.sizes?.[0]);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [product]);
   const [quantity, setQuantity] = useState(1);

@@ -1142,9 +1142,7 @@ export const AdminBannersModule: React.FC = () => {
   const [categoryLink, setCategoryLink] = useState(
     categoriesList[0]?.slug || 'mobiles-tablets'
   );
-  const [image, setImage] = useState(
-    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&auto=format&fit=crop&q=80'
-  );
+  const [image, setImage] = useState('');
 
   useEffect(() => {
     if (!categoryLink && categoriesList[0]?.slug) {
@@ -1217,6 +1215,7 @@ export const AdminBannersModule: React.FC = () => {
       showToast(res.message || 'Hero banner inserted successfully', 'success');
       setIsAddOpen(false);
       setTitle('');
+      setImage('');
       await loadBanners();
     } finally {
       setIsSaving(false);
@@ -1231,6 +1230,7 @@ export const AdminBannersModule: React.FC = () => {
       const res = await deleteHeroBannerApi({
         banner_id: String(banner.id),
         category_link: banner.categoryLink || '',
+        image_url: banner.image || '',
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
@@ -1420,14 +1420,7 @@ export const AdminBannersModule: React.FC = () => {
                   </select>
                 </div>
               </div>
-              <input
-                type="url"
-                required
-                value={image}
-                onChange={(e) => setImage(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-              />
-              {/* <div>
+              <div>
                 <label className="font-semibold block mb-1">High-Res Banner Image</label>
                 {image ? (
                   <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
@@ -1464,7 +1457,7 @@ export const AdminBannersModule: React.FC = () => {
                     />
                   </label>
                 )}
-              </div> */}
+              </div>
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"

@@ -5,7 +5,7 @@ import { Address } from '../../types';
 import { User, MapPin, Crown, ShieldCheck, Plus, Trash2, Check, LogOut, LogIn, } from 'lucide-react';
 import { fetchCountriesMaster, CountryOption, } from '../../services/attributeMasterService';
 import {createCustomerAddressLink,fetchUserCustomerDetails,deleteCustomerAddress,setDefaultCustomerAddressApi,} from '../../services/addressService';
-const INSERT_CONFIG = { company_code: 'YJKT', location_code: 'PON001' };
+import { INSERT_CONFIG } from '../../config/insertConfig';
 
 export const AccountPage: React.FC = () => {
   const {

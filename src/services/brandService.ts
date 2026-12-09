@@ -307,3 +307,64 @@ export async function fetchBrandNameListApi(
     }))
     .filter((item) => item.id.length > 0 && item.name.length > 0);
 }
+
+//Home Page Authorizzed Brand Section
+export interface AuthorizedBrandRow {
+  brand_id: number | string;
+  brand_name: string;
+  primary_category?: string;
+  product_count?: number;
+}
+
+export interface AuthorizedBrandItem {
+  id: string;
+  name: string;
+  category: string;
+  productCount: number;
+}
+
+export async function fetchAuthorizedBrandsApi(params: {
+  company_code: string;
+  location_code: string;
+}): Promise<AuthorizedBrandItem[]> {
+  try {
+    const res = await apiRequest<
+      | AuthorizedBrandRow[]
+      | {
+          data?: AuthorizedBrandRow[];
+          recordset?: AuthorizedBrandRow[];
+        }
+    >("/getAuthorizedBrands", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: String(params.company_code || "").trim(),
+        location_code: String(params.location_code || "").trim(),
+      }),
+    });
+
+    const rows: AuthorizedBrandRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((r) => r && r.brand_name)
+      .map((r) => ({
+        id: String(r.brand_id ?? r.brand_name).trim(),
+        name: String(r.brand_name).trim(),
+        category: String(r.primary_category || "Authorized Brand").trim(),
+        productCount: Number(r.product_count) || 0,
+      }));
+  } catch (err) {
+    const apiErr = err as ApiError;
+    if (apiErr?.status === 404) {
+      return [];
+    }
+    console.error("Error in fetchAuthorizedBrandsApi:", apiErr.message || err);
+    return [];
+  }
+}

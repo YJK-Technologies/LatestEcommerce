@@ -226,6 +226,14 @@ router.post("/couponsSuggestedGetAll", dataController.couponsSuggestedGetAll);
 router.post("/ordersGetAll", dataController.ordersGetAll);
 router.post("/ordersUpdateStatus", dataController.ordersUpdateStatus);
 router.post("/userAddInfoGetAll", dataController.userAddInfoGetAll);
+router.post("/announcementBarGetAll", dataController.announcementBarGetAll);
+router.post("/announcementBarInsert", dataController.announcementBarInsert);
+router.post("/announcementBarUpdate", dataController.announcementBarUpdate);
+router.post("/announcementBarDelete", dataController.announcementBarDelete);
+router.post("/footerMenuSectionGetAll", dataController.footerMenuSectionGetAll);
+router.post("/footerMenuSectionInsert", dataController.footerMenuSectionInsert);
+router.post("/footerMenuSectionUpdate", dataController.footerMenuSectionUpdate);
+router.post("/footerMenuSectionDelete", dataController.footerMenuSectionDelete);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

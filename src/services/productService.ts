@@ -2,6 +2,7 @@
 import { Product } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
 import { resolveGalleryImageUrl } from "./productGalleryService";
+import { fetchWishlistItemsApi } from "./wishlistService";
 
 const PRODUCT_BACKEND_URL = "http://localhost:5508";
 
@@ -798,4 +799,25 @@ export async function fetchNewArrivalProducts(
     console.error("Error in fetchNewArrivalProducts:", err);
     return [];
   }
+}
+
+export async function fetchRecentlyViewedProducts(
+  userId: string,
+  companyCode: string,
+  locationCode: string
+): Promise<Product[]> {
+  if (!userId) return [];
+
+  const res = await fetchWishlistItemsApi({
+    user_id: userId,
+    Type: "RECENTLY_VIEWED",
+    company_code: companyCode,
+    location_code: locationCode,
+  });
+
+  if (!res.success || !Array.isArray(res.rows)) return [];
+
+  return res.rows.map((row, idx) =>
+    mapProductRow(row as ProductSearchRow, idx)
+  );
 }

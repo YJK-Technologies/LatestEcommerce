@@ -102,6 +102,7 @@ import {
   ProductInsertPayload,
   ProductUpdatePayload,
   ProductDeletePayload,
+  fetchRecentlyViewedProducts,
 } from '../services/productService';
 // Product Highlight Screen
 import {
@@ -889,6 +890,34 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Failed to record recently viewed item:', err);
     });
   };
+
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id) {
+      setRecentlyViewed([]);
+      return;
+    }
+
+    let isMounted = true;
+    const loadRecentlyViewed = async () => {
+      try {
+        const list = await fetchRecentlyViewedProducts(
+          authUser.id,
+          activeCompanyCode,
+          activeLocationCode
+        );
+        if (isMounted) {
+          setRecentlyViewed(list);
+        }
+      } catch (err) {
+        console.error('Failed to load recently viewed products:', err);
+      }
+    };
+
+    loadRecentlyViewed();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
   // Cart (Backend-synced when authenticated, empty when unauthenticated)
   const [cart, setCart] = useState<CartItem[]>([]);

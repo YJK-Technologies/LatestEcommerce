@@ -6285,6 +6285,234 @@ const userAddInfoGetAll = async (req, res) => {
     res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
   }
 };
+
+const announcementBarGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, 0, '', '', '', '', '', '', '', 0, NULL, NULL, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during announcementBarGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const announcementBarInsert = async (req, res) => {
+  const {
+    announcement_title,
+    announcement_message,
+    announcement_type,
+    coupon_code,
+    coupon_description,
+    link_text,
+    link_route,
+    display_order,
+    start_date,
+    end_date,
+    status,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("announcement_id", sql.Int, 0)
+      .input("announcement_title", sql.NVarChar, announcement_title || "")
+      .input("announcement_message", sql.NVarChar, announcement_message || "")
+      .input("announcement_type", sql.NVarChar, announcement_type || "")
+      .input("coupon_code", sql.NVarChar, coupon_code || "")
+      .input("coupon_description", sql.NVarChar, coupon_description || "")
+      .input("link_text", sql.NVarChar, link_text || "")
+      .input("link_route", sql.NVarChar, link_route || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("start_date", sql.DateTime, start_date || null)
+      .input("end_date", sql.DateTime, end_date || null)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, @announcement_id, @announcement_title, @announcement_message, @announcement_type, @coupon_code, @coupon_description, @link_text, @link_route, @display_order, @start_date, @end_date, @status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Announcement inserted successfully" });
+  } catch (err) {
+    console.error("Error during announcementBarInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const announcementBarUpdate = async (req, res) => {
+  const {
+    announcement_id,
+    announcement_title,
+    announcement_message,
+    announcement_type,
+    coupon_code,
+    coupon_description,
+    link_text,
+    link_route,
+    display_order,
+    start_date,
+    end_date,
+    status,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("announcement_id", sql.Int, Number(announcement_id) || 0)
+      .input("announcement_title", sql.NVarChar, announcement_title || "")
+      .input("announcement_message", sql.NVarChar, announcement_message || "")
+      .input("announcement_type", sql.NVarChar, announcement_type || "")
+      .input("coupon_code", sql.NVarChar, coupon_code || "")
+      .input("coupon_description", sql.NVarChar, coupon_description || "")
+      .input("link_text", sql.NVarChar, link_text || "")
+      .input("link_route", sql.NVarChar, link_route || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("start_date", sql.DateTime, start_date || null)
+      .input("end_date", sql.DateTime, end_date || null)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, @announcement_id, @announcement_title, @announcement_message, @announcement_type, @coupon_code, @coupon_description, @link_text, @link_route, @display_order, @start_date, @end_date, @status, @company_code, @location_code, '', NULL, @modified_by, NULL`);
+
+    res.status(200).json({ success: true, message: "Announcement updated successfully" });
+  } catch (err) {
+    console.error("Error during announcementBarUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const announcementBarDelete = async (req, res) => {
+  const { announcement_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("announcement_id", sql.Int, Number(announcement_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, @announcement_id, '', '', '', '', '', '', '', 0, NULL, NULL, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Announcement deleted successfully" });
+  } catch (err) {
+    console.error("Error during announcementBarDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuSectionGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, 0, '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuSectionGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuSectionInsert = async (req, res) => {
+  const {
+    section_title,
+    display_order,
+    status,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("section_id", sql.Int, 0)
+      .input("section_title", sql.NVarChar, section_title || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, @section_id, @section_title, @display_order, @status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer section inserted successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuSectionInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuSectionUpdate = async (req, res) => {
+  const {
+    section_id,
+    section_title,
+    display_order,
+    status,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("section_title", sql.NVarChar, section_title || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, @section_id, @section_title, @display_order, @status, @company_code, @location_code, '', NULL, @modified_by, NULL`);
+
+    res.status(200).json({ success: true, message: "Footer section updated successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuSectionUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuSectionDelete = async (req, res) => {
+  const { section_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, @section_id, '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer section deleted successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuSectionDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul on 09-12-2026
 
 module.exports = {
@@ -6501,4 +6729,12 @@ module.exports = {
   ordersGetAll,
   ordersUpdateStatus,
   userAddInfoGetAll,
+  announcementBarGetAll,
+  announcementBarInsert,
+  announcementBarUpdate,
+  announcementBarDelete,
+  footerMenuSectionGetAll,
+  footerMenuSectionInsert,
+  footerMenuSectionUpdate,
+  footerMenuSectionDelete,
 };

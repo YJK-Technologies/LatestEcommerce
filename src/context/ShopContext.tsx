@@ -82,7 +82,6 @@ import {
   ProductGalleryInsertPayload,
   ProductGalleryUpdatePayload,
   ProductGalleryDeletePayload,
-  resolveGalleryImageUrl,
   ProductGalleryRow,
   ProductGallerySearchPayload,
 } from '../services/productGalleryService';
@@ -102,6 +101,7 @@ import {
   ProductInsertPayload,
   ProductUpdatePayload,
   ProductDeletePayload,
+  fetchRecentlyViewedProducts,
 } from '../services/productService';
 // Product Highlight Screen
 import {
@@ -163,6 +163,7 @@ import {
 import {
   fetchWishlistItemsApi,
   deleteWishlistItemApi,
+  insertWishlistItemApi,
 } from '../services/wishlistService';
 import {
   updateUserAddInfoApi,
@@ -177,6 +178,11 @@ import {
   fetchUserCustomerDetails,
   createCustomerAddressLink,
 } from '../services/addressService';
+import { resolveImageLocation } from "../services/imageLocationService";
+
+export function normalizeGalleryImage(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "product_gallery");
+}
 
 export interface Toast {
   id: string;
@@ -861,11 +867,61 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   const addRecentlyViewed = (product: Product) => {
+    if (!product?.id) return;
+
+    // Always update local state for both guests and signed-in users
     setRecentlyViewed((prev) => {
       const filtered = prev.filter((p) => p.id !== product.id);
       return [product, ...filtered].slice(0, 10);
     });
+
+    // Do NOT trigger backend insert if the user is not logged in
+    if (!isAuthenticated || !authUser?.id) return;
+
+    const priceToSave = Number(product.price || product.originalPrice || 0);
+    if (priceToSave <= 0) return;
+
+    insertWishlistItemApi({
+      product_id: product.id,
+      user_id: authUser.id,
+      Type: 'RECENTLY_VIEWED',
+      added_price: priceToSave,
+      company_code: activeCompanyCode,
+      location_code: activeLocationCode,
+      created_by: authUser.id,
+      created_date: new Date().toISOString(),
+    }).catch((err) => {
+      console.error('Failed to record recently viewed item:', err);
+    });
   };
+
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id) {
+      setRecentlyViewed([]);
+      return;
+    }
+
+    let isMounted = true;
+    const loadRecentlyViewed = async () => {
+      try {
+        const list = await fetchRecentlyViewedProducts(
+          authUser.id,
+          activeCompanyCode,
+          activeLocationCode
+        );
+        if (isMounted) {
+          setRecentlyViewed(list);
+        }
+      } catch (err) {
+        console.error('Failed to load recently viewed products:', err);
+      }
+    };
+
+    loadRecentlyViewed();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
   // Cart (Backend-synced when authenticated, empty when unauthenticated)
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -2848,7 +2904,7 @@ const placeOrder = async (
     if (targetProductId && result.rows.length > 0) {
       const sortedUrls: string[] = [...result.rows]
         .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-        .map((r) => resolveGalleryImageUrl(r.image_url))
+        .map((r) => normalizeGalleryImage(r.image_url))
         .filter((url): url is string => Boolean(url));
 
       setAllProducts((prev) =>

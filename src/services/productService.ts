@@ -1,7 +1,16 @@
 // services/productService.ts
 import { Product } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
+<<<<<<< HEAD
+import { resolveImageLocation } from "./imageLocationService";
+=======
 import { resolveGalleryImageUrl } from "./productGalleryService";
+import { fetchWishlistItemsApi } from "./wishlistService";
+>>>>>>> 608348cff75fc2c676813575dea51f90b52a9afb
+
+export function normalizeGalleryImage(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "products");
+}
 
 export interface ProductInsertPayload {
   company_code: string;
@@ -45,6 +54,7 @@ export interface ProductInsertPayload {
 export interface ProductInsertApiResponse {
   success: boolean;
   message?: string;
+  item_images?: string;
   data?: {
     id?: string;
     Item_code?: string;
@@ -112,8 +122,13 @@ function bufferToImageSrc(
     const trimmed = raw.replace(/\0/g, "").trim();
     if (!trimmed) return "";
     if (trimmed.startsWith("data:") || trimmed.startsWith("http")) return trimmed;
-    if (trimmed.startsWith("/") || trimmed.includes("uploads/")) {
-      return resolveGalleryImageUrl(trimmed);
+    if (
+      /^[a-zA-Z]:[\\/]/.test(trimmed) ||
+      trimmed.startsWith("/") ||
+      trimmed.includes("\\") ||
+      trimmed.includes("/")
+    ) {
+      return normalizeGalleryImage(trimmed);
     }
     return `data:image/jpeg;base64,${trimmed}`;
   };
@@ -214,7 +229,7 @@ const trimStr = (val: unknown): string => String(val ?? "").trim();
 
 export async function insertProductApi(
   payload: Partial<ProductInsertPayload>
-): Promise<{ success: boolean; message: string; productId?: string }> {
+): Promise<{ success: boolean; message: string; productId?: string; imageUrl?: string }> {
   const toBit = (val: boolean | number | undefined): number =>
     typeof val === "boolean" ? (val ? 1 : 0) : Number(val) ? 1 : 0;
 
@@ -275,6 +290,7 @@ export async function insertProductApi(
       success: true,
       message: res?.message || "product inserted successfully",
       productId: trimStr(res?.data?.Item_code ?? res?.data?.id) || undefined,
+      imageUrl: normalizeGalleryImage(res?.item_images || body.item_images),
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -342,6 +358,7 @@ export interface ProductUpdatePayload {
   Item_Our_Brand: string;
   status: string;
   item_images: string;
+  old_image_url?: string;
   Item_other_purch_taxtype: string;
   Item_other_sales_taxtype: string;
   MRP_Price: number;
@@ -364,11 +381,12 @@ export interface ProductUpdatePayload {
 export interface ProductUpdateApiResponse {
   success: boolean;
   message?: string;
+  item_images?: string;
 }
 
 export async function updateProductApi(
   payload: ProductUpdatePayload
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; imageUrl?: string }> {
   const toBit = (val: boolean | number): number =>
     typeof val === "boolean" ? (val ? 1 : 0) : Number(val) ? 1 : 0;
 
@@ -393,6 +411,7 @@ export async function updateProductApi(
     Item_Our_Brand: payload.Item_Our_Brand.trim(),
     status: payload.status.trim() || "Active",
     item_images: payload.item_images,
+    old_image_url: trimStr(payload.old_image_url),
     Item_other_purch_taxtype: payload.Item_other_purch_taxtype.trim(),
     Item_other_sales_taxtype: payload.Item_other_sales_taxtype.trim(),
     MRP_Price: Number(payload.MRP_Price) || 0,
@@ -429,6 +448,7 @@ export async function updateProductApi(
     return {
       success: true,
       message: res?.message || "product updated successfully",
+      imageUrl: normalizeGalleryImage(res?.item_images || body.item_images),
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -441,6 +461,8 @@ export async function updateProductApi(
 
 export interface ProductDeletePayload {
   Item_code: string;
+  item_images?: string;
+  image_url?: string;
   company_code: string;
   location_code: string;
 }
@@ -455,6 +477,8 @@ export async function deleteProductApi(
 ): Promise<{ success: boolean; message: string }> {
   const body: ProductDeletePayload = {
     Item_code: payload.Item_code.trim(),
+    item_images: trimStr(payload.item_images),
+    image_url: trimStr(payload.image_url),
     company_code: payload.company_code.trim(),
     location_code: payload.location_code.trim(),
   };
@@ -626,7 +650,7 @@ export async function fetchProductDetailsByCode(
     const galleryImages = galleryRows
       .map((g) =>
         typeof g.image_url === "string"
-          ? resolveGalleryImageUrl(g.image_url)
+          ? normalizeGalleryImage(g.image_url)
           : bufferToImageSrc(g.image_url)
       )
       .filter(Boolean);
@@ -740,4 +764,25 @@ export async function fetchNewArrivalProducts(
     console.error("Error in fetchNewArrivalProducts:", err);
     return [];
   }
+}
+
+export async function fetchRecentlyViewedProducts(
+  userId: string,
+  companyCode: string,
+  locationCode: string
+): Promise<Product[]> {
+  if (!userId) return [];
+
+  const res = await fetchWishlistItemsApi({
+    user_id: userId,
+    Type: "RECENTLY_VIEWED",
+    company_code: companyCode,
+    location_code: locationCode,
+  });
+
+  if (!res.success || !Array.isArray(res.rows)) return [];
+
+  return res.rows.map((row, idx) =>
+    mapProductRow(row as ProductSearchRow, idx)
+  );
 }

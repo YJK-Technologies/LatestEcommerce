@@ -248,6 +248,25 @@ export function mapSubcategoryRow(
   };
 }
 
+function safeToSlug(name: string, fallbackCode: string): string {
+  try {
+    return toSlug(name, fallbackCode);
+  } catch {
+    return `${name || fallbackCode}`
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || fallbackCode.toLowerCase();
+  }
+}
+
+function safeImageSrc(rawImage: unknown): string {
+  try {
+    return bufferToImageSrc(rawImage);
+  } catch {
+    return typeof rawImage === "string" ? rawImage.trim() : "";
+  }
+}
+
 export async function getCategoriesMasterApi(
   companyCode: string,
   locationCode: string
@@ -260,8 +279,8 @@ export async function getCategoriesMasterApi(
       method: "POST",
       requiresAuth: false,
       body: JSON.stringify({
-        company_code: companyCode.trim(),
-        location_code: locationCode.trim(),
+        company_code: String(companyCode ?? "").trim(),
+        location_code: String(locationCode ?? "").trim(),
       }),
     });
 
@@ -273,23 +292,30 @@ export async function getCategoriesMasterApi(
           ? res.recordset
           : [];
 
-    return rows.map((row, index) => {
-      const code = String(row.Item_Category_Code ?? "").trim() || `CAT-${index + 1}`;
-      const name = String(row.Item_Category_Name ?? "").trim() || code;
-      const parsedCount = Number(row.product_count);
-      const productCount = Number.isFinite(parsedCount) ? parsedCount : 0;
+    const categories: Category[] = [];
+    rows.filter(Boolean).forEach((row, index) => {
+      try {
+        const code = String(row.Item_Category_Code ?? "").trim() || `CAT-${index + 1}`;
+        const name = String(row.Item_Category_Name ?? "").trim() || code;
+        const parsedCount = Number(row.product_count);
+        const productCount = Number.isFinite(parsedCount) ? parsedCount : 0;
 
-      return {
-        id: code,
-        name,
-        slug: toSlug(name, code),
-        iconName: "Tag",
-        image: bufferToImageSrc(row.Item_Category_Image),
-        subcategories: [],
-        productCount,
-        status: "Active",
-      };
+        categories.push({
+          id: code,
+          name,
+          slug: safeToSlug(name, code),
+          iconName: "Tag",
+          image: safeImageSrc(row.Item_Category_Image),
+          subcategories: [],
+          productCount,
+          status: "Active",
+        });
+      } catch (rowErr) {
+        console.warn(`Skipping malformed category row at index ${index}:`, rowErr);
+      }
     });
+
+    return categories;
   } catch (err) {
     const apiErr = err as ApiError;
     if (apiErr?.status === 404) return [];

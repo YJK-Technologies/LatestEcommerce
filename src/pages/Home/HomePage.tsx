@@ -306,7 +306,7 @@ export const HomePage: React.FC = () => {
     if (bannersList.length === 0) {
       setCurrentSlide(0);
       return;
-    } 
+    }
     if (currentSlide >= bannersList.length) {
       setCurrentSlide(0);
     }

@@ -189,7 +189,7 @@ export const HomePage: React.FC = () => {
       try {
         const list = await fetchRecentlyViewedProducts(
           authUser.id,
-           INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.company_code, 
           INSERT_CONFIG.location_code
         );
         if (isMounted) {

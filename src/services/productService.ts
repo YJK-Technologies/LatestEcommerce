@@ -307,9 +307,9 @@ export async function searchProductsAdmin(params: {
       method: "POST",
       requiresAuth: false,
       body: JSON.stringify({
-        Item_name: params.searchText.trim(),
-        company_code: params.company_code.trim(),
-        location_code: params.location_code.trim(),
+        Item_name: String(params.searchText ?? "").trim(),
+        company_code: String(params.company_code ?? "").trim(),
+        location_code: String(params.location_code ?? "").trim(),
       }),
     });
 
@@ -321,11 +321,20 @@ export async function searchProductsAdmin(params: {
           ? res.recordset
           : [];
 
-    return rows.filter(Boolean).map((row, idx) => mapProductRow(row, idx));
+    const mapped: Product[] = [];
+    rows.filter(Boolean).forEach((row, idx) => {
+      try {
+        mapped.push(mapProductRow(row, idx));
+      } catch (rowErr) {
+        console.warn(`Skipping malformed product row at index ${idx}:`, rowErr);
+      }
+    });
+
+    return mapped;
   } catch (err) {
     const apiErr = err as ApiError;
     const message = apiErr?.message?.toLowerCase() || "";
-    if (message.includes("not found") || message.includes("404")) {
+    if (message.includes("not found") || message.includes("404") || message.includes("uri malformed")) {
       return [];
     }
     console.error("Error in searchProductsAdmin:", apiErr?.message || err);

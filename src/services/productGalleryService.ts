@@ -1,7 +1,10 @@
 // ProductGalleryService.ts
 import { apiRequest, ApiError } from "./apiClient";
+import { resolveImageLocation } from "./imageLocationService";
 
-const GALLERY_BACKEND_URL = "http://localhost:5508";
+export function normalizeGalleryImage(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "product_gallery");
+}
 
 export interface GalleryBufferObject {
   type: "Buffer" | string;
@@ -10,93 +13,6 @@ export interface GalleryBufferObject {
 
 export type GalleryImageValue = string | GalleryBufferObject | Uint8Array | null | undefined;
 
-export function resolveGalleryImageUrl(rawImage: unknown): string {
-  if (!rawImage) return "";
-
-  if (typeof rawImage === "string") {
-    const trimmed = rawImage.trim();
-    if (!trimmed) return "";
-
-    if (
-      trimmed.startsWith("data:image") ||
-      trimmed.startsWith("http://") ||
-      trimmed.startsWith("https://") ||
-      trimmed.startsWith("blob:")
-    ) {
-      return trimmed;
-    }
-
-    const normalizedPath = trimmed.replace(/\\/g, "/");
-
-    // Local drive path like "D:\yjk_uploads\product_gallery\GAL-xxx.jpg"
-    if (/^[a-zA-Z]:\//.test(normalizedPath)) {
-      const fileName = normalizedPath.split("/").pop() || "";
-      return `${GALLERY_BACKEND_URL}/product_gallery/${encodeURIComponent(fileName)}`;
-    }
-
-    if (normalizedPath.startsWith("/")) {
-      return `${GALLERY_BACKEND_URL}${encodeURI(normalizedPath)}`;
-    }
-
-    if (normalizedPath.includes("/")) {
-      return `${GALLERY_BACKEND_URL}/${encodeURI(normalizedPath)}`;
-    }
-
-    return `data:image/jpeg;base64,${trimmed}`;
-  }
-
-  let bytes: number[] | null = null;
-
-  if (
-    typeof rawImage === "object" &&
-    rawImage !== null &&
-    Array.isArray((rawImage as { data?: unknown }).data)
-  ) {
-    bytes = (rawImage as { data: number[] }).data;
-  } else if (rawImage instanceof Uint8Array || ArrayBuffer.isView(rawImage as ArrayBufferView)) {
-    bytes = Array.from(rawImage as Uint8Array);
-  }
-
-  if (!bytes || bytes.length === 0) return "";
-
-  let mime = "image/jpeg";
-  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
-    mime = "image/png";
-  } else if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    mime = "image/jpeg";
-  } else if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) {
-    mime = "image/gif";
-  } else if (
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    mime = "image/webp";
-  }
-
-  let binary = "";
-  const chunkSize = 8192;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const slice = bytes.slice(i, i + chunkSize);
-    binary += String.fromCharCode(...slice);
-  }
-
-  const decodedText = binary.trim();
-  if (
-    decodedText.startsWith("data:image") ||
-    decodedText.startsWith("http://") ||
-    decodedText.startsWith("https://")
-  ) {
-    return decodedText;
-  }
-
-  return resolveGalleryImageUrl(decodedText);
-}
 
 export interface ProductGalleryInsertPayload {
   product_id: string;
@@ -148,7 +64,7 @@ export async function insertProductGalleryApi(
       };
     }
 
-    const resolved = resolveGalleryImageUrl(res?.image_url || cleanImageUrl);
+    const resolved = normalizeGalleryImage(res?.image_url || cleanImageUrl);
     return {
       success: true,
       message: res?.message || "product gallery inserted successfully",
@@ -208,7 +124,7 @@ export async function updateProductGalleryApi(
       };
     }
 
-    const resolved = resolveGalleryImageUrl(res?.image_url || cleanImageUrl);
+    const resolved = normalizeGalleryImage(res?.image_url || cleanImageUrl);
     return {
       success: true,
       message: res?.message || "product gallery updated successfully",
@@ -316,7 +232,7 @@ export async function searchProductGalleryApi(
 
     const normalizedRows = list.map((row) => ({
       ...row,
-      image_url: resolveGalleryImageUrl(row.image_url),
+      image_url: normalizeGalleryImage(row.image_url),
     }));
 
     return {

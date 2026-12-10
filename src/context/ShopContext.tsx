@@ -15,7 +15,17 @@ import {insertBrandApi,searchBrandsApi,updateBrandApi,deleteBrandApi,BrandInsert
 // Hero Banner Screen (Get, Insert & Delete only)
 import {getHeroBannersApi,insertHeroBannerApi,deleteHeroBannerApi,InsertHeroBannerPayload,DeleteHeroBannerPayload,} from '../services/heroBannerService';
 // Product Gallery Screen
-import {insertProductGalleryApi,updateProductGalleryApi,deleteProductGalleryApi,searchProductGalleryApi,ProductGalleryInsertPayload,ProductGalleryUpdatePayload,ProductGalleryDeletePayload,resolveGalleryImageUrl,ProductGalleryRow,ProductGallerySearchPayload,} from '../services/productGalleryService';
+import {
+  insertProductGalleryApi,
+  updateProductGalleryApi,
+  deleteProductGalleryApi,
+  searchProductGalleryApi,
+  ProductGalleryInsertPayload,
+  ProductGalleryUpdatePayload,
+  ProductGalleryDeletePayload,
+  ProductGalleryRow,
+  ProductGallerySearchPayload,
+} from '../services/productGalleryService';
 // User Recent Search
 import {RecentSearchItem,fetchUserRecentSearches,insertUserRecentSearch,deleteUserRecentSearch,} from '../services/recentSearchService';
 // Product Screen
@@ -39,6 +49,11 @@ import {fetchWishlistItemsApi,deleteWishlistItemApi,insertWishlistItemApi,} from
 import {updateUserAddInfoApi,fetchUserAddInfoApi,} from '../services/userAddInfoService';
 import {createOrderApi,fetchAllOrdersApi,updateOrderStatusApi,} from '../services/orderService';
 import {fetchUserCustomerDetails,createCustomerAddressLink,} from '../services/addressService';
+import { resolveImageLocation } from "../services/imageLocationService";
+
+export function normalizeGalleryImage(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "product_gallery");
+}
 
 import { getStoreSettingsApi } from '../services/storeSettingsService';
 import { INSERT_CONFIG } from '../config/insertConfig';
@@ -2811,7 +2826,7 @@ const placeOrder = async (
     if (targetProductId && result.rows.length > 0) {
       const sortedUrls: string[] = [...result.rows]
         .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-        .map((r) => resolveGalleryImageUrl(r.image_url))
+        .map((r) => normalizeGalleryImage(r.image_url))
         .filter((url): url is string => Boolean(url));
 
       setAllProducts((prev) =>

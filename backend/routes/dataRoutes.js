@@ -234,6 +234,15 @@ router.post("/footerMenuSectionGetAll", dataController.footerMenuSectionGetAll);
 router.post("/footerMenuSectionInsert", dataController.footerMenuSectionInsert);
 router.post("/footerMenuSectionUpdate", dataController.footerMenuSectionUpdate);
 router.post("/footerMenuSectionDelete", dataController.footerMenuSectionDelete);
+router.post("/footerMenuItemGetAll", dataController.footerMenuItemGetAll);
+router.post("/footerMenuItemInsert", dataController.footerMenuItemInsert);
+router.post("/footerMenuItemUpdate", dataController.footerMenuItemUpdate);
+router.post("/footerMenuItemDelete", dataController.footerMenuItemDelete);
+router.post("/footerTrustPillarGetAll", dataController.footerTrustPillarGetAll);
+router.post("/footerTrustPillarInsert", dataController.footerTrustPillarInsert);
+router.post("/footerTrustPillarUpdate", dataController.footerTrustPillarUpdate);
+router.post("/footerTrustPillarDelete", dataController.footerTrustPillarDelete);
+router.post("/getAuthorizedBrands", dataController.getAuthorizedBrands);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

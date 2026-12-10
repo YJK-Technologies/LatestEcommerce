@@ -12,300 +12,108 @@ const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 const ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN || "15m";
 const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || "7d";
 
-//Hero Banner
-const LOCAL_BANNER_DIR = "D:\\yjk_uploads\\hero_banners";
+const UPLOAD_ROOT = "D:\\yjk_uploads";
 
-if (!fs.existsSync(LOCAL_BANNER_DIR)) {
-  fs.mkdirSync(LOCAL_BANNER_DIR, { recursive: true });
+const UPLOAD_DIRS = {
+  banner: { dir: path.join(UPLOAD_ROOT, "hero_banners"), prefix: "BNR" },
+  category: { dir: path.join(UPLOAD_ROOT, "categories"), prefix: "CAT" },
+  gallery: { dir: path.join(UPLOAD_ROOT, "product_gallery"), prefix: "GAL" },
+  product: { dir: path.join(UPLOAD_ROOT, "products"), prefix: "PRD" },
+};
+
+// Ensure all upload folders exist once on startup
+for (const { dir } of Object.values(UPLOAD_DIRS)) {
+  fs.mkdirSync(dir, { recursive: true });
 }
 
-function saveImageToLocalLocation(rawImageUrl, prefix = "BNR") {
-  if (!rawImageUrl || typeof rawImageUrl !== "string") {
-    return "";
+function getTargetConfig(type) {
+  const config = UPLOAD_DIRS[type];
+  if (!config) {
+    throw new Error(`Unsupported upload type: ${type}`);
   }
-
-  const trimmed = rawImageUrl.trim();
-  const base64Match = trimmed.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-
-  if (base64Match) {
-    const rawExt = base64Match[1].toLowerCase();
-    const ext = rawExt === "jpeg" ? "jpg" : rawExt;
-    const base64Data = base64Match[2];
-    const fileName = `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
-    const fullLocalLocation = path.join(LOCAL_BANNER_DIR, fileName);
-
-    fs.writeFileSync(fullLocalLocation, Buffer.from(base64Data, "base64"));
-
-    return fullLocalLocation;
-  }
-  return trimmed;
+  return config;
 }
 
-function extractBannerFileName(rawImageUrl) {
-  if (!rawImageUrl || typeof rawImageUrl !== "string") {
-    return "";
-  }
-
-  const trimmed = rawImageUrl.trim();
-  if (!trimmed || trimmed.startsWith("data:image/") || trimmed.startsWith("blob:")) {
-    return "";
-  }
-
-  try {
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-      const parsedUrl = new URL(trimmed);
-      return decodeURIComponent(path.basename(parsedUrl.pathname || ""));
-    }
-  } catch {
-    // fallback below
-  }
-
-  const normalizedPath = trimmed.replace(/\\/g, "/");
-  return decodeURIComponent(path.basename(normalizedPath));
-}
-
-function deleteLocalBannerImageFile(rawImageUrl, bannerId = "") {
-  const baseDir = path.resolve(LOCAL_BANNER_DIR);
-  if (!fs.existsSync(baseDir)) {
-    return;
-  }
-
-  const fileName = extractBannerFileName(rawImageUrl);
-
-  // 1) Exact filename match in LOCAL_BANNER_DIR
-  if (fileName) {
-    const targetPath = path.resolve(baseDir, fileName);
-    if (
-      targetPath !== baseDir &&
-      targetPath.startsWith(baseDir + path.sep) &&
-      fs.existsSync(targetPath)
-    ) {
-      fs.unlinkSync(targetPath);
-      return;
-    }
-  }
-
-  // 2) Fallback: if banner_id is passed (e.g. BNR-1796792962177), delete matching file in LOCAL_BANNER_DIR
-  const safeId = String(bannerId || "").trim();
-  if (safeId) {
-    const files = fs.readdirSync(baseDir);
-    for (const file of files) {
-      if (file.includes(safeId)) {
-        const candidatePath = path.resolve(baseDir, file);
-        if (
-          candidatePath !== baseDir &&
-          candidatePath.startsWith(baseDir + path.sep) &&
-          fs.existsSync(candidatePath)
-        ) {
-          fs.unlinkSync(candidatePath);
-        }
-      }
-    }
-  }
-}
-
-//Category
-const LOCAL_CATEGORY_DIR = "D:\\yjk_uploads\\categories";
-
-if (!fs.existsSync(LOCAL_CATEGORY_DIR)) {
-  fs.mkdirSync(LOCAL_CATEGORY_DIR, { recursive: true });
-}
-
-function getFileNameFromAnySource(raw) {
-  if (!raw || typeof raw !== "string") return "";
-  const val = raw.trim();
+function extractFileName(rawSource) {
+  if (!rawSource || typeof rawSource !== "string") return "";
+  const val = rawSource.trim();
   if (!val || val.startsWith("data:image/") || val.startsWith("blob:")) return "";
 
   try {
     if (val.startsWith("http://") || val.startsWith("https://")) {
-      const urlObj = new URL(val);
-      return decodeURIComponent(path.basename(urlObj.pathname || ""));
+      const { pathname } = new URL(val);
+      return decodeURIComponent(path.basename(pathname || ""));
     }
   } catch {
-    // ignore URL parse error
+    // Fallback to path parsing below
   }
 
   return decodeURIComponent(path.basename(val.replace(/\\/g, "/")));
 }
 
-function deleteCategoryImageFile(rawImage) {
-  const fileName = getFileNameFromAnySource(rawImage);
-  if (!fileName) return;
-
-  const baseDir = path.resolve(LOCAL_CATEGORY_DIR);
-  if (!fs.existsSync(baseDir)) return;
-
-  const targetNoExt = fileName.replace(/\.[^/.]+$/, "");
-  const files = fs.readdirSync(baseDir);
-
-  for (const file of files) {
-    const fileNoExt = file.replace(/\.[^/.]+$/, "");
-    if (file === fileName || fileNoExt === targetNoExt) {
-      const filePath = path.resolve(baseDir, file);
-      if (
-        filePath !== baseDir &&
-        filePath.startsWith(baseDir + path.sep) &&
-        fs.existsSync(filePath)
-      ) {
-        fs.unlinkSync(filePath);
-      }
-    }
-  }
+function isSafeChildPath(baseDir, candidatePath) {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedCandidate = path.resolve(candidatePath);
+  return resolvedCandidate !== resolvedBase && resolvedCandidate.startsWith(resolvedBase + path.sep);
 }
 
-function saveNewCategoryImageFile(rawImage) {
+function saveImageFile(type, rawImage) {
   if (!rawImage || typeof rawImage !== "string") return "";
   const val = rawImage.trim();
   if (!val) return "";
 
+  const { dir, prefix } = getTargetConfig(type);
   const match = val.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+
   if (match) {
     const rawExt = match[1].toLowerCase();
     const ext = rawExt === "jpeg" ? "jpg" : rawExt;
-    const fileName = `CAT-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
-    const fullPath = path.join(LOCAL_CATEGORY_DIR, fileName);
+    const fileName = `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
+    const fullPath = path.join(dir, fileName);
+
     fs.writeFileSync(fullPath, Buffer.from(match[2], "base64"));
     return fullPath;
   }
 
-  const fileName = getFileNameFromAnySource(val);
-  return fileName ? path.join(LOCAL_CATEGORY_DIR, fileName) : val;
+  const fileName = extractFileName(val);
+  return fileName ? path.join(dir, fileName) : val;
 }
 
-//Product Gallery
-const LOCAL_GALLERY_DIR = "D:\\yjk_uploads\\product_gallery";
+function deleteImageFile(type, rawImage, matchToken = "") {
+  const { dir } = getTargetConfig(type);
+  if (!fs.existsSync(dir)) return;
 
-if (!fs.existsSync(LOCAL_GALLERY_DIR)) {
-  fs.mkdirSync(LOCAL_GALLERY_DIR, { recursive: true });
-}
+  const fileName = extractFileName(rawImage);
+  const targetNoExt = fileName ? fileName.replace(/\.[^/.]+$/, "") : "";
+  const safeToken = String(matchToken || "").trim();
 
-function getGalleryFileNameFromAnySource(raw) {
-  if (!raw || typeof raw !== "string") return "";
-  const val = raw.trim();
-  if (!val || val.startsWith("data:image/") || val.startsWith("blob:")) return "";
+  if (!fileName && !safeToken) return;
 
-  try {
-    if (val.startsWith("http://") || val.startsWith("https://")) {
-      const urlObj = new URL(val);
-      return decodeURIComponent(path.basename(urlObj.pathname || ""));
-    }
-  } catch {
-    // ignore URL parse error
-  }
-
-  return decodeURIComponent(path.basename(val.replace(/\\/g, "/")));
-}
-
-function deleteGalleryImageFile(rawOldImage) {
-  const fileName = getGalleryFileNameFromAnySource(rawOldImage);
-  if (!fileName) return;
-
-  const baseDir = path.resolve(LOCAL_GALLERY_DIR);
-  if (!fs.existsSync(baseDir)) return;
-
-  const targetNoExt = fileName.replace(/\.[^/.]+$/, "");
-  const files = fs.readdirSync(baseDir);
-
-  for (const file of files) {
+  for (const file of fs.readdirSync(dir)) {
     const fileNoExt = file.replace(/\.[^/.]+$/, "");
-    if (file === fileName || fileNoExt === targetNoExt) {
-      const filePath = path.resolve(baseDir, file);
-      if (
-        filePath !== baseDir &&
-        filePath.startsWith(baseDir + path.sep) &&
-        fs.existsSync(filePath)
-      ) {
+    const matchesFile =
+      Boolean(fileName) && (file === fileName || (targetNoExt && fileNoExt === targetNoExt));
+    const matchesToken = Boolean(safeToken) && file.includes(safeToken);
+
+    if (matchesFile || matchesToken) {
+      const filePath = path.join(dir, file);
+      if (isSafeChildPath(dir, filePath) && fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }
     }
   }
 }
 
-function saveNewGalleryImageFile(rawNewImage) {
-  if (!rawNewImage || typeof rawNewImage !== "string") return "";
-  const val = rawNewImage.trim();
-  if (!val) return "";
+function syncUpdatedImage(type, newRawImage, oldRawImage) {
+  const oldFileName = extractFileName(oldRawImage);
+  const savedPath = saveImageFile(type, newRawImage);
+  const newFileName = extractFileName(savedPath);
 
-  const match = val.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-  if (match) {
-    const rawExt = match[1].toLowerCase();
-    const ext = rawExt === "jpeg" ? "jpg" : rawExt;
-    const fileName = `GAL-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
-    const fullPath = path.join(LOCAL_GALLERY_DIR, fileName);
-    fs.writeFileSync(fullPath, Buffer.from(match[2], "base64"));
-    return fullPath;
+  if (oldFileName && oldFileName !== newFileName) {
+    deleteImageFile(type, oldRawImage);
   }
 
-  const fileName = getGalleryFileNameFromAnySource(val);
-  return fileName ? path.join(LOCAL_GALLERY_DIR, fileName) : val;
-}
-
-//product
-const LOCAL_PRODUCTS_DIR = "D:\\yjk_uploads\\products";
-
-if (!fs.existsSync(LOCAL_PRODUCTS_DIR)) {
-  fs.mkdirSync(LOCAL_PRODUCTS_DIR, { recursive: true });
-}
-
-function getProductFileNameFromAnySource(raw) {
-  if (!raw || typeof raw !== "string") return "";
-  const val = raw.trim();
-  if (!val || val.startsWith("data:image/") || val.startsWith("blob:")) return "";
-
-  try {
-    if (val.startsWith("http://") || val.startsWith("https://")) {
-      const urlObj = new URL(val);
-      return decodeURIComponent(path.basename(urlObj.pathname || ""));
-    }
-  } catch {
-    // ignore URL parse error
-  }
-
-  return decodeURIComponent(path.basename(val.replace(/\\/g, "/")));
-}
-
-function deleteProductImageFile(rawOldImage) {
-  const fileName = getProductFileNameFromAnySource(rawOldImage);
-  if (!fileName) return;
-
-  const baseDir = path.resolve(LOCAL_PRODUCTS_DIR);
-  if (!fs.existsSync(baseDir)) return;
-
-  const targetNoExt = fileName.replace(/\.[^/.]+$/, "");
-  const files = fs.readdirSync(baseDir);
-
-  for (const file of files) {
-    const fileNoExt = file.replace(/\.[^/.]+$/, "");
-    if (file === fileName || fileNoExt === targetNoExt) {
-      const filePath = path.resolve(baseDir, file);
-      if (
-        filePath !== baseDir &&
-        filePath.startsWith(baseDir + path.sep) &&
-        fs.existsSync(filePath)
-      ) {
-        fs.unlinkSync(filePath);
-      }
-    }
-  }
-}
-
-function saveNewProductImageFile(rawNewImage) {
-  if (!rawNewImage || typeof rawNewImage !== "string") return "";
-  const val = rawNewImage.trim();
-  if (!val) return "";
-
-  const match = val.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-  if (match) {
-    const rawExt = match[1].toLowerCase();
-    const ext = rawExt === "jpeg" ? "jpg" : rawExt;
-    const fileName = `PRD-${Date.now()}-${Math.floor(Math.random() * 1000)}.${ext}`;
-    const fullPath = path.join(LOCAL_PRODUCTS_DIR, fileName);
-    fs.writeFileSync(fullPath, Buffer.from(match[2], "base64"));
-    return fullPath;
-  }
-
-  const fileName = getProductFileNameFromAnySource(val);
-  return fileName ? path.join(LOCAL_PRODUCTS_DIR, fileName) : val;
+  return savedPath;
 }
 
 function resolveAppRole(userRow) {
@@ -622,7 +430,7 @@ const product_galleryInsert = async (req, res) => {
   const { product_id, image_url, sort_order, company_code, location_code, created_by } = req.body;
 
   try {
-    const localImagePath = saveNewGalleryImageFile(image_url);
+    const localImagePath = saveImageFile("gallery", image_url);
 
     const pool = await sql.connect(dbConfig);
     await pool.request()
@@ -646,23 +454,20 @@ const product_galleryUpdate = async (req, res) => {
   const { gallery_id, image_url, old_image_url, company_code, location_code, modified_by } = req.body;
 
   try {
-    const oldFileName = getGalleryFileNameFromAnySource(old_image_url);
-    const newImagePath = saveNewGalleryImageFile(image_url);
-    const newFileName = getGalleryFileNameFromAnySource(newImagePath);
-
-    if (oldFileName && oldFileName !== newFileName) {
-      deleteGalleryImageFile(old_image_url);
-    }
+    const newImagePath = syncUpdatedImage("gallery", image_url, old_image_url);
 
     const pool = await sql.connect(dbConfig);
-    await pool.request()
+    await pool
+      .request()
       .input("mode", sql.NVarChar, "U")
       .input("gallery_id", sql.Int, Number(gallery_id))
       .input("image_url", sql.NVarChar(sql.MAX), newImagePath)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("modified_by", sql.NVarChar, modified_by)
-      .query(`EXEC sp_product_gallery @mode, @gallery_id, '', @image_url, 0, @company_code, @location_code, '', '', @modified_by, ''`);
+      .query(
+        `EXEC sp_product_gallery @mode, @gallery_id, '', @image_url, 0, @company_code, @location_code, '', '', @modified_by, ''`
+      );
 
     res.status(200).json({
       success: true,
@@ -687,7 +492,7 @@ const product_galleryDelete = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .query(`EXEC sp_product_gallery @mode, @gallery_id, '', '', 0, @company_code, @location_code, '', '', '', ''`);
 
-    deleteGalleryImageFile(image_url || "");
+    deleteImageFile("gallery", image_url || "");
 
     res.status(200).json({ success: true, message: "product gallery deleted successfully" });
   } catch (err) {
@@ -2153,7 +1958,7 @@ const categoryInsert = async (req, res) => {
   } = req.body;
 
   try {
-    const localImagePath = saveNewCategoryImageFile(Item_Category_Image);
+    const localImagePath = saveImageFile("category", Item_Category_Image);
 
     const pool = await sql.connect(dbConfig);
     await pool.request()
@@ -2193,30 +1998,19 @@ const categoryUpdate = async (req, res) => {
   } = req.body;
 
   try {
-    const pool = await sql.connect(dbConfig);
     const cleanCode = String(Item_Category_Code || "").trim();
     const cleanCompany = String(company_code || "").trim();
-    const resolvedKeyfield =
-      String(Keyfield || "").trim() || `${cleanCode}_${cleanCompany}`;
+    const resolvedKeyfield = String(Keyfield || "").trim() || `${cleanCode}${cleanCompany}`;
 
-    const oldFileName = getFileNameFromAnySource(old_image_url);
-    const newImagePath = saveNewCategoryImageFile(Item_Category_Image);
-    const newFileName = getFileNameFromAnySource(newImagePath);
+    const newImagePath = syncUpdatedImage("category", Item_Category_Image, old_image_url);
 
-    if (oldFileName && oldFileName !== newFileName) {
-      deleteCategoryImageFile(old_image_url);
-    }
-
+    const pool = await sql.connect(dbConfig);
     await pool
       .request()
       .input("mode", sql.NVarChar, "U")
       .input("Item_Category_Code", sql.NVarChar, cleanCode)
       .input("Item_Category_Name", sql.NVarChar, Item_Category_Name)
-      .input(
-        "Item_Category_Description",
-        sql.NVarChar,
-        Item_Category_Description || ""
-      )
+      .input("Item_Category_Description", sql.NVarChar, Item_Category_Description || "")
       .input("Item_Category_Image", sql.NVarChar(sql.MAX), newImagePath)
       .input("Is_Active", sql.Bit, Is_Active ?? 1)
       .input("Display_Order", sql.Int, Number(Display_Order) || 1)
@@ -2253,8 +2047,7 @@ const categoryDelete = async (req, res) => {
   try {
     const cleanCode = String(Item_Category_Code || "").trim();
     const cleanCompany = String(company_code || "").trim();
-    const resolvedKeyfield =
-      String(Keyfield || "").trim() || `${cleanCode}_${cleanCompany}`;
+    const resolvedKeyfield = String(Keyfield || "").trim() || `${cleanCode}_${cleanCompany}`;
 
     const pool = await sql.connect(dbConfig);
     await pool
@@ -2263,9 +2056,11 @@ const categoryDelete = async (req, res) => {
       .input("Keyfield", sql.NVarChar, resolvedKeyfield)
       .input("company_code", sql.NVarChar, cleanCompany)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_Item_Category_Master_test @mode, '', '', '', '', NULL, '', '', 0, 0, 0, 0, 0, '', '', 0, @Keyfield, @company_code, @location_code, 0, '', '', '', '', ''`);
+      .query(
+        `EXEC sp_Item_Category_Master_test @mode, '', '', '', '', NULL, '', '', 0, 0, 0, 0, 0, '', '', 0, @Keyfield, @company_code, @location_code, 0, '', '', '', '', ''`
+      );
 
-    deleteCategoryImageFile(Item_Category_Image || image_url || "");
+    deleteImageFile("category", Item_Category_Image || image_url || "");
 
     res.status(200).json({
       success: true,
@@ -2861,7 +2656,7 @@ const productInsert = async (req, res) => {
   } = req.body;
 
   try {
-    const localImagePath = saveNewProductImageFile(item_images);
+    const localImagePath = saveImageFile("product", item_images);
 
     const pool = await sql.connect(dbConfig);
     await pool.request()
@@ -2959,16 +2754,11 @@ const productUpdate = async (req, res) => {
   } = req.body;
 
   try {
-    const oldFileName = getProductFileNameFromAnySource(old_image_url);
-    const newImagePath = saveNewProductImageFile(item_images);
-    const newFileName = getProductFileNameFromAnySource(newImagePath);
-
-    if (oldFileName && oldFileName !== newFileName) {
-      deleteProductImageFile(old_image_url);
-    }
+    const newImagePath = syncUpdatedImage("product", item_images, old_image_url);
 
     const pool = await sql.connect(dbConfig);
-    await pool.request()
+    await pool
+      .request()
       .input("mode", sql.NVarChar, "U")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
@@ -3007,12 +2797,14 @@ const productUpdate = async (req, res) => {
       .input("product_description", sql.NVarChar, product_description || "")
       .input("tag_name", sql.NVarChar, tag_name || "")
       .input("modified_by", sql.NVarChar, modified_by)
-      .query(`EXEC [dbo].[sp_item_brand_info_Test]  @mode, @company_code, @location_code, @Item_code, @Item_variant, @Item_name,
-      @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
-      @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
-      @Item_Our_Brand, @status, @item_images, '', @Item_other_purch_taxtype, @Item_other_sales_taxtype, @MRP_Price, @discount_Percentage, '', 
-      '', @item_group_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer,
-      @free_delivery, @delivery_estimate, @product_description, @tag_name, '', @modified_by, '', '', '', '', NULL, NULL, NULL, NULL`);
+      .query(
+        `EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, @Item_code, @Item_variant, @Item_name,
+        @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
+        @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
+        @Item_Our_Brand, @status, @item_images, '', @Item_other_purch_taxtype, @Item_other_sales_taxtype, @MRP_Price, @discount_Percentage, '',
+        '', @item_group_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer,
+        @free_delivery, @delivery_estimate, @product_description, @tag_name, '', @modified_by, '', '', '', '', NULL, NULL, NULL, NULL`
+      );
 
     res.status(200).json({
       success: true,
@@ -3030,16 +2822,19 @@ const productDelete = async (req, res) => {
 
   try {
     const pool = await sql.connect(dbConfig);
-    await pool.request()
+    await pool
+      .request()
       .input("mode", sql.NVarChar, "D")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("Item_code", sql.NVarChar, Item_code)
-      .query(`EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, @Item_code, '', '', 0, '', '',
-      '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '',
-      '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .query(
+        `EXEC [dbo].[sp_item_brand_info_Test] @mode, @company_code, @location_code, @Item_code, '', '', 0, '', '',
+        '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '',
+        '', '', '', '', '', '', NULL, NULL, NULL, NULL`
+      );
 
-    deleteProductImageFile(item_images || image_url || "");
+    deleteImageFile("product", item_images || image_url || "");
 
     res.status(200).json({ success: true, message: "product deleted successfully" });
   } catch (err) {
@@ -3935,7 +3730,7 @@ const hero_bannersInsert = async (req, res) => {
     accent_color, display_order, is_active, company_code, location_code, created_by } = req.body;
 
   try {
-    const localLocationPath = saveImageToLocalLocation(image_url, "BNR");
+    const localLocationPath = saveImageFile("banner", image_url);
 
     const pool = await sql.connect(dbConfig);
     await pool.request()
@@ -3964,14 +3759,13 @@ const hero_bannersInsert = async (req, res) => {
 
 const hero_bannersUpdate = async (req, res) => {
   const { banner_id, badge_text, banner_title, banner_subtitle, cta_text, category_link,image_url, banner_theme, accent_color,
-    display_order, is_active, company_code, location_code, modified_by } = req.body;
+    old_image_url, display_order, is_active, company_code, location_code, modified_by } = req.body;
 
   try {
 
-    const localLocationPath = saveImageToLocalLocation(
-      image_url,
-      banner_id || "BNR"
-    );
+    const localLocationPath = old_image_url
+      ? syncUpdatedImage("banner", image_url, old_image_url)
+      : saveImageFile("banner", image_url);
 
     const pool = await sql.connect(dbConfig);
     await pool.request()
@@ -4006,7 +3800,6 @@ const hero_bannersDelete = async (req, res) => {
     const pool = await sql.connect(dbConfig);
     let imageSourceToDelete = image_url || "";
 
-    // DB record delete aagurathukku MUNNAADI image_url fetch pannuvom
     if (!imageSourceToDelete && banner_id) {
       const tableCheck = await pool
         .request()
@@ -4019,11 +3812,10 @@ const hero_bannersDelete = async (req, res) => {
           WHERE banner_id = @banner_id
             AND (@company_code IS NULL OR @company_code = '' OR company_code = @company_code)
             AND (@location_code IS NULL OR @location_code = '' OR location_code = @location_code)
-        `).catch(() => ({ recordset: [] }));
+        `)
+        .catch(() => ({ recordset: [] }));
 
-      if (tableCheck.recordset && tableCheck.recordset[0]?.image_url) {
-        imageSourceToDelete = tableCheck.recordset[0].image_url;
-      }
+      imageSourceToDelete = tableCheck.recordset?.[0]?.image_url || "";
     }
 
     await pool
@@ -4036,12 +3828,9 @@ const hero_bannersDelete = async (req, res) => {
         `EXEC sp_hero_banners @mode, @banner_id, '', '', '', '', '', NULL, '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`
       );
 
-    // Local drive location-la irukura image file-a delete pannum
-    deleteLocalBannerImageFile(imageSourceToDelete, banner_id);
+    deleteImageFile("banner", imageSourceToDelete, banner_id);
 
-    res
-      .status(200)
-      .json({ success: true, message: "hero banners deleted successfully" });
+    res.status(200).json({ success: true, message: "hero banners deleted successfully" });
   } catch (err) {
     console.error("Error during hero banners delete:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
@@ -6513,7 +6302,265 @@ const footerMenuSectionDelete = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const footerMenuItemGetAll = async (req, res) => {
+  const { company_code, location_code, section_id } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, @section_id, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuItemGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItemInsert = async (req, res) => {
+  const {
+    section_id,
+    item_text,
+    navigation_type,
+    link_route,
+    route_param_key,
+    route_param_value,
+    external_url,
+    display_order,
+    highlight_flag,
+    status,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("menu_item_id", sql.Int, 0)
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("item_text", sql.NVarChar, item_text || "")
+      .input("navigation_type", sql.NVarChar, navigation_type || "Internal")
+      .input("link_route", sql.NVarChar, link_route || "")
+      .input("route_param_key", sql.NVarChar, route_param_key || "")
+      .input("route_param_value", sql.NVarChar, route_param_value || "")
+      .input("external_url", sql.NVarChar, external_url || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("highlight_flag", sql.NVarChar, highlight_flag ? "1" : "0")
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer menu item inserted successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuItemInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItemUpdate = async (req, res) => {
+  const {
+    menu_item_id,
+    section_id,
+    item_text,
+    navigation_type,
+    link_route,
+    route_param_key,
+    route_param_value,
+    external_url,
+    display_order,
+    highlight_flag,
+    status,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("menu_item_id", sql.Int, Number(menu_item_id) || 0)
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("item_text", sql.NVarChar, item_text || "")
+      .input("navigation_type", sql.NVarChar, navigation_type || "Internal")
+      .input("link_route", sql.NVarChar, link_route || "")
+      .input("route_param_key", sql.NVarChar, route_param_key || "")
+      .input("route_param_value", sql.NVarChar, route_param_value || "")
+      .input("external_url", sql.NVarChar, external_url || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("highlight_flag", sql.NVarChar, highlight_flag ? "1" : "0")
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, @menu_item_id, @section_id, @item_text, @navigation_type, @link_route, @route_param_key, @route_param_value, @external_url, @display_order, @highlight_flag, @status, @company_code, @location_code, '', NULL, @modified_by, NULL`);
+
+    res.status(200).json({ success: true, message: "Footer menu item updated successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuItemUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItemDelete = async (req, res) => {
+  const { menu_item_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("menu_item_id", sql.Int, Number(menu_item_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, @menu_item_id, 0, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer menu item deleted successfully" });
+  } catch (err) {
+    console.error("Error during footerMenuItemDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerTrustPillarGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarInsert = async (req, res) => {
+  const {
+    icon_name,
+    pillar_title,
+    pillar_description,
+    display_order,
+    status,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("trust_pillar_id", sql.Int, 0)
+      .input("icon_name", sql.NVarChar, icon_name || "")
+      .input("pillar_title", sql.NVarChar, pillar_title || "")
+      .input("pillar_description", sql.NVarChar, pillar_description || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer trust pillar inserted successfully" });
+  } catch (err) {
+    console.error("Error during footerTrustPillarInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarUpdate = async (req, res) => {
+  const {
+    trust_pillar_id,
+    icon_name,
+    pillar_title,
+    pillar_description,
+    display_order,
+    status,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("trust_pillar_id", sql.Int, Number(trust_pillar_id) || 0)
+      .input("icon_name", sql.NVarChar, icon_name || "")
+      .input("pillar_title", sql.NVarChar, pillar_title || "")
+      .input("pillar_description", sql.NVarChar, pillar_description || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("status", sql.NVarChar, status || "Active")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, @trust_pillar_id, @icon_name, @pillar_title, @pillar_description, @display_order, @status, @company_code, @location_code, '', NULL, @modified_by, NULL`);
+
+    res.status(200).json({ success: true, message: "Footer trust pillar updated successfully" });
+  } catch (err) {
+    console.error("Error during footerTrustPillarUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillarDelete = async (req, res) => {
+  const { trust_pillar_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("trust_pillar_id", sql.Int, Number(trust_pillar_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, @trust_pillar_id, '', '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, message: "Footer trust pillar deleted successfully" });
+  } catch (err) {
+    console.error("Error during footerTrustPillarDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul on 09-12-2026
+
+//Code Added By Pavun on 09-12-2026
+const getAuthorizedBrands = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "AB")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_brands @mode,0,'','','',0,0,'',@company_code,@location_code,'','','',''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error during brands insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By Pavun on 09-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -6737,4 +6784,13 @@ module.exports = {
   footerMenuSectionInsert,
   footerMenuSectionUpdate,
   footerMenuSectionDelete,
+  footerMenuItemGetAll,
+  footerMenuItemInsert,
+  footerMenuItemUpdate,
+  footerMenuItemDelete,
+  footerTrustPillarGetAll,
+  footerTrustPillarInsert,
+  footerTrustPillarUpdate,
+  footerTrustPillarDelete,
+  getAuthorizedBrands
 };

@@ -3,13 +3,17 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import { resolveGalleryImageUrl } from '../../services/productGalleryService';
 import {
   fetchWishlistItemsApi,
   deleteWishlistItemApi,
   RawWishlistItemRow,
 } from '../../services/wishlistService';
 import { Heart, ShoppingBag, Trash2, Star } from 'lucide-react';
+import { resolveImageLocation } from "../../services/imageLocationService";
+
+export function resolveProductImageLocation(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "products");
+}
 
 interface WishlistDisplayItem {
   id: string;
@@ -90,7 +94,7 @@ export const WishlistPage: React.FC = () => {
         const wId = Number(row.wishlist_id ?? row.Wishlist_id ?? 0);
 
         const resolvedDbImage = row.item_images
-          ? resolveGalleryImageUrl(row.item_images as any)
+          ? resolveProductImageLocation(row.item_images as any)
           : '';
 
         const price = Number(

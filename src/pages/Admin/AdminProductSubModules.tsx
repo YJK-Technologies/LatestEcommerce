@@ -9,7 +9,6 @@ import {
 } from '../../services/productService';
 import {
   ProductGalleryRow,
-  resolveGalleryImageUrl,
   updateProductGalleryApi,
   insertProductGalleryApi,
   deleteProductGalleryApi,
@@ -30,6 +29,12 @@ import {
   updateProductSpecification,
   deleteProductSpecification,
 } from '../../services/productSpecService';
+
+import { resolveImageLocation } from "../../services/imageLocationService";
+
+export function resolveProductImageLocation(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "products");
+}
 
 function useProductItemOptions(companyCode: string) {
   const [itemOptions, setItemOptions] = useState<ItemCodeOption[]>([]);
@@ -134,7 +139,7 @@ export const AdminProductGalleryTab: React.FC = () => {
         const prodIdStr = String(r.product_id).trim();
         const computedSort = Number(r.sort_order) || idx + 1;
         const rowKey = `${prodIdStr}-${r.gallery_id}-${idx}`;
-        const resolvedUrl: string = resolveGalleryImageUrl(r.image_url);
+        const resolvedUrl: string = resolveProductImageLocation(r.image_url);
         return {
           rowKey,
           galleryId: r.gallery_id,
@@ -176,7 +181,7 @@ export const AdminProductGalleryTab: React.FC = () => {
   };
 
   const openEdit = (row: (typeof tableRows)[number]) => {
-    const resolved = resolveGalleryImageUrl(row.imageUrl);
+    const resolved = resolveProductImageLocation(row.imageUrl);
     setSelectedProductId(row.productId);
     setImageData(resolved);
     setOriginalImageData(resolved);
@@ -439,7 +444,7 @@ export const AdminProductGalleryTab: React.FC = () => {
                 {imageData ? (
                   <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
                     <img
-                      src={resolveGalleryImageUrl(imageData)}
+                      src={resolveProductImageLocation(imageData)}
                       alt="Preview"
                       className="w-full h-full object-cover block"
                     />

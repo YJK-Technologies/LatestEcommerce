@@ -1,50 +1,11 @@
 // services/productService.ts
 import { Product } from "../types";
 import { apiRequest, ApiError } from "./apiClient";
-import { resolveGalleryImageUrl } from "./productGalleryService";
+import { resolveImageLocation } from "./imageLocationService";
 import { fetchWishlistItemsApi } from "./wishlistService";
 
-const PRODUCT_BACKEND_URL = "http://localhost:5508";
-
-export function resolveProductImageLocation(rawImage: unknown): string {
-  if (!rawImage) return "";
-
-  if (typeof rawImage === "string") {
-    const trimmed = rawImage.replace(/\0/g, "").trim();
-    if (!trimmed) return "";
-
-    if (
-      trimmed.startsWith("data:") ||
-      trimmed.startsWith("http://") ||
-      trimmed.startsWith("https://") ||
-      trimmed.startsWith("blob:")
-    ) {
-      return trimmed;
-    }
-
-    const normalizedPath = trimmed.replace(/\\/g, "/");
-
-    if (/^[a-zA-Z]:\//.test(normalizedPath)) {
-      const fileName = normalizedPath.split("/").pop() || "";
-      return `${PRODUCT_BACKEND_URL}/products/${encodeURIComponent(fileName)}`;
-    }
-
-    if (normalizedPath.startsWith("/")) {
-      return `${PRODUCT_BACKEND_URL}${encodeURI(normalizedPath)}`;
-    }
-
-    if (normalizedPath.includes("/")) {
-      return `${PRODUCT_BACKEND_URL}/${encodeURI(normalizedPath)}`;
-    }
-
-    if (/^[A-Za-z0-9+/=]+$/.test(trimmed) && trimmed.length > 100 && !trimmed.includes(".")) {
-      return `data:image/jpeg;base64,${trimmed}`;
-    }
-
-    return `${PRODUCT_BACKEND_URL}/products/${encodeURIComponent(normalizedPath)}`;
-  }
-
-  return "";
+export function normalizeGalleryImage(rawImage: unknown): string {
+  return resolveImageLocation(rawImage, "products");
 }
 
 export interface ProductInsertPayload {
@@ -163,7 +124,7 @@ function bufferToImageSrc(
       trimmed.includes("\\") ||
       trimmed.includes("/")
     ) {
-      return resolveProductImageLocation(trimmed);
+      return normalizeGalleryImage(trimmed);
     }
     return `data:image/jpeg;base64,${trimmed}`;
   };
@@ -325,7 +286,7 @@ export async function insertProductApi(
       success: true,
       message: res?.message || "product inserted successfully",
       productId: trimStr(res?.data?.Item_code ?? res?.data?.id) || undefined,
-      imageUrl: resolveProductImageLocation(res?.item_images || body.item_images),
+      imageUrl: normalizeGalleryImage(res?.item_images || body.item_images),
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -483,7 +444,7 @@ export async function updateProductApi(
     return {
       success: true,
       message: res?.message || "product updated successfully",
-      imageUrl: resolveProductImageLocation(res?.item_images || body.item_images),
+      imageUrl: normalizeGalleryImage(res?.item_images || body.item_images),
     };
   } catch (err) {
     const apiErr = err as ApiError;
@@ -685,7 +646,7 @@ export async function fetchProductDetailsByCode(
     const galleryImages = galleryRows
       .map((g) =>
         typeof g.image_url === "string"
-          ? resolveGalleryImageUrl(g.image_url)
+          ? normalizeGalleryImage(g.image_url)
           : bufferToImageSrc(g.image_url)
       )
       .filter(Boolean);

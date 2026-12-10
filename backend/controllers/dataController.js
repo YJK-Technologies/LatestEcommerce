@@ -7100,6 +7100,46 @@ const return_requestsGetAll = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const getReturnReasons = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Return Reason','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getReturnReasons:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const return_requestsSearch = async (req, res) => {
+  const { search_text, return_status, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "S")
+      .input("customer_name", sql.NVarChar, search_text || "")
+      .input(
+        "return_status",
+        sql.NVarChar,
+        return_status && return_status !== "All" ? return_status : ""
+      )
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_return_requests] @mode, '', '', '', @customer_name, '', '', '', 0, NULL, @return_status, @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during return_requestsSearch:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul on 10-12-2026
 //Code Added By SakthiGanesh J on 10-12-2026
 const product_reviewsGetByProduct = async (req, res) => {
@@ -7386,6 +7426,8 @@ module.exports = {
   product_reviewsLoopInsert, 
   product_reviewsLoopUpdate, 
   product_reviewsLoopDelete,
+  getReturnReasons,
+  return_requestsSearch,
   product_reviewsGetByProduct,
   inventoryItemStock,
   order_tracking_stepsGetAll,

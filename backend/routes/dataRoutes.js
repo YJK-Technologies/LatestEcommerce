@@ -260,6 +260,8 @@ router.post("/product_reviewsDelete", dataController.product_reviewsDelete);
 router.post("/product_reviewsLoopInsert", dataController.product_reviewsLoopInsert);
 router.post("/product_reviewsLoopUpdate", dataController.product_reviewsLoopUpdate);
 router.post("/product_reviewsLoopDelete", dataController.product_reviewsLoopDelete);
+router.post("/getReturnReasons", dataController.getReturnReasons);
+router.post("/return_requestsSearch", dataController.return_requestsSearch);
 router.post("/product_reviewsGetByProduct", dataController.product_reviewsGetByProduct);
 router.post("/inventoryItemStock", dataController.inventoryItemStock);
 

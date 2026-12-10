@@ -88,3 +88,47 @@ export async function deleteAnnouncementBarApi(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export async function fetchActiveAnnouncementBarsApi(params: {
+  company_code: string;
+  location_code: string;
+}): Promise<AnnouncementBarItem[]> {
+  try {
+    const res = await apiRequest<
+      AnnouncementBarItem[] | { success?: boolean; data?: AnnouncementBarItem[] }
+    >("/VAGetAll", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: params.company_code,
+        location_code: params.location_code,
+      }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+    return rows
+      .map((r) => ({
+        announcement_id: Number(r.announcement_id) || 0,
+        announcement_title: String(r.announcement_title || "").trim(),
+        announcement_message: String(r.announcement_message || "").trim(),
+        announcement_type: String(r.announcement_type || "").trim(),
+        coupon_code: r.coupon_code ? String(r.coupon_code).trim() : "",
+        coupon_description: String(r.coupon_description || "").trim(),
+        link_text: String(r.link_text || "").trim(),
+        link_route: String(r.link_route || "").trim(),
+        display_order: Number(r.display_order) || 1,
+        start_date: r.start_date ? String(r.start_date).slice(0, 10) : "",
+        end_date: r.end_date ? String(r.end_date).slice(0, 10) : "",
+        status: (r.status === "Inactive" ? "Inactive" : "Active") as "Active" | "Inactive",
+      }))
+      .sort((a, b) => a.display_order - b.display_order);
+  } catch (err) {
+    console.error("Error fetching active announcement bars:", err);
+    return [];
+  }
+}

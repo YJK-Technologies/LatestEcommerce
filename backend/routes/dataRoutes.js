@@ -254,6 +254,12 @@ router.post("/footerMenuItem", dataController.footerMenuItem);
 router.post("/getIconName", dataController.getIconName);
 router.post("/getFooterTrustPillar", dataController.getFooterTrustPillar);
 router.post("/footerTrustPillar", dataController.footerTrustPillar);
+router.post("/product_reviewsInsert", dataController.product_reviewsInsert);
+router.post("/product_reviewsUpdate", dataController.product_reviewsUpdate);
+router.post("/product_reviewsDelete", dataController.product_reviewsDelete);
+router.post("/product_reviewsLoopInsert", dataController.product_reviewsLoopInsert);
+router.post("/product_reviewsLoopUpdate", dataController.product_reviewsLoopUpdate);
+router.post("/product_reviewsLoopDelete", dataController.product_reviewsLoopDelete);
 router.post("/inventoryItemStock", dataController.inventoryItemStock);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:

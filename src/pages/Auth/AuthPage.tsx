@@ -1,24 +1,11 @@
-import React, { useState } from 'react';
+// AuthPage.tsx
+import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
-import {
-  Mail,
-  Lock,
-  User,
-  Phone,
-  ArrowRight,
-  ShieldCheck,
-  Crown,
-  Sparkles,
-  KeyRound,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-} from 'lucide-react';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import { getStoreSettingsApi } from '../../services/storeSettingsService';
+import {Mail,Lock,User,Phone,ArrowRight,KeyRound,Eye,EyeOff,} from 'lucide-react';
 
-// Hardcoded register parameters passed from frontend to backend controller
-const REGISTER_CONFIG = {
-  company_code: 'YJKT',
-  location_code: 'PON001',
+const REGISTER_DEFAULTS = {
   user_status: 'Active',
   super_admin: 'No',
   role_id: 'Customer',
@@ -26,12 +13,51 @@ const REGISTER_CONFIG = {
 };
 
 export const AuthPage: React.FC = () => {
-  const { signIn, signUp, quickDemoLogin, navigate, routeParams, showToast } = useShop();
+  const { signIn, signUp, navigate, routeParams, showToast, storeSettings } = useShop();
 
   const [mode, setMode] = useState<'signin' | 'signup' | 'otp'>(
     routeParams.mode === 'signup' ? 'signup' : 'signin'
   );
   const [showPassword, setShowPassword] = useState(false);
+
+  // Dynamic brand name & logo (same as Header & Footer)
+  const [brandName, setBrandName] = useState(storeSettings?.storeName || '');
+  const [brandLogo, setBrandLogo] = useState<string>(
+    (storeSettings as { companyLogo?: string })?.companyLogo || ''
+  );
+
+  useEffect(() => {
+    let active = true;
+    getStoreSettingsApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code)
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.storeName) setBrandName(data.storeName);
+        if (data.companyLogo) setBrandLogo(data.companyLogo);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (storeSettings?.storeName) {
+      setBrandName(storeSettings.storeName);
+    }
+    if ((storeSettings as { companyLogo?: string })?.companyLogo) {
+      setBrandLogo((storeSettings as { companyLogo?: string }).companyLogo || '');
+    }
+  }, [storeSettings]);
+
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string })?.userCompanyCode ||
+    (storeSettings as { companyCode?: string })?.companyCode ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string })?.userLocationCode ||
+    (storeSettings as { locationCode?: string })?.locationCode ||
+    INSERT_CONFIG.location_code;
 
   // Sign In fields
   const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -47,7 +73,7 @@ export const AuthPage: React.FC = () => {
   const [isSigningUp, setIsSigningUp] = useState(false);
 
   // OTP Login fields
-  const [otpPhone, setOtpPhone] = useState('+91 98201 54321');
+  const [otpPhone, setOtpPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
 
@@ -89,12 +115,12 @@ export const AuthPage: React.FC = () => {
         email: regEmail,
         phone: regPhone,
         password: regPassword,
-        company_code: REGISTER_CONFIG.company_code,
-        location_code: REGISTER_CONFIG.location_code,
-        user_status: REGISTER_CONFIG.user_status,
-        super_admin: REGISTER_CONFIG.super_admin,
-        role_id: REGISTER_CONFIG.role_id,
-        created_by: REGISTER_CONFIG.created_by,
+        company_code: companyCode,
+        location_code: locationCode,
+        user_status: REGISTER_DEFAULTS.user_status,
+        super_admin: REGISTER_DEFAULTS.super_admin,
+        role_id: REGISTER_DEFAULTS.role_id,
+        created_by: REGISTER_DEFAULTS.created_by,
       });
 
       if (!res.success) {
@@ -137,28 +163,28 @@ export const AuthPage: React.FC = () => {
     }
   };
 
+  const displayBrand = brandName || 'Store';
+
   return (
     <div className="min-h-[82vh] flex items-center justify-center px-3 sm:px-6 py-6 sm:py-12 bg-slate-50 dark:bg-slate-950">
       <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl sm:shadow-2xl overflow-hidden">
-        {/* Right Auth Forms Panel (Shown first on mobile for immediate access) */}
+        {/* Right Auth Forms Panel */}
         <div className="order-1 lg:order-2 lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-center min-w-0">
           {/* Mobile Brand Header */}
-          <div className="flex lg:hidden items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-xs">
-                Y
+          <div className="flex lg:hidden flex-col items-center justify-center mb-5 pb-4 border-b border-slate-100 dark:border-slate-800 text-center">
+            {brandLogo ? (
+              <img
+                src={brandLogo}
+                alt={displayBrand}
+                className="w-12 h-12 rounded-xl object-contain bg-white p-1 shadow-sm mb-2"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-sm mb-2">
+                {displayBrand.charAt(0).toUpperCase()}
               </div>
-              <div>
-                <span className="text-lg font-extrabold tracking-tight font-display text-slate-900 dark:text-white leading-none block">
-                  YJK
-                </span>
-                <span className="text-[9px] uppercase tracking-widest text-indigo-600 dark:text-indigo-400 font-semibold">
-                  Private Client Portal
-                </span>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-full">
-              <Sparkles className="w-3 h-3" /> YJK10 Offer
+            )}
+            <span className="text-lg font-extrabold tracking-tight font-display text-slate-900 dark:text-white leading-none">
+              {displayBrand}
             </span>
           </div>
 
@@ -190,9 +216,7 @@ export const AuthPage: React.FC = () => {
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <span className="sm:hidden">Create Account</span>
-              {/* <span className="hidden sm:inline">Create Account (New User)</span> */}
-              <span className="hidden sm:inline">Create Account</span>
+              Create Account
             </button>
             <button
               type="button"
@@ -216,12 +240,12 @@ export const AuthPage: React.FC = () => {
             </div>
           )}
 
-          {/* SIGN IN FORM (EMAIL LOGIN) */}
+          {/* SIGN IN FORM */}
           {mode === 'signin' && (
             <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Sign in to YJK
+                  Sign in to {displayBrand}
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Enter your registered Email ID and Password.
@@ -240,7 +264,7 @@ export const AuthPage: React.FC = () => {
                     disabled={isSigningIn}
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
-                    placeholder="e.g. abimanyu@gmail.com"
+                    placeholder="Enter your email address"
                     className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
                   />
                 </div>
@@ -297,7 +321,7 @@ export const AuthPage: React.FC = () => {
               </button>
 
               <p className="text-center text-slate-500 pt-1">
-                New to YJK?{' '}
+                New to {displayBrand}?{' '}
                 <button
                   type="button"
                   onClick={() => setMode('signup')}
@@ -309,16 +333,15 @@ export const AuthPage: React.FC = () => {
             </form>
           )}
 
-          {/* SIGN UP FORM (1st-Time User) */}
+          {/* SIGN UP FORM */}
           {mode === 'signup' && (
             <form onSubmit={handleSignUpSubmit} className="space-y-3.5 sm:space-y-4 text-xs">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Create Your YJK Account
+                  Create Your {displayBrand} Account
                 </h2>
                 <p className="text-slate-500 mt-0.5">
-                  Register as a new shopper and unlock{' '}
-                  <strong className="text-indigo-600">YJK10</strong> welcome privilege.
+                  Register as a new shopper to get started.
                 </p>
               </div>
 
@@ -334,7 +357,7 @@ export const AuthPage: React.FC = () => {
                     disabled={isSigningUp}
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
-                    placeholder="e.g. Priya Sundaram"
+                    placeholder="Enter your full name"
                     className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
                   />
                 </div>
@@ -423,7 +446,7 @@ export const AuthPage: React.FC = () => {
                   Passwordless Mobile OTP Login
                 </h2>
                 <p className="text-slate-500 mt-0.5">
-                  Instant simulated SMS OTP verification for registered mobile numbers.
+                  Instant SMS OTP verification for registered mobile numbers.
                 </p>
               </div>
 
@@ -436,6 +459,7 @@ export const AuthPage: React.FC = () => {
                   <input
                     type="tel"
                     required
+                    placeholder="+91 98765 43210"
                     value={otpPhone}
                     onChange={(e) => setOtpPhone(e.target.value)}
                     className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white"
@@ -473,92 +497,24 @@ export const AuthPage: React.FC = () => {
           )}
         </div>
 
-        {/* Left Brand Showcase & Demo Panel (Below form on mobile, left on desktop) */}
-        <div className="order-2 lg:order-1 lg:col-span-5 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-5 sm:p-8 lg:p-10 flex flex-col justify-between relative overflow-hidden border-t lg:border-t-0 border-slate-800 min-w-0">
-          <div className="relative z-10 space-y-4 sm:space-y-6">
-            <div className="hidden lg:flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-md">
-                Y
+        {/* Left Brand Panel: Centered Logo + Company Name Only */}
+        <div className="hidden lg:flex order-2 lg:order-1 lg:col-span-5 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-10 flex-col items-center justify-center text-center relative overflow-hidden min-w-0">
+          <div className="relative z-10 flex flex-col items-center justify-center gap-4">
+            {brandLogo ? (
+              <img
+                src={brandLogo}
+                alt={displayBrand}
+                className="w-24 h-24 rounded-2xl object-contain bg-white p-2.5 shadow-xl"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-extrabold text-4xl shadow-xl">
+                {displayBrand.charAt(0).toUpperCase()}
               </div>
-              <div>
-                <span className="text-2xl font-extrabold tracking-tight font-display">YJK</span>
-                <span className="block text-[9px] uppercase tracking-widest text-indigo-300 -mt-1">
-                  Private Client Portal
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-2 sm:space-y-3 lg:pt-4">
-              <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-amber-400">
-                <Sparkles className="w-3.5 h-3.5" /> Grand Shopping Privileges
-              </span>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold font-display leading-tight">
-                {mode === 'signup'
-                  ? 'Begin Your First-Class Shopping Experience'
-                  : 'Welcome Back to Your Curated Luxury Suite'}
-              </h1>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Sign in to sync your shopping bag, track real-time air shipments, manage saved addresses, or manage storefront operations as an Administrator.
-              </p>
-            </div>
-
-            <div className="space-y-2 pt-1 text-xs text-slate-200">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>First-time members receive 10% off via YJK10</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Real-time Airway Bill shipment & OTP tracking</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Unified Customer & Admin Role Authentication</span>
-              </div>
-            </div>
+            )}
+            <h1 className="text-3xl font-extrabold tracking-tight font-display text-white">
+              {displayBrand}
+            </h1>
           </div>
-
-          {/* Quick Demo Access Section */}
-          {/* <div className="relative z-10 mt-6 lg:mt-8 pt-5 lg:pt-6 border-t border-white/10 space-y-2.5 sm:space-y-3">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300 block">
-              Instant 1-Click Demo Sessions
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
-              <button
-                type="button"
-                onClick={() => quickDemoLogin('customer')}
-                className="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-left text-xs transition-all flex items-center justify-between gap-2 cursor-pointer min-w-0"
-              >
-                <div className="min-w-0">
-                  <span className="font-bold text-white flex items-center gap-1.5">
-                    <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span className="truncate">Existing VIP Customer</span>
-                  </span>
-                  <span className="text-[10px] text-slate-300 block truncate">
-                    v.roy@imperial.in · Orders & Saved Addresses
-                  </span>
-                </div>
-                <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => quickDemoLogin('admin')}
-                className="w-full py-2.5 px-3.5 rounded-xl bg-indigo-600/80 hover:bg-indigo-600 border border-indigo-400/30 text-left text-xs transition-all flex items-center justify-between gap-2 cursor-pointer min-w-0"
-              >
-                <div className="min-w-0">
-                  <span className="font-bold text-white flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                    <span className="truncate">Admin Executive Login</span>
-                  </span>
-                  <span className="text-[10px] text-indigo-100 block truncate">
-                    admin@yjk.in · Full Admin Console
-                  </span>
-                </div>
-                <ArrowRight className="w-4 h-4 text-white shrink-0" />
-              </button>
-            </div>
-          </div> */}
         </div>
       </div>
     </div>

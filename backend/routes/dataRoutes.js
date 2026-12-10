@@ -241,6 +241,7 @@ router.post("/order_tracking_stepsGetAll", dataController.order_tracking_stepsGe
 router.post("/getOrderStatus", dataController.getOrderStatus);
 router.post("/ordersSearch", dataController.ordersSearch);
 router.post("/return_requestsGetAll", dataController.return_requestsGetAll);
+router.post("/VAGetAll", dataController.VAGetAll);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

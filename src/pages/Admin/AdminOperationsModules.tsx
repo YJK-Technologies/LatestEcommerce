@@ -2,27 +2,53 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import {Star,CheckCircle2,EyeOff,Trash2,MessageSquare,RotateCcw,Search,CreditCard,Truck,MapPin,Download,BarChart3,Save,Sliders,Plus,Pencil,X,Bell,ExternalLink,Tag,Edit2,Megaphone,Calendar} from 'lucide-react';
-import {getStoreSettingsApi,insertStoreSettingsApi,getUserCompanyMappingsApi,UserCompanyMappingRow,} from '../../services/storeSettingsService';
+import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar } from 'lucide-react';
+import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi, UserCompanyMappingRow, } from '../../services/storeSettingsService';
 import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
-import {NotificationMasterItem,fetchAllNotificationMastersApi,insertNotificationMasterApi,updateNotificationMasterApi,deleteNotificationMasterApi,} from '../../services/notificationMasterService';
-import {ServiceablePincodeItem,fetchAllServiceablePincodesApi,insertServiceablePincodeApi,updateServiceablePincodeApi,deleteServiceablePincodeApi,} from '../../services/serviceablePincodeService';
-import {AnnouncementBarItem,fetchAnnouncementBarsApi,insertAnnouncementBarApi,
-updateAnnouncementBarApi,deleteAnnouncementBarApi,} from '../../services/announcementBarService';
-import {FooterMenuSectionItem,fetchFooterMenuSectionsApi,insertFooterMenuSectionApi,
-updateFooterMenuSectionApi,deleteFooterMenuSectionApi,  FooterMenuItem,
-  fetchFooterMenuItemsApi,
+import { NotificationMasterItem, fetchAllNotificationMastersApi, insertNotificationMasterApi, updateNotificationMasterApi, deleteNotificationMasterApi, } from '../../services/notificationMasterService';
+import { ServiceablePincodeItem, fetchAllServiceablePincodesApi, insertServiceablePincodeApi, updateServiceablePincodeApi, deleteServiceablePincodeApi, } from '../../services/serviceablePincodeService';
+import {
+  AnnouncementBarItem,
+  insertAnnouncementBarApi,
+  updateAnnouncementBarApi,
+  deleteAnnouncementBarApi,
+  searchAnnouncementBarsApi
+} from '../../services/announcementBarService';
+import {
+  FooterMenuSectionItem,
+  insertFooterMenuSectionApi,
+  updateFooterMenuSectionApi,
+  deleteFooterMenuSectionApi,
+  searchFooterMenuSectionsApi,
+  FooterMenuItem,
   insertFooterMenuItemApi,
   updateFooterMenuItemApi,
   deleteFooterMenuItemApi,
+  searchFooterMenuItemsApi
 } from '../../services/footerMenuService';
 import {
   FooterTrustPillarItem,
-  fetchFooterTrustPillarsApi,
   insertFooterTrustPillarApi,
   updateFooterTrustPillarApi,
   deleteFooterTrustPillarApi,
+  searchFooterTrustPillarsApi
 } from '../../services/footerTrustPillarService';
+import {
+  fetchAnnouncementTypeMaster,
+  fetchNavigationTypeMaster,
+  fetchLinkRouteMaster,
+  fetchStatusMaster,
+  AttributeOption,
+  fetchIconNameMaster,
+} from '../../services/attributeMasterService';
+import {
+  fetchFooterMenuSectionDropdownApi,
+  FooterSectionOption,
+} from '../../services/footerMenuService';
+import {
+  fetchValidCouponDropdownApi,
+  ValidCouponOption,
+} from '../../services/couponService';
 
 export const AdminReviewsModule: React.FC = () => {
   const { adminReviews, adminModerateReview, adminDeleteReview } = useShop();
@@ -41,11 +67,10 @@ export const AdminReviewsModule: React.FC = () => {
             <button
               key={tab}
               onClick={() => setStatusFilter(tab)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                statusFilter === tab
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${statusFilter === tab
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
             >
               {tab}
             </button>
@@ -75,13 +100,12 @@ export const AdminReviewsModule: React.FC = () => {
                       {rev.rating}.0
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        st === 'Approved'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : st === 'Pending'
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${st === 'Approved'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : st === 'Pending'
                           ? 'bg-amber-100 text-amber-700'
                           : 'bg-slate-200 text-slate-600'
-                      }`}
+                        }`}
                     >
                       {st}
                     </span>
@@ -314,13 +338,12 @@ export const AdminPaymentsModule: React.FC = () => {
                   <td className="py-3 px-4 tabular-nums font-bold">{formatPrice(tx.amount)}</td>
                   <td className="py-3 px-4">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        tx.status === 'Captured'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : tx.status === 'Pending'
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${tx.status === 'Captured'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : tx.status === 'Pending'
                           ? 'bg-amber-100 text-amber-700'
                           : 'bg-rose-100 text-rose-700'
-                      }`}
+                        }`}
                     >
                       {tx.status}
                     </span>
@@ -466,11 +489,10 @@ export const AdminDeliveryModule: React.FC = () => {
               <button
                 type="button"
                 onClick={() => adminToggleCarrierStatus(car.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  car.status === 'Active'
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-slate-200 text-slate-600'
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${car.status === 'Active'
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-slate-200 text-slate-600'
+                  }`}
               >
                 {car.status}
               </button>
@@ -712,11 +734,10 @@ export const AdminReportsModule: React.FC = () => {
             <button
               key={t.id}
               onClick={() => setReportType(t.id as typeof reportType)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                reportType === t.id
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${reportType === t.id
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
             >
               {t.label}
             </button>
@@ -808,7 +829,7 @@ export const AdminReportsModule: React.FC = () => {
 export const AdminSettingsModule: React.FC = () => {
   const { storeSettings, adminUpdateStoreSettings, authUser, showToast } = useShop();
 
-const [form, setForm] = useState({
+  const [form, setForm] = useState({
     ...storeSettings,
     companyCode: String(INSERT_CONFIG.company_code),
     locationCode: String(INSERT_CONFIG.location_code),
@@ -867,7 +888,7 @@ const [form, setForm] = useState({
     }
   }, [authUser]);
 
-const loadStoreSettings = useCallback(async (compCode?: string, locCode?: string) => {
+  const loadStoreSettings = useCallback(async (compCode?: string, locCode?: string) => {
     setIsLoading(true);
     try {
       const saved = await getStoreSettingsApi(
@@ -1364,11 +1385,10 @@ export const AdminNotificationsModule: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          item.status === 'Active'
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                            : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                        }`}
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'Active'
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                          : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                          }`}
                       >
                         {item.status}
                       </span>
@@ -1675,11 +1695,10 @@ export const AdminServiceablePincodesModule: React.FC = () => {
 
   const renderBadge = (enabled: boolean) => (
     <span
-      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-        enabled
-          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-      }`}
+      className={`px-2 py-0.5 rounded text-[10px] font-bold ${enabled
+        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+        }`}
     >
       {enabled ? 'Yes' : 'No'}
     </span>
@@ -1908,67 +1927,153 @@ export const AdminServiceablePincodesModule: React.FC = () => {
 export const AdminAnnouncementBarModule: React.FC = () => {
   const { storeSettings, authUser, couponsList, showToast } = useShop();
 
-  const companyCode =
-    (storeSettings as { userCompanyCode?: string }).userCompanyCode ||
-    INSERT_CONFIG.company_code;
-  const locationCode =
-    (storeSettings as { userLocationCode?: string }).userLocationCode ||
-    INSERT_CONFIG.location_code;
+  const companyCode = (storeSettings as { userCompanyCode?: string }).userCompanyCode || INSERT_CONFIG.company_code;
+  const locationCode = (storeSettings as { userLocationCode?: string }).userLocationCode || INSERT_CONFIG.location_code;
 
   const [items, setItems] = useState<AnnouncementBarItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [announcementTypeOptions, setAnnouncementTypeOptions] = useState<AttributeOption[]>([]);
+  const [linkRouteOptions, setLinkRouteOptions] = useState<AttributeOption[]>([]);
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [mastersLoading, setMastersLoading] = useState<boolean>(false);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<AnnouncementBarItem | null>(null);
 
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcementMessage, setAnnouncementMessage] = useState('');
-  const [announcementType, setAnnouncementType] = useState('Promo');
+  const [announcementType, setAnnouncementType] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [couponDescription, setCouponDescription] = useState('');
   const [linkText, setLinkText] = useState('');
-  const [linkRoute, setLinkRoute] = useState('products');
+  const [linkRoute, setLinkRoute] = useState('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [status, setStatus] = useState('');
 
-  const loadAnnouncements = async () => {
-    setLoading(true);
-    try {
-      const list = await fetchAnnouncementBarsApi({
-        company_code: companyCode,
-        location_code: locationCode,
-      });
-      setItems(list);
-    } catch (err) {
-      console.error('Failed to load announcements:', err);
-      showToast('Load Failed', 'Could not fetch announcement bar records', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [couponOptions, setCouponOptions] = useState<ValidCouponOption[]>([]);
+  const [couponsLoading, setCouponsLoading] = useState<boolean>(false);
+
+  const loadAnnouncements = useCallback(
+    async (query: string = '') => {
+      setLoading(true);
+      try {
+        const list = await searchAnnouncementBarsApi({
+          announcement_message: query.trim(),
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+        setItems(list);
+      } catch (err) {
+        console.error('Failed to load announcements:', err);
+        showToast('Load Failed', 'Could not fetch announcement bar records', 'error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [companyCode, locationCode, showToast]
+  );
 
   useEffect(() => {
-    loadAnnouncements();
+    const timer = setTimeout(() => {
+      loadAnnouncements(searchTerm);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [loadAnnouncements, searchTerm]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadMasterDropdowns = async () => {
+      if (!companyCode) return;
+      setMastersLoading(true);
+      try {
+        const [types, routes, statuses] = await Promise.all([
+          fetchAnnouncementTypeMaster(companyCode),
+          fetchLinkRouteMaster(companyCode),
+          fetchStatusMaster(companyCode),
+        ]);
+
+        if (!isMounted) return;
+
+        setAnnouncementTypeOptions(types);
+        setLinkRouteOptions(routes);
+        setStatusOptions(statuses);
+
+        if (types.length > 0) {
+          setAnnouncementType((prev) => prev || types[0].value);
+        }
+        if (statuses.length > 0) {
+          setStatus((prev) => prev || statuses[0].value);
+        }
+      } catch (err) {
+        console.error('Failed to load announcement master dropdowns:', err);
+      } finally {
+        if (isMounted) {
+          setMastersLoading(false);
+        }
+      }
+    };
+
+    loadMasterDropdowns();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadValidCoupons = async () => {
+      if (!companyCode || !locationCode) return;
+      setCouponsLoading(true);
+      try {
+        const list = await fetchValidCouponDropdownApi(companyCode, locationCode);
+        if (isMounted) {
+          setCouponOptions(list);
+        }
+      } catch (err) {
+        console.error('Failed to load valid coupon dropdown:', err);
+        if (isMounted) {
+          setCouponOptions([]);
+        }
+      } finally {
+        if (isMounted) {
+          setCouponsLoading(false);
+        }
+      }
+    };
+
+    loadValidCoupons();
+
+    return () => {
+      isMounted = false;
+    };
   }, [companyCode, locationCode]);
+
+  const normalizeRouteValue = (rawVal: string) =>
+    rawVal.trim().toLowerCase() === 'none' ? '' : rawVal.trim();
 
   const openCreateModal = () => {
     setEditingItem(null);
     setAnnouncementTitle('');
     setAnnouncementMessage('');
-    setAnnouncementType('Promo');
+    setAnnouncementType(announcementTypeOptions[0]?.value || '');
     setCouponCode('');
     setCouponDescription('');
-    setLinkText('Shop Now');
-    setLinkRoute('products');
+    setLinkText('');
+    setLinkRoute('');
     setDisplayOrder(items.length + 1);
     setStartDate('');
     setEndDate('');
-    setStatus('Active');
+    setStatus(statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -1976,15 +2081,15 @@ export const AdminAnnouncementBarModule: React.FC = () => {
     setEditingItem(item);
     setAnnouncementTitle(item.announcement_title);
     setAnnouncementMessage(item.announcement_message);
-    setAnnouncementType(item.announcement_type || 'Promo');
+    setAnnouncementType(item.announcement_type || announcementTypeOptions[0]?.value || '');
     setCouponCode(item.coupon_code);
     setCouponDescription(item.coupon_description);
     setLinkText(item.link_text);
-    setLinkRoute(item.link_route || 'products');
+    setLinkRoute(normalizeRouteValue(item.link_route || ''));
     setDisplayOrder(item.display_order || 1);
     setStartDate(item.start_date || '');
     setEndDate(item.end_date || '');
-    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setStatus(item.status || statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -1997,6 +2102,8 @@ export const AdminAnnouncementBarModule: React.FC = () => {
 
     setSaving(true);
     try {
+      const resolvedStatus = status || statusOptions[0]?.value || '';
+
       if (editingItem) {
         await updateAnnouncementBarApi({
           announcement_id: editingItem.announcement_id,
@@ -2006,11 +2113,11 @@ export const AdminAnnouncementBarModule: React.FC = () => {
           coupon_code: couponCode.trim().toUpperCase(),
           coupon_description: couponDescription.trim(),
           link_text: linkText.trim(),
-          link_route: linkRoute.trim(),
+          link_route: normalizeRouteValue(linkRoute),
           display_order: Number(displayOrder) || 1,
           start_date: startDate,
           end_date: endDate,
-          status,
+          status: resolvedStatus as AnnouncementBarItem['status'],
           company_code: companyCode,
           location_code: locationCode,
           modified_by: authUser?.id || 'admin',
@@ -2024,11 +2131,11 @@ export const AdminAnnouncementBarModule: React.FC = () => {
           coupon_code: couponCode.trim().toUpperCase(),
           coupon_description: couponDescription.trim(),
           link_text: linkText.trim(),
-          link_route: linkRoute.trim(),
+          link_route: normalizeRouteValue(linkRoute),
           display_order: Number(displayOrder) || 1,
           start_date: startDate,
           end_date: endDate,
-          status,
+          status: resolvedStatus as AnnouncementBarItem['status'],
           company_code: companyCode,
           location_code: locationCode,
           created_by: authUser?.id || 'admin',
@@ -2047,14 +2154,24 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   };
 
   const handleToggleStatus = async (item: AnnouncementBarItem) => {
-    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    const activeVal =
+      statusOptions.find((o) => o.value.toLowerCase() === 'active')?.value ||
+      statusOptions[0]?.value ||
+      item.status;
+    const inactiveVal =
+      statusOptions.find((o) => o.value.toLowerCase() !== 'active')?.value ||
+      statusOptions[1]?.value ||
+      item.status;
+    const nextStatus =
+      item.status.toLowerCase() === activeVal.toLowerCase() ? inactiveVal : activeVal;
+
     try {
       await updateAnnouncementBarApi({
         ...item,
-        status: nextStatus,
+        status: nextStatus as AnnouncementBarItem['status'],
         company_code: companyCode,
         location_code: locationCode,
-        modified_by: authUser?.id || 'admin',
+        modified_by: authUser?.id,
       });
       await loadAnnouncements();
       showToast('Status Updated', `Announcement marked as ${nextStatus}`, 'info');
@@ -2065,7 +2182,6 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm('Delete this announcement bar message?')) return;
     try {
       await deleteAnnouncementBarApi({
         announcement_id: id,
@@ -2109,18 +2225,27 @@ export const AdminAnnouncementBarModule: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
-            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  statusFilter === st
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ALL')}
+              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
+            >
+              ALL
+            </button>
+            {statusOptions.map((st) => (
+              <button
+                key={st.value}
+                type="button"
+                onClick={() => setStatusFilter(st.value)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
               >
-                {st}
+                {st.label}
               </button>
             ))}
           </div>
@@ -2221,11 +2346,10 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                          item.status === 'Active'
-                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                        }`}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                          }`}
                       >
                         {item.status}
                       </button>
@@ -2280,23 +2404,28 @@ export const AdminAnnouncementBarModule: React.FC = () => {
             <form onSubmit={handleSave} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Announcement Type *</label>
+                  <label className="font-semibold block mb-1">Announcement Type*</label>
                   <select
                     required
+                    disabled={mastersLoading}
                     value={announcementType}
                     onChange={(e) => setAnnouncementType(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Promo">Promo</option>
-                    <option value="Coupon">Coupon</option>
-                    <option value="Shipping">Shipping</option>
-                    <option value="Flash Sale">Flash Sale</option>
-                    <option value="Notice">Notice</option>
+                    {mastersLoading && announcementTypeOptions.length === 0 ? (
+                      <option value="">Loading types...</option>
+                    ) : (
+                      announcementTypeOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 
                 <div>
-                  <label className="font-semibold block mb-1">Display Order *</label>
+                  <label className="font-semibold block mb-1">Display Order*</label>
                   <input
                     type="number"
                     min={1}
@@ -2308,15 +2437,23 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="font-semibold block mb-1">Status *</label>
+                  <label className="font-semibold block mb-1">Status*</label>
                   <select
                     required
+                    disabled={mastersLoading}
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    onChange={(e) => setStatus(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
+                    {mastersLoading && statusOptions.length === 0 ? (
+                      <option value="">Loading statuses...</option>
+                    ) : (
+                      statusOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -2346,21 +2483,30 @@ export const AdminAnnouncementBarModule: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-semibold block mb-1">Coupon Code (Optional)</label>
-                  <input
-                    type="text"
-                    list="announcement-coupon-codes"
-                    placeholder="e.g. FESTIVAL50"
+                  <select
+                    disabled={couponsLoading}
                     value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
-                  />
-                  <datalist id="announcement-coupon-codes">
-                    {couponsList.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.title}
+                    onChange={(e) => {
+                      const selectedCode = e.target.value;
+                      setCouponCode(selectedCode);
+                      const matched = couponOptions.find(
+                        (c) => c.coupon_code === selectedCode
+                      );
+                      if (matched && !couponDescription.trim()) {
+                        setCouponDescription(matched.coupon_title);
+                      }
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                  >
+                    <option value="">
+                      {couponsLoading ? 'Loading coupons...' : '-- Select Coupon (Optional) --'}
+                    </option>
+                    {couponOptions.map((c) => (
+                      <option key={c.coupon_code} value={c.coupon_code}>
+                        {c.coupon_code} - {c.coupon_title}
                       </option>
                     ))}
-                  </datalist>
+                  </select>
                 </div>
 
                 <div>
@@ -2390,15 +2536,20 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                 <div>
                   <label className="font-semibold block mb-1">Link Route</label>
                   <select
+                    disabled={mastersLoading}
                     value={linkRoute}
                     onChange={(e) => setLinkRoute(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="">None</option>
-                    <option value="products">products (Catalog)</option>
-                    <option value="offers">offers (Offers & Promos)</option>
-                    <option value="home">home (Home Page)</option>
-                    <option value="auth">auth (Sign In / Sign Up)</option>
+                    {mastersLoading && linkRouteOptions.length === 0 ? (
+                      <option value="">Loading routes...</option>
+                    ) : (
+                      linkRouteOptions.map((opt) => (
+                        <option key={opt.value} value={normalizeRouteValue(opt.value)}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -2453,51 +2604,90 @@ export const AdminAnnouncementBarModule: React.FC = () => {
 export const AdminFooterMenuSectionsModule: React.FC = () => {
   const { storeSettings, authUser, showToast } = useShop();
 
-  const companyCode =
-    (storeSettings as { userCompanyCode?: string }).userCompanyCode ||
-    INSERT_CONFIG.company_code;
-  const locationCode =
-    (storeSettings as { userLocationCode?: string }).userLocationCode ||
-    INSERT_CONFIG.location_code;
+  const companyCode = (storeSettings as { userCompanyCode?: string }).userCompanyCode || INSERT_CONFIG.company_code;
+  const locationCode = (storeSettings as { userLocationCode?: string }).userLocationCode || INSERT_CONFIG.location_code;
 
   const [sections, setSections] = useState<FooterMenuSectionItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [statusLoading, setStatusLoading] = useState<boolean>(false);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<FooterMenuSectionItem | null>(null);
 
   const [sectionTitle, setSectionTitle] = useState('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
-  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [status, setStatus] = useState<string>('');
 
-  const loadSections = async () => {
-    setLoading(true);
-    try {
-      const list = await fetchFooterMenuSectionsApi({
-        company_code: companyCode,
-        location_code: locationCode,
-      });
-      setSections(list);
-    } catch (err) {
-      console.error('Failed to load footer menu sections:', err);
-      showToast('Load Failed', 'Could not fetch footer menu sections', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadSections = useCallback(
+    async (query: string = '') => {
+      setLoading(true);
+      try {
+        const list = await searchFooterMenuSectionsApi({
+          section_title: query.trim(),
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+        setSections(list);
+      } catch (err) {
+        console.error('Failed to load footer menu sections:', err);
+        showToast('Load Failed', 'Could not fetch footer menu sections', 'error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [companyCode, locationCode, showToast]
+  );
 
   useEffect(() => {
-    loadSections();
-  }, [companyCode, locationCode]);
+    const timer = setTimeout(() => {
+      loadSections(searchTerm);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [loadSections, searchTerm]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadStatuses = async () => {
+      if (!companyCode) return;
+      setStatusLoading(true);
+      try {
+        const list = await fetchStatusMaster(companyCode);
+        if (!isMounted) return;
+        setStatusOptions(list);
+        if (list.length > 0) {
+          setStatus((prev) => prev || list[0].value);
+        }
+      } catch (err) {
+        console.error('Failed to load status master:', err);
+        if (isMounted) {
+          setStatusOptions([]);
+        }
+      } finally {
+        if (isMounted) {
+          setStatusLoading(false);
+        }
+      }
+    };
+
+    loadStatuses();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
 
   const openCreateModal = () => {
     setEditingItem(null);
     setSectionTitle('');
     setDisplayOrder(sections.length + 1);
-    setStatus('Active');
+    setStatus(statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -2505,7 +2695,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
     setEditingItem(item);
     setSectionTitle(item.section_title);
     setDisplayOrder(item.display_order || 1);
-    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setStatus(item.status || statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -2518,25 +2708,27 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
 
     setSaving(true);
     try {
+      const resolvedStatus = status || statusOptions[0]?.value || '';
+
       if (editingItem) {
         await updateFooterMenuSectionApi({
           section_id: editingItem.section_id,
           section_title: sectionTitle.trim(),
           display_order: Number(displayOrder) || 1,
-          status,
+          status: resolvedStatus as FooterMenuSectionItem['status'],
           company_code: companyCode,
           location_code: locationCode,
-          modified_by: authUser?.id || 'admin',
+          modified_by: authUser?.id,
         });
         showToast('Updated', 'Footer section updated successfully', 'success');
       } else {
         await insertFooterMenuSectionApi({
           section_title: sectionTitle.trim(),
           display_order: Number(displayOrder) || 1,
-          status,
+          status: resolvedStatus as FooterMenuSectionItem['status'],
           company_code: companyCode,
           location_code: locationCode,
-          created_by: authUser?.id || 'admin',
+          created_by: authUser?.id,
         });
         showToast('Created', 'New footer section added', 'success');
       }
@@ -2552,11 +2744,21 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   };
 
   const handleToggleStatus = async (item: FooterMenuSectionItem) => {
-    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    const activeVal =
+      statusOptions.find((o) => o.value.toLowerCase() === 'active')?.value ||
+      statusOptions[0]?.value ||
+      item.status;
+    const inactiveVal =
+      statusOptions.find((o) => o.value.toLowerCase() !== 'active')?.value ||
+      statusOptions[1]?.value ||
+      item.status;
+    const nextStatus =
+      item.status.toLowerCase() === activeVal.toLowerCase() ? inactiveVal : activeVal;
+
     try {
       await updateFooterMenuSectionApi({
         ...item,
-        status: nextStatus,
+        status: nextStatus as FooterMenuSectionItem['status'],
         company_code: companyCode,
         location_code: locationCode,
         modified_by: authUser?.id || 'admin',
@@ -2570,7 +2772,6 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm('Delete this footer menu section?')) return;
     try {
       await deleteFooterMenuSectionApi({
         section_id: id,
@@ -2608,18 +2809,27 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
-            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  statusFilter === st
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ALL')}
+              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
+            >
+              ALL
+            </button>
+            {statusOptions.map((st) => (
+              <button
+                key={st.value}
+                type="button"
+                onClick={() => setStatusFilter(st.value)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
               >
-                {st}
+                {st.label}
               </button>
             ))}
           </div>
@@ -2673,11 +2883,10 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                          item.status === 'Active'
-                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                        }`}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                          }`}
                       >
                         {item.status}
                       </button>
@@ -2759,12 +2968,20 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
                   <label className="font-semibold block mb-1">Status *</label>
                   <select
                     required
+                    disabled={statusLoading}
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    onChange={(e) => setStatus(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
+                    {statusLoading && statusOptions.length === 0 ? (
+                      <option value="">Loading statuses...</option>
+                    ) : (
+                      statusOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -2798,91 +3015,180 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   const { storeSettings, authUser, showToast } = useShop();
 
   const companyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { userCompanyCode?: string }).userCompanyCode ||
+    INSERT_CONFIG.company_code;
   const locationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { userLocationCode?: string }).userLocationCode ||
+    INSERT_CONFIG.location_code;
 
+  const [sectionOptions, setSectionOptions] = useState<FooterSectionOption[]>([]);
   const [sections, setSections] = useState<FooterMenuSectionItem[]>([]);
   const [items, setItems] = useState<FooterMenuItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [sectionFilter, setSectionFilter] = useState<number>(0);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [navTypeOptions, setNavTypeOptions] = useState<AttributeOption[]>([]);
+  const [linkRouteOptions, setLinkRouteOptions] = useState<AttributeOption[]>([]);
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [dropdownsLoading, setDropdownsLoading] = useState<boolean>(false);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<FooterMenuItem | null>(null);
 
   const [sectionId, setSectionId] = useState<number>(0);
   const [itemText, setItemText] = useState('');
-  const [navigationType, setNavigationType] = useState<'Internal' | 'External'>('Internal');
-  const [linkRoute, setLinkRoute] = useState('products');
+  const [navigationType, setNavigationType] = useState<string>('');
+  const [linkRoute, setLinkRoute] = useState('');
   const [routeParamKey, setRouteParamKey] = useState('');
   const [routeParamValue, setRouteParamValue] = useState('');
   const [externalUrl, setExternalUrl] = useState('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [highlightFlag, setHighlightFlag] = useState<boolean>(false);
-  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [status, setStatus] = useState<string>('');
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [sectionList, itemList] = await Promise.all([
-        fetchFooterMenuSectionsApi({
+  const normalizeRouteValue = (rawVal: string) =>
+    rawVal.trim().toLowerCase() === 'none' ? '' : rawVal.trim();
+
+  const isRouteNav = navigationType.trim().toUpperCase() === 'ROUTE';
+  const isTextNav = navigationType.trim().toUpperCase() === 'TEXT';
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadDropdownMasters = async () => {
+      if (!companyCode || !locationCode) return;
+      setDropdownsLoading(true);
+      try {
+        const [secList, navTypes, routes, statuses] = await Promise.all([
+          fetchFooterMenuSectionDropdownApi(companyCode, locationCode),
+          fetchNavigationTypeMaster(companyCode),
+          fetchLinkRouteMaster(companyCode),
+          fetchStatusMaster(companyCode),
+        ]);
+
+        if (!isMounted) return;
+
+        setSectionOptions(secList);
+        setSections(
+          secList.map((s) => ({
+            section_id: s.section_id,
+            section_title: s.section_title,
+            display_order: 1,
+            status: 'Active',
+          }))
+        );
+        setNavTypeOptions(navTypes);
+        setLinkRouteOptions(routes);
+        setStatusOptions(statuses);
+
+        if (navTypes.length > 0) {
+          setNavigationType((prev) => prev || navTypes[0].value);
+        }
+        if (statuses.length > 0) {
+          setStatus((prev) => prev || statuses[0].value);
+        }
+      } catch (err) {
+        console.error('Failed to load footer menu item dropdowns:', err);
+      } finally {
+        if (isMounted) {
+          setDropdownsLoading(false);
+        }
+      }
+    };
+
+    loadDropdownMasters();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode, locationCode]);
+
+  const loadFooterMenuItems = useCallback(
+    async (query: string = '') => {
+      setLoading(true);
+      try {
+        const list = await searchFooterMenuItemsApi({
+          item_text: query.trim(),
           company_code: companyCode,
           location_code: locationCode,
-        }),
-        fetchFooterMenuItemsApi({
-          company_code: companyCode,
-          location_code: locationCode,
-        }),
-      ]);
-      setSections(sectionList);
-      setItems(itemList);
-    } catch (err) {
-      console.error('Failed to load footer menu items:', err);
-      showToast('Load Failed', 'Could not fetch footer menu items', 'error');
-    } finally {
-      setLoading(false);
+        });
+        setItems(list);
+      } catch (err) {
+        console.error('Failed to load footer menu items:', err);
+        showToast('Load Failed', 'Could not fetch footer menu items', 'error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [companyCode, locationCode, showToast]
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadFooterMenuItems(searchTerm);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [loadFooterMenuItems, searchTerm]);
+
+  const handleNavigationTypeChange = (nextType: string) => {
+    setNavigationType(nextType);
+    if (nextType.trim().toUpperCase() === 'TEXT') {
+      setLinkRoute('');
+      setRouteParamKey('');
+      setRouteParamValue('');
+      setExternalUrl('');
     }
   };
 
-  useEffect(() => {
-    loadData();
-  }, [companyCode, locationCode]);
-
   const openCreateModal = () => {
-    const defaultSectionId = sectionFilter > 0 ? sectionFilter : sections[0]?.section_id || 0;
+    const defaultSectionId =
+      sectionFilter > 0 ? sectionFilter : sectionOptions[0]?.section_id || 0;
+    const defaultNavType = navTypeOptions[0]?.value || '';
+    const isDefaultRoute = defaultNavType.trim().toUpperCase() === 'ROUTE';
+    const defaultRoute =
+      isDefaultRoute && linkRouteOptions[0]?.value
+        ? normalizeRouteValue(linkRouteOptions[0].value)
+        : '';
+    const defaultStatus = statusOptions[0]?.value || '';
+
     setEditingItem(null);
     setSectionId(defaultSectionId);
     setItemText('');
-    setNavigationType('Internal');
-    setLinkRoute('products');
+    setNavigationType(defaultNavType);
+    setLinkRoute(defaultRoute);
     setRouteParamKey('');
     setRouteParamValue('');
     setExternalUrl('');
     setDisplayOrder(items.filter((i) => i.section_id === defaultSectionId).length + 1);
     setHighlightFlag(false);
-    setStatus('Active');
+    setStatus(defaultStatus);
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: FooterMenuItem) => {
+    const matchedNav =
+      navTypeOptions.find(
+        (opt) => opt.value.toLowerCase() === String(item.navigation_type || '').toLowerCase()
+      )?.value ||
+      item.navigation_type ||
+      navTypeOptions[0]?.value ||
+      '';
+
     setEditingItem(item);
     setSectionId(item.section_id);
     setItemText(item.item_text);
-    setNavigationType(item.navigation_type === 'External' ? 'External' : 'Internal');
-    setLinkRoute(item.link_route);
-    setRouteParamKey(item.route_param_key);
-    setRouteParamValue(item.route_param_value);
-    setExternalUrl(item.external_url);
+    setNavigationType(matchedNav);
+    setLinkRoute(normalizeRouteValue(item.link_route || ''));
+    setRouteParamKey(item.route_param_key || '');
+    setRouteParamValue(item.route_param_value || '');
+    setExternalUrl(item.external_url || '');
     setDisplayOrder(item.display_order || 1);
     setHighlightFlag(Boolean(item.highlight_flag));
-    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setStatus(item.status || statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -2899,45 +3205,49 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
 
     setSaving(true);
     try {
+      const resolvedNavType = navigationType || navTypeOptions[0]?.value || '';
+      const shouldSaveRoute = resolvedNavType.trim().toUpperCase() === 'ROUTE';
+      const resolvedStatus = status || statusOptions[0]?.value || '';
+
       if (editingItem) {
         await updateFooterMenuItemApi({
           menu_item_id: editingItem.menu_item_id,
           section_id: Number(sectionId),
           item_text: itemText.trim(),
-          navigation_type: navigationType,
-          link_route: navigationType === 'Internal' ? linkRoute.trim() : '',
-          route_param_key: navigationType === 'Internal' ? routeParamKey.trim() : '',
-          route_param_value: navigationType === 'Internal' ? routeParamValue.trim() : '',
-          external_url: navigationType === 'External' ? externalUrl.trim() : '',
+          navigation_type: resolvedNavType as FooterMenuItem['navigation_type'],
+          link_route: shouldSaveRoute ? normalizeRouteValue(linkRoute) : '',
+          route_param_key: shouldSaveRoute ? routeParamKey.trim() : '',
+          route_param_value: shouldSaveRoute ? routeParamValue.trim() : '',
+          external_url: '',
           display_order: Number(displayOrder) || 1,
           highlight_flag: highlightFlag,
-          status,
+          status: resolvedStatus as FooterMenuItem['status'],
           company_code: companyCode,
           location_code: locationCode,
-          modified_by: authUser?.id || 'admin',
+          modified_by: authUser?.id,
         });
         showToast('Updated', 'Footer menu item updated successfully', 'success');
       } else {
         await insertFooterMenuItemApi({
           section_id: Number(sectionId),
           item_text: itemText.trim(),
-          navigation_type: navigationType,
-          link_route: navigationType === 'Internal' ? linkRoute.trim() : '',
-          route_param_key: navigationType === 'Internal' ? routeParamKey.trim() : '',
-          route_param_value: navigationType === 'Internal' ? routeParamValue.trim() : '',
-          external_url: navigationType === 'External' ? externalUrl.trim() : '',
+          navigation_type: resolvedNavType as FooterMenuItem['navigation_type'],
+          link_route: shouldSaveRoute ? normalizeRouteValue(linkRoute) : '',
+          route_param_key: shouldSaveRoute ? routeParamKey.trim() : '',
+          route_param_value: shouldSaveRoute ? routeParamValue.trim() : '',
+          external_url: '',
           display_order: Number(displayOrder) || 1,
           highlight_flag: highlightFlag,
-          status,
+          status: resolvedStatus as FooterMenuItem['status'],
           company_code: companyCode,
           location_code: locationCode,
-          created_by: authUser?.id || 'admin',
+          created_by: authUser?.id,
         });
         showToast('Created', 'New footer menu item added', 'success');
       }
 
       setIsModalOpen(false);
-      await loadData();
+      await loadFooterMenuItems(searchTerm);
     } catch (err) {
       console.error('Error saving footer menu item:', err);
       showToast('Save Failed', (err as Error).message || 'Could not save footer menu item', 'error');
@@ -2947,16 +3257,26 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   };
 
   const handleToggleStatus = async (item: FooterMenuItem) => {
-    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    const activeVal =
+      statusOptions.find((o) => o.value.toLowerCase() === 'active')?.value ||
+      statusOptions[0]?.value ||
+      item.status;
+    const inactiveVal =
+      statusOptions.find((o) => o.value.toLowerCase() !== 'active')?.value ||
+      statusOptions[1]?.value ||
+      item.status;
+    const nextStatus =
+      item.status.toLowerCase() === activeVal.toLowerCase() ? inactiveVal : activeVal;
+
     try {
       await updateFooterMenuItemApi({
         ...item,
-        status: nextStatus,
+        status: nextStatus as FooterMenuItem['status'],
         company_code: companyCode,
         location_code: locationCode,
         modified_by: authUser?.id || 'admin',
       });
-      await loadData();
+      await loadFooterMenuItems(searchTerm);
       showToast('Status Updated', `Item marked as ${nextStatus}`, 'info');
     } catch (err) {
       console.error('Error toggling item status:', err);
@@ -2965,14 +3285,13 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm('Delete this footer menu item?')) return;
     try {
       await deleteFooterMenuItemApi({
         menu_item_id: id,
         company_code: companyCode,
         location_code: locationCode,
       });
-      await loadData();
+      await loadFooterMenuItems(searchTerm);
       showToast('Deleted', 'Footer menu item removed', 'info');
     } catch (err) {
       console.error('Error deleting footer menu item:', err);
@@ -2981,7 +3300,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   };
 
   const sectionNameMap = new Map<number, string>(
-    sections.map((s) => [s.section_id, s.section_title])
+    sectionOptions.map((s) => [s.section_id, s.section_title])
   );
 
   const filteredItems = items.filter((item) => {
@@ -3015,12 +3334,13 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
           </div>
 
           <select
+            disabled={dropdownsLoading}
             value={sectionFilter}
             onChange={(e) => setSectionFilter(Number(e.target.value))}
             className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
           >
-            <option value={0}>All Sections ({sections.length})</option>
-            {sections.map((sec) => (
+            <option value={0}>All Sections ({sectionOptions.length})</option>
+            {sectionOptions.map((sec) => (
               <option key={sec.section_id} value={sec.section_id}>
                 {sec.section_title}
               </option>
@@ -3028,18 +3348,27 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
           </select>
 
           <div className="flex items-center gap-1.5 text-xs">
-            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ALL')}
+              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+            >
+              ALL
+            </button>
+            {statusOptions.map((st) => (
               <button
-                key={st}
+                key={st.value}
                 type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  statusFilter === st
+                onClick={() => setStatusFilter(st.value)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
+                  }`}
               >
-                {st}
+                {st.label}
               </button>
             ))}
           </div>
@@ -3086,6 +3415,9 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                     item.section_title ||
                     sectionNameMap.get(item.section_id) ||
                     `Section #${item.section_id}`;
+                  const isItemRoute =
+                    String(item.navigation_type || '').trim().toUpperCase() === 'ROUTE';
+
                   return (
                     <tr
                       key={item.menu_item_id}
@@ -3104,23 +3436,21 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                            item.navigation_type === 'External'
-                              ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
-                              : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'
-                          }`}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isItemRoute
+                              ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                            }`}
                         >
                           {item.navigation_type}
                         </span>
                       </td>
                       <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">
-                        {item.navigation_type === 'External'
-                          ? item.external_url || '—'
-                          : `/${item.link_route || ''}${
-                              item.route_param_key
-                                ? `?${item.route_param_key}=${item.route_param_value}`
-                                : ''
-                            }`}
+                        {isItemRoute
+                          ? `/${item.link_route || ''}${item.route_param_key
+                            ? `?${item.route_param_key}=${item.route_param_value}`
+                            : ''
+                          }`
+                          : 'Static Text'}
                       </td>
                       <td className="py-3 px-4">
                         {item.highlight_flag ? (
@@ -3135,11 +3465,10 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(item)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                            item.status === 'Active'
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
                               ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                          }`}
+                            }`}
                         >
                           {item.status}
                         </button>
@@ -3195,15 +3524,18 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
             <form onSubmit={handleSave} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Footer Section *</label>
+                  <label className="font-semibold block mb-1">Footer Section*</label>
                   <select
                     required
+                    disabled={dropdownsLoading}
                     value={sectionId}
                     onChange={(e) => setSectionId(Number(e.target.value))}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value={0}>-- Select Section --</option>
-                    {sections.map((sec) => (
+                    <option value={0}>
+                      {dropdownsLoading ? 'Loading sections...' : '-- Select Section --'}
+                    </option>
+                    {sectionOptions.map((sec) => (
                       <option key={sec.section_id} value={sec.section_id}>
                         {sec.section_title}
                       </option>
@@ -3212,7 +3544,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="font-semibold block mb-1">Item Text (Link Label) *</label>
+                  <label className="font-semibold block mb-1">Item Text (Link Label)*</label>
                   <input
                     type="text"
                     required
@@ -3226,22 +3558,28 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Navigation Type *</label>
+                  <label className="font-semibold block mb-1">Navigation Type*</label>
                   <select
                     required
+                    disabled={dropdownsLoading}
                     value={navigationType}
-                    onChange={(e) =>
-                      setNavigationType(e.target.value as 'Internal' | 'External')
-                    }
+                    onChange={(e) => handleNavigationTypeChange(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Internal">Internal Route</option>
-                    <option value="External">External URL</option>
+                    {dropdownsLoading && navTypeOptions.length === 0 ? (
+                      <option value="">Loading types...</option>
+                    ) : (
+                      navTypeOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 
                 <div>
-                  <label className="font-semibold block mb-1">Display Order *</label>
+                  <label className="font-semibold block mb-1">Display Order*</label>
                   <input
                     type="number"
                     min={1}
@@ -3253,36 +3591,46 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="font-semibold block mb-1">Status *</label>
+                  <label className="font-semibold block mb-1">Status*</label>
                   <select
                     required
+                    disabled={dropdownsLoading}
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    onChange={(e) => setStatus(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
+                    {dropdownsLoading && statusOptions.length === 0 ? (
+                      <option value="">Loading statuses...</option>
+                    ) : (
+                      statusOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
 
-              {navigationType === 'Internal' ? (
+              {isRouteNav ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-semibold block mb-1">Link Route</label>
                     <select
+                      disabled={dropdownsLoading}
                       value={linkRoute}
                       onChange={(e) => setLinkRoute(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                     >
-                      <option value="">None</option>
-                      <option value="home">home</option>
-                      <option value="products">products</option>
-                      <option value="offers">offers</option>
-                      <option value="orders">orders</option>
-                      <option value="wishlist">wishlist</option>
-                      <option value="account">account</option>
-                      <option value="auth">auth</option>
+                      {dropdownsLoading && linkRouteOptions.length === 0 ? (
+                        <option value="">Loading routes...</option>
+                      ) : (
+                        linkRouteOptions.map((opt) => (
+                          <option key={opt.value} value={normalizeRouteValue(opt.value)}>
+                            {opt.label}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </div>
 
@@ -3308,18 +3656,11 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                     />
                   </div>
                 </div>
-              ) : (
-                <div>
-                  <label className="font-semibold block mb-1">External URL</label>
-                  <input
-                    type="url"
-                    placeholder="https://example.com/privacy-policy"
-                    value={externalUrl}
-                    onChange={(e) => setExternalUrl(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                  />
+              ) : isTextNav ? (
+                <div className="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500">
+                  Navigation Type is <span className="font-mono font-bold">TEXT</span> — this item will render as plain text without a route.
                 </div>
-              )}
+              ) : null}
 
               <label className="flex items-center gap-2 cursor-pointer pt-1">
                 <input
@@ -3374,54 +3715,105 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [iconOptions, setIconOptions] = useState<AttributeOption[]>([]);
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [mastersLoading, setMastersLoading] = useState<boolean>(false);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<FooterTrustPillarItem | null>(null);
 
-  const [iconName, setIconName] = useState('ShieldCheck');
+  const [iconName, setIconName] = useState<string>('');
   const [pillarTitle, setPillarTitle] = useState('');
   const [pillarDescription, setPillarDescription] = useState('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
-  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
-
-  const loadPillars = async () => {
-    setLoading(true);
-    try {
-      const list = await fetchFooterTrustPillarsApi({
-        company_code: companyCode,
-        location_code: locationCode,
-      });
-      setPillars(list);
-    } catch (err) {
-      console.error('Failed to load footer trust pillars:', err);
-      showToast('Load Failed', 'Could not fetch footer trust pillars', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [status, setStatus] = useState<string>('');
 
   useEffect(() => {
-    loadPillars();
-  }, [companyCode, locationCode]);
+    let isMounted = true;
+
+    const loadMasterDropdowns = async () => {
+      if (!companyCode) return;
+      setMastersLoading(true);
+      try {
+        const [icons, statuses] = await Promise.all([
+          fetchIconNameMaster(companyCode),
+          fetchStatusMaster(companyCode),
+        ]);
+
+        if (!isMounted) return;
+
+        setIconOptions(icons);
+        setStatusOptions(statuses);
+
+        if (icons.length > 0) {
+          setIconName((prev) => prev || icons[0].value);
+        }
+        if (statuses.length > 0) {
+          setStatus((prev) => prev || statuses[0].value);
+        }
+      } catch (err) {
+        console.error('Failed to load trust pillar dropdowns:', err);
+      } finally {
+        if (isMounted) {
+          setMastersLoading(false);
+        }
+      }
+    };
+
+    loadMasterDropdowns();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
+
+  const loadPillars = useCallback(
+    async (query: string = '') => {
+      setLoading(true);
+      try {
+        const list = await searchFooterTrustPillarsApi({
+          pillar_description: query.trim(),
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+        setPillars(list);
+      } catch (err) {
+        console.error('Failed to load footer trust pillars:', err);
+        showToast('Load Failed', 'Could not fetch footer trust pillars', 'error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [companyCode, locationCode, showToast]
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadPillars(searchTerm);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [loadPillars, searchTerm]);
 
   const openCreateModal = () => {
     setEditingItem(null);
-    setIconName('ShieldCheck');
+    setIconName(iconOptions[0]?.value || '');
     setPillarTitle('');
     setPillarDescription('');
     setDisplayOrder(pillars.length + 1);
-    setStatus('Active');
+    setStatus(statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: FooterTrustPillarItem) => {
     setEditingItem(item);
-    setIconName(item.icon_name || 'ShieldCheck');
+    setIconName(item.icon_name || iconOptions[0]?.value || '');
     setPillarTitle(item.pillar_title);
     setPillarDescription(item.pillar_description);
     setDisplayOrder(item.display_order || 1);
-    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setStatus(item.status || statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -3443,6 +3835,8 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
 
     setSaving(true);
     try {
+      const resolvedStatus = status || statusOptions[0]?.value || '';
+
       if (editingItem) {
         await updateFooterTrustPillarApi({
           trust_pillar_id: editingItem.trust_pillar_id,
@@ -3450,7 +3844,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           pillar_title: pillarTitle.trim(),
           pillar_description: pillarDescription.trim(),
           display_order: Number(displayOrder) || 1,
-          status,
+          status: resolvedStatus as FooterTrustPillarItem['status'],
           company_code: companyCode,
           location_code: locationCode,
           modified_by: authUser?.id || 'admin',
@@ -3462,7 +3856,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           pillar_title: pillarTitle.trim(),
           pillar_description: pillarDescription.trim(),
           display_order: Number(displayOrder) || 1,
-          status,
+          status: resolvedStatus as FooterTrustPillarItem['status'],
           company_code: companyCode,
           location_code: locationCode,
           created_by: authUser?.id || 'admin',
@@ -3485,11 +3879,21 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   };
 
   const handleToggleStatus = async (item: FooterTrustPillarItem) => {
-    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    const activeVal =
+      statusOptions.find((o) => o.value.toLowerCase() === 'active')?.value ||
+      statusOptions[0]?.value ||
+      item.status;
+    const inactiveVal =
+      statusOptions.find((o) => o.value.toLowerCase() !== 'active')?.value ||
+      statusOptions[1]?.value ||
+      item.status;
+    const nextStatus =
+      item.status.toLowerCase() === activeVal.toLowerCase() ? inactiveVal : activeVal;
+
     try {
       await updateFooterTrustPillarApi({
         ...item,
-        status: nextStatus,
+        status: nextStatus as FooterTrustPillarItem['status'],
         company_code: companyCode,
         location_code: locationCode,
         modified_by: authUser?.id || 'admin',
@@ -3546,18 +3950,27 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
-            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ALL')}
+              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+            >
+              ALL
+            </button>
+            {statusOptions.map((st) => (
               <button
-                key={st}
+                key={st.value}
                 type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  statusFilter === st
+                onClick={() => setStatusFilter(st.value)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
+                  }`}
               >
-                {st}
+                {st.label}
               </button>
             ))}
           </div>
@@ -3620,11 +4033,10 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                          item.status === 'Active'
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
                             ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                        }`}
+                          }`}
                       >
                         {item.status}
                       </button>
@@ -3680,25 +4092,23 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="font-semibold block mb-1">Icon Name *</label>
-                  <input
-                    type="text"
+                  <select
                     required
-                    list="trust-pillar-icons"
-                    placeholder="e.g. ShieldCheck"
+                    disabled={mastersLoading}
                     value={iconName}
                     onChange={(e) => setIconName(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
-                  />
-                  <datalist id="trust-pillar-icons">
-                    <option value="ShieldCheck" />
-                    <option value="Truck" />
-                    <option value="RotateCcw" />
-                    <option value="Headphones" />
-                    <option value="Award" />
-                    <option value="CreditCard" />
-                    <option value="Lock" />
-                    <option value="Sparkles" />
-                  </datalist>
+                  >
+                    {mastersLoading && iconOptions.length === 0 ? (
+                      <option value="">Loading icons...</option>
+                    ) : (
+                      iconOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
 
                 <div>
@@ -3717,12 +4127,20 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                   <label className="font-semibold block mb-1">Status *</label>
                   <select
                     required
+                    disabled={mastersLoading}
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    onChange={(e) => setStatus(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
+                    {mastersLoading && statusOptions.length === 0 ? (
+                      <option value="">Loading statuses...</option>
+                    ) : (
+                      statusOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>

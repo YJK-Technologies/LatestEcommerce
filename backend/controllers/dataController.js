@@ -6119,7 +6119,7 @@ const announcementBarInsert = async (req, res) => {
       .input("announcement_title", sql.NVarChar, announcement_title || "")
       .input("announcement_message", sql.NVarChar, announcement_message || "")
       .input("announcement_type", sql.NVarChar, announcement_type || "")
-      .input("coupon_code", sql.NVarChar, coupon_code || "")
+      .input("coupon_code", sql.NVarChar, coupon_code || null)
       .input("coupon_description", sql.NVarChar, coupon_description || "")
       .input("link_text", sql.NVarChar, link_text || "")
       .input("link_route", sql.NVarChar, link_route || "")
@@ -6534,7 +6534,7 @@ const footerTrustPillarDelete = async (req, res) => {
     console.error("Error during footerTrustPillarDelete:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
-};
+};  
 //Code ended By Dinesh Gokul on 09-12-2026
 
 //Code Added By Pavun on 09-12-2026
@@ -6579,8 +6579,178 @@ const VAGetAll = async (req, res) => {
   }
 };
 //Code Ended By Pavun on 09-12-2026
+
+//Code Added By Pavun On 10-12-2026
+const getAnnouncementType = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Ecommerce Announce','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getLinkRoute = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Link Route','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const validCouponDropdown = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "VC")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_coupons @mode, '', '', 0, 0, 0, 0, NULL, '', '', '', 1, 1, @company_code, @location_code, '', NULL, '', NULL`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error in couponsSuggestedGetAll:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchAnnouncement = async (req, res) => {
+  const { announcement_message, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("announcement_message", sql.NVarChar, announcement_message)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, 0, '', @announcement_message, '', '', '', '', '', 0, NULL, NULL, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during announcementBarGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchFooterMenuSection = async (req, res) => {
+  const { section_title, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("section_title", sql.NVarChar, section_title)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, 0, @section_title, 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuSectionGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getFooterMenuSection = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "FS")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, 0, '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuSectionGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNavigationType = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Navigation Type','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const searchFooterMenuItem = async (req, res) => {
+  const { company_code, location_code, item_text } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("item_text", sql.NVarChar, item_text)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, 0, @item_text, '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuItemGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItem = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "VMI")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, 0, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuItemGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By Pavun On 10-12-2026
 //Code Added By SakthiGanesh J on 10-12-2026
-// Auto-generated Node.js CRUD for sp_product_reviews
 
 const product_reviewsInsert = async (req, res) => {
   const { review_id, product_id, user_id, reviewer_name, reviewer_avatar, rating_score, review_date_display, review_title, review_comment, verified_purchase, helpful_count, moderation_status, admin_reply, company_code, location_code, created_by, created_date } = req.body;
@@ -6669,8 +6839,6 @@ const product_reviewsDelete = async (req, res) => {
   }
 };
 
-// ---------- HEADER LOOP CRUD ----------
-// Auto-generated product_reviewsLoopInsert API for sp_product_reviews
 const product_reviewsLoopInsert = async (req, res) => {
   const product_reviewsData = req.body.product_reviewsData;
   if (!product_reviewsData || !product_reviewsData.length) {
@@ -6708,7 +6876,6 @@ const product_reviewsLoopInsert = async (req, res) => {
   }
 };
 
-// Auto-generated product_reviewsLoopUpdate API for sp_product_reviews
 const product_reviewsLoopUpdate = async (req, res) => {
   const product_reviewsData = req.body.product_reviewsData;
   if (!product_reviewsData || !product_reviewsData.length) {
@@ -6746,7 +6913,6 @@ const product_reviewsLoopUpdate = async (req, res) => {
   }
 };
 
-// Auto-generated product_reviewsLoopDelete API for sp_product_reviews
 const product_reviewsLoopDelete = async (req, res) => {
   const product_reviewsData = req.body.product_reviewsData;
   if (!product_reviewsData || !product_reviewsData.length) {
@@ -7006,11 +7172,19 @@ module.exports = {
   footerTrustPillarDelete,
   getAuthorizedBrands,
   VAGetAll,
+  getAnnouncementType,
+  getLinkRoute,
+  validCouponDropdown,
+  searchAnnouncement,
+  searchFooterMenuSection,
+  getFooterMenuSection,
+  getNavigationType,
+  searchFooterMenuItem,
+  footerMenuItem,
   product_reviewsInsert, 
   product_reviewsUpdate, 
   product_reviewsDelete,
   product_reviewsLoopInsert, 
   product_reviewsLoopUpdate, 
   product_reviewsLoopDelete
-
 };

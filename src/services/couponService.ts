@@ -148,3 +148,51 @@ export async function fetchSuggestedCouponsApi(payload: {
     return [];
   }
 }
+
+//Valid Coupon Dropdown
+export interface ValidCouponOption {
+  coupon_code: string;
+  coupon_title: string;
+}
+
+export async function fetchValidCouponDropdownApi(
+  companyCode: string,
+  locationCode: string
+): Promise<ValidCouponOption[]> {
+  try {
+    const res = await apiRequest<
+      | ValidCouponOption[]
+      | { success?: boolean; data?: ValidCouponOption[]; recordset?: ValidCouponOption[] }
+    >("/validCouponDropdown", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: String(companyCode ?? "").trim(),
+        location_code: String(locationCode ?? "").trim(),
+      }),
+    });
+
+    const rows: ValidCouponOption[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.coupon_code === "string")
+      .map((row) => ({
+        coupon_code: String(row.coupon_code || "").trim(),
+        coupon_title: String(row.coupon_title || "").trim(),
+      }))
+      .filter((opt) => opt.coupon_code.length > 0);
+  } catch (err) {
+    const apiErr = err as { status?: number; message?: string };
+    if (apiErr?.status === 404 || String(apiErr?.message || "").toLowerCase().includes("not found")) {
+      return [];
+    }
+    console.error("Error in fetchValidCouponDropdownApi:", apiErr?.message || err);
+    return [];
+  }
+}

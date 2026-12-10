@@ -253,6 +253,9 @@ router.post("/getFooterMenuSection", dataController.getFooterMenuSection);
 router.post("/getNavigationType", dataController.getNavigationType);
 router.post("/searchFooterMenuItem", dataController.searchFooterMenuItem);
 router.post("/footerMenuItem", dataController.footerMenuItem);
+router.post("/getIconName", dataController.getIconName);
+router.post("/getFooterTrustPillar", dataController.getFooterTrustPillar);
+router.post("/footerTrustPillar", dataController.footerTrustPillar);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

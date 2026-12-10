@@ -6796,7 +6796,7 @@ const footerTrustPillar = async (req, res) => {
       .input("mode", sql.NVarChar, "FTP")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', @pillar_description, 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {

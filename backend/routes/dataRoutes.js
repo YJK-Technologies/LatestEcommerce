@@ -256,6 +256,7 @@ router.post("/footerMenuItem", dataController.footerMenuItem);
 router.post("/getIconName", dataController.getIconName);
 router.post("/getFooterTrustPillar", dataController.getFooterTrustPillar);
 router.post("/footerTrustPillar", dataController.footerTrustPillar);
+router.post("/inventoryItemStock", dataController.inventoryItemStock);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

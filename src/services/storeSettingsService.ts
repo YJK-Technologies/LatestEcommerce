@@ -18,6 +18,7 @@ export interface StoreSettingsData {
   userCompanyCode?: string;
   userLocationCode?: string;
   companyLogo?: string;
+  companyDescription?: string;
 }
 
 export interface StoreSettingsInsertPayload {
@@ -65,6 +66,7 @@ interface StoreSettingsApiRow {
   User_Company_code?: string;
   User_Location_code?: string;
   company_logo?: { type?: string; data?: number[] } | string | null;
+  company_description?: string;
 }
 
 interface ApiActionResponse {
@@ -160,6 +162,7 @@ export async function getStoreSettingsApi(
       userCompanyCode: String(row.User_Company_code || '').trim(),
       userLocationCode: String(row.User_Location_code || '').trim(),
       companyLogo: bufferToImageSrc(row.company_logo),
+      companyDescription: String(row.company_description || '').trim(),
     };
   } catch (err) {
     console.error("Error fetching store settings:", err);

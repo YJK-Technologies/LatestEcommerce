@@ -243,6 +243,7 @@ router.post("/footerTrustPillarInsert", dataController.footerTrustPillarInsert);
 router.post("/footerTrustPillarUpdate", dataController.footerTrustPillarUpdate);
 router.post("/footerTrustPillarDelete", dataController.footerTrustPillarDelete);
 router.post("/getAuthorizedBrands", dataController.getAuthorizedBrands);
+router.post("/VAGetAll", dataController.VAGetAll);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

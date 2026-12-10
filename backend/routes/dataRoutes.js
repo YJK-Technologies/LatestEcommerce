@@ -243,6 +243,7 @@ router.post("/footerTrustPillarInsert", dataController.footerTrustPillarInsert);
 router.post("/footerTrustPillarUpdate", dataController.footerTrustPillarUpdate);
 router.post("/footerTrustPillarDelete", dataController.footerTrustPillarDelete);
 router.post("/getAuthorizedBrands", dataController.getAuthorizedBrands);
+router.post("/VAGetAll", dataController.VAGetAll);
 router.post("/getAnnouncementType", dataController.getAnnouncementType);
 router.post("/getLinkRoute", dataController.getLinkRoute);
 router.post("/validCouponDropdown", dataController.validCouponDropdown);

@@ -16,7 +16,18 @@ export const AccountPage: React.FC = () => {
     updateProfile,
     navigate,
     showToast,
+    storeSettings,
   } = useShop();
+
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string })?.userCompanyCode ||
+    (storeSettings as { userCompanyCode?: string; companyCode?: string })?.companyCode ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string })?.userLocationCode ||
+    (storeSettings as { userLocationCode?: string; locationCode?: string })?.locationCode ||
+    INSERT_CONFIG.location_code;
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [name, setName] = useState(userProfile.name);
@@ -37,9 +48,9 @@ export const AccountPage: React.FC = () => {
   const [addrPhone, setAddrPhone] = useState(userProfile.phone);
   const [addrLine1, setAddrLine1] = useState('');
   const [addrLine2, setAddrLine2] = useState('');
-  const [addrCity, setAddrCity] = useState('Mumbai');
-  const [addrState, setAddrState] = useState('Maharashtra');
-  const [addrPincode, setAddrPincode] = useState('400026');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrState, setAddrState] = useState('');
+  const [addrPincode, setAddrPincode] = useState('');
 
   const [origin, setOrigin] = useState('');
   const [countriesLoading, setCountriesLoading] = useState(true);
@@ -54,14 +65,14 @@ export const AccountPage: React.FC = () => {
 
   // Load saved addresses from backend
   const loadBackendAddresses = useCallback(async () => {
-    if (!isAuthenticated || !userCode) return;
+    if (!isAuthenticated || !userCode || !companyCode) return;
     setAddressesLoading(true);
     try {
       const list = await fetchUserCustomerDetails(
         {
-          company_code: INSERT_CONFIG.company_code,
+          company_code: companyCode,
           user_code: userCode,
-          location_code: INSERT_CONFIG.location_code,
+          location_code: locationCode,
         },
         userProfile.phone
       );
@@ -71,18 +82,19 @@ export const AccountPage: React.FC = () => {
     } finally {
       setAddressesLoading(false);
     }
-  }, [isAuthenticated, userCode, userProfile.phone, showToast]);
+  }, [isAuthenticated, userCode, companyCode, locationCode, userProfile.phone, showToast]);
 
   useEffect(() => {
     loadBackendAddresses();
   }, [loadBackendAddresses]);
 
   useEffect(() => {
+    if (!companyCode) return;
     let active = true;
     const loadCountries = async () => {
       setCountriesLoading(true);
       try {
-        const list = await fetchCountriesMaster(INSERT_CONFIG.company_code);
+        const list = await fetchCountriesMaster(companyCode);
         if (!active) return;
         setCountryOptions(list);
         if (list.length > 0) {
@@ -103,7 +115,7 @@ export const AccountPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [companyCode]);
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,8 +130,8 @@ export const AccountPage: React.FC = () => {
     setIsSavingAddress(true);
     try {
       const res = await createCustomerAddressLink({
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
+        company_code: companyCode,
+        location_code: locationCode,
         user_code: userCode,
         customer_name: addrName.trim(),
         customer_addr_1: addrLine1.trim(),
@@ -163,7 +175,7 @@ const handleSetDefaultAddress = async (addr: Address) => {
     try {
       const res = await setDefaultCustomerAddressApi({
         customer_code: customerCode,
-        company_code: INSERT_CONFIG.company_code,
+        company_code: companyCode,
         keyfield,
         modified_by: userProfile.email || userProfile.name || userCode,
       });
@@ -195,7 +207,7 @@ const handleSetDefaultAddress = async (addr: Address) => {
       const res = await deleteCustomerAddress({
         keyfield,
         customer_code: customerCode,
-        company_code: INSERT_CONFIG.company_code,
+        company_code: companyCode,
         modified_by: userProfile.email || userProfile.name || userCode,
       });
 

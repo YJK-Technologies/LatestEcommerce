@@ -6,6 +6,8 @@ import { INSERT_CONFIG } from '../../config/insertConfig';
 import {
   fetchOrderStatusMaster,
   OrderStatusOption,
+  fetchReturnReasonsMaster,
+  ReturnReasonOption,
 } from '../../services/attributeMasterService';
 import {
   searchOrdersApi,
@@ -83,9 +85,9 @@ export const MyOrdersPage: React.FC = () => {
   const [returnModalOrder, setReturnModalOrder] = useState<Order | null>(null);
   const [returnProductId, setReturnProductId] = useState<string>('');
   const [returnActionType, setReturnActionType] = useState<'Return' | 'Replace'>('Return');
-  const [returnReasonCategory, setReturnReasonCategory] = useState<string>(
-    'Damaged or defective product'
-  );
+  const [returnReasonOptions, setReturnReasonOptions] = useState<ReturnReasonOption[]>([]);
+  const [returnReasonsLoading, setReturnReasonsLoading] = useState<boolean>(false);
+  const [returnReasonCategory, setReturnReasonCategory] = useState<string>('');
   const [returnReasonNotes, setReturnReasonNotes] = useState<string>('');
   const [isSubmittingReturn, setIsSubmittingReturn] = useState<boolean>(false);
 
@@ -324,8 +326,8 @@ export const MyOrdersPage: React.FC = () => {
     }
   };
 
-  // 7. Open Return / Replace popup pre-filled with delivered order items
-  const openReturnModal = (order: Order) => {
+  // 7. Open Return / Replace popup and fetch return reasons from backend attributes
+  const openReturnModal = async (order: Order) => {
     const existingForOrder = userReturnRequests.filter(
       (r) => r.order_id.toLowerCase() === order.id.toLowerCase()
     );
@@ -340,8 +342,25 @@ export const MyOrdersPage: React.FC = () => {
     setReturnModalOrder(order);
     setReturnProductId(firstEligibleItem?.product.id || '');
     setReturnActionType('Return');
-    setReturnReasonCategory('Damaged or defective product');
     setReturnReasonNotes('');
+
+    if (returnReasonOptions.length > 0) {
+      setReturnReasonCategory(returnReasonOptions[0].value);
+      return;
+    }
+
+    setReturnReasonCategory('');
+    setReturnReasonsLoading(true);
+    try {
+      const list = await fetchReturnReasonsMaster(companyCode);
+      setReturnReasonOptions(list);
+      setReturnReasonCategory(list[0]?.value || '');
+    } catch (err) {
+      console.error('Failed to load return reasons:', err);
+      setReturnReasonOptions([]);
+    } finally {
+      setReturnReasonsLoading(false);
+    }
   };
 
   // 8. Submit Return / Replace request to backend (tbl_return_requests)
@@ -358,8 +377,13 @@ export const MyOrdersPage: React.FC = () => {
       return;
     }
 
+    if (!returnReasonCategory.trim()) {
+      showToast('Reason Required', 'Please select a return reason', 'error');
+      return;
+    }
+
     const trimmedNotes = returnReasonNotes.trim();
-    if (returnReasonCategory === 'Other' && !trimmedNotes) {
+    if (returnReasonCategory.trim().toLowerCase() === 'other' && !trimmedNotes) {
       showToast('Reason Required', 'Please enter details for your return reason', 'error');
       return;
     }
@@ -980,41 +1004,56 @@ export const MyOrdersPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Return Reason Dropdown */}
+                {/* Return Reason Dropdown (Backend Attributes) */}
                 <div>
                   <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Reason for {returnActionType} *
                   </label>
                   <select
                     required
-                    disabled={isSubmittingReturn}
+                    disabled={
+                      isSubmittingReturn ||
+                      returnReasonsLoading ||
+                      returnReasonOptions.length === 0
+                    }
                     value={returnReasonCategory}
                     onChange={(e) => setReturnReasonCategory(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white disabled:opacity-60"
                   >
-                    <option value="Damaged or defective product">
-                      Damaged or defective product
-                    </option>
-                    <option value="Wrong item delivered">Wrong item delivered</option>
-                    <option value="Missing parts or accessories">
-                      Missing parts or accessories
-                    </option>
-                    <option value="Size, color, or specification mismatch">
-                      Size, color, or specification mismatch
-                    </option>
-                    <option value="Quality not as expected">Quality not as expected</option>
-                    <option value="Other">Other</option>
+                    {returnReasonsLoading ? (
+                      <option value="">Loading return reasons...</option>
+                    ) : returnReasonOptions.length === 0 ? (
+                      <option value="">No return reasons configured</option>
+                    ) : (
+                      returnReasonOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
+                  {returnReasonOptions.find((o) => o.value === returnReasonCategory)
+                    ?.description && (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {
+                        returnReasonOptions.find((o) => o.value === returnReasonCategory)
+                          ?.description
+                      }
+                    </p>
+                  )}
                 </div>
 
                 {/* Additional Details */}
                 <div>
                   <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Additional Details {returnReasonCategory === 'Other' ? '*' : '(Optional)'}
+                    Additional Details{' '}
+                    {returnReasonCategory.trim().toLowerCase() === 'other'
+                      ? '*'
+                      : '(Optional)'}
                   </label>
                   <textarea
                     rows={3}
-                    required={returnReasonCategory === 'Other'}
+                    required={returnReasonCategory.trim().toLowerCase() === 'other'}
                     disabled={isSubmittingReturn}
                     placeholder="Describe the issue briefly to help us process your request faster..."
                     value={returnReasonNotes}
@@ -1052,7 +1091,7 @@ export const MyOrdersPage: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmittingReturn || !returnProductId}
+                    disabled={isSubmittingReturn || !returnProductId || !returnReasonCategory}
                     className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     {isSubmittingReturn && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

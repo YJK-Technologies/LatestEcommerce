@@ -611,7 +611,7 @@ export const AdminDashboard: React.FC = () => {
             {orders.slice(0, 5).map((ord) => (
               <div key={ord.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                 <div>
-                  <div className="font-mono font-bold text-indigo-600">{ord.orderNumber}</div>
+                  <div className="font-mono font-bold text-indigo-600">{ord.id}</div>
                   <div className="text-[11px] text-slate-500">
                     {ord.deliveryAddress.name} · {ord.date}
                   </div>

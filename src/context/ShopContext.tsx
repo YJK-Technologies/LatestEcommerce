@@ -1,78 +1,19 @@
+// ShopContext.tsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import {
-  Product,
-  Category,
-  Subcategory,
-  Brand,
-  CartItem,
-  Address,
-  Order,
-  OrderStatus,
-  Coupon,
-  NotificationItem,
-  UserProfile,
-  RegisteredUser,
-  Review,
-  ReturnRequest,
-  PaymentTransaction,
-  DeliveryCarrier,
-  OfferCampaign,
-  StoreSettings,
-} from '../types';
+import {Product,Category,Subcategory,Brand,CartItem,Address,Order,OrderStatus,Coupon,NotificationItem,UserProfile,
+RegisteredUser,Review,ReturnRequest,PaymentTransaction,DeliveryCarrier,OfferCampaign,StoreSettings,} from '../types';
 import { BannerSlide } from '../data/banners';
-import {
-  initialRegisteredUsers,
-  initialAdminReviews,
-  initialReturnRequests,
-  initialTransactions,
-  initialOfferCampaigns,
-  defaultStoreSettings,
-} from '../data/adminMockData';
-
+import {initialRegisteredUsers,initialAdminReviews,initialReturnRequests,initialTransactions,initialOfferCampaigns,defaultStoreSettings,} from '../data/adminMockData';
 // Category & Subcategory Services
-import {
-  getCategoriesMasterApi,
-  insertCategoryApi,
-  updateCategoryApi,
-  deleteCategoryApi,
-  searchCategoriesApi,
-  searchSubcategoriesApi,
-  insertSubcategory,
-  updateSubcategoryApi,
-  deleteSubcategoryApi,
-  CategoryInsertPayload,
-  CategoryUpdatePayload,
-  CategoryDeletePayload,
-  SubcategorySearchParams,
-  SubcategoryInsertPayload,
-  SubcategoryUpdatePayload,
-  SubcategoryDeletePayload,
-} from '../services/categoryService';
+import {getCategoriesMasterApi,insertCategoryApi,updateCategoryApi,deleteCategoryApi,searchCategoriesApi,searchSubcategoriesApi,insertSubcategory,
+  updateSubcategoryApi,deleteSubcategoryApi,CategoryInsertPayload,CategoryUpdatePayload,CategoryDeletePayload,SubcategorySearchParams,SubcategoryInsertPayload,
+  SubcategoryUpdatePayload,SubcategoryDeletePayload,} from '../services/categoryService';
 // User Register Screen
-import {
-  loginUserByEmail,
-  registerUserApi,
-  logoutUserApi,
-  RegisterUserPayload,
-} from '../services/authService';
+import {loginUserByEmail,registerUserApi,logoutUserApi,RegisterUserPayload,} from '../services/authService';
 // Brand Screen
-import {
-  insertBrandApi,
-  searchBrandsApi,
-  updateBrandApi,
-  deleteBrandApi,
-  BrandInsertPayload,
-  BrandUpdatePayload,
-  BrandDeletePayload,
-} from '../services/brandService';
+import {insertBrandApi,searchBrandsApi,updateBrandApi,deleteBrandApi,BrandInsertPayload,BrandUpdatePayload,BrandDeletePayload,} from '../services/brandService';
 // Hero Banner Screen (Get, Insert & Delete only)
-import {
-  getHeroBannersApi,
-  insertHeroBannerApi,
-  deleteHeroBannerApi,
-  InsertHeroBannerPayload,
-  DeleteHeroBannerPayload,
-} from '../services/heroBannerService';
+import {getHeroBannersApi,insertHeroBannerApi,deleteHeroBannerApi,InsertHeroBannerPayload,DeleteHeroBannerPayload,} from '../services/heroBannerService';
 // Product Gallery Screen
 import {
   insertProductGalleryApi,
@@ -86,103 +27,36 @@ import {
   ProductGallerySearchPayload,
 } from '../services/productGalleryService';
 // User Recent Search
-import {
-  RecentSearchItem,
-  fetchUserRecentSearches,
-  insertUserRecentSearch,
-  deleteUserRecentSearch,
-} from '../services/recentSearchService';
+import {RecentSearchItem,fetchUserRecentSearches,insertUserRecentSearch,deleteUserRecentSearch,} from '../services/recentSearchService';
 // Product Screen
-import {
-  insertProductApi,
-  updateProductApi,
-  deleteProductApi,
-  searchProductsAdmin,
-  ProductInsertPayload,
-  ProductUpdatePayload,
-  ProductDeletePayload,
-  fetchRecentlyViewedProducts,
-} from '../services/productService';
+import {insertProductApi,updateProductApi,deleteProductApi,searchProductsAdmin,ProductInsertPayload,ProductUpdatePayload,ProductDeletePayload,fetchRecentlyViewedProducts,} from '../services/productService';
 // Product Highlight Screen
-import {
-  insertProductHighlightApi,
-  updateProductHighlightApi,
-  deleteProductHighlightApi,
-  searchProductHighlightsApi,
-  ProductHighlightInsertPayload,
-  ProductHighlightUpdatePayload,
-  ProductHighlightDeletePayload,
-  ProductHighlightSearchPayload,
-  ProductHighlightRow,
-} from '../services/productHighlightsService';
+import {insertProductHighlightApi,updateProductHighlightApi,deleteProductHighlightApi,searchProductHighlightsApi,ProductHighlightInsertPayload,
+  ProductHighlightUpdatePayload,ProductHighlightDeletePayload,ProductHighlightSearchPayload,ProductHighlightRow,} from '../services/productHighlightsService';
 // Product Color Screen
-import {
-  insertProductColorApi,
-  updateProductColorApi,
-  deleteProductColorApi,
-  searchProductColorsApi,
-  ProductColorInsertPayload,
-  ProductColorUpdatePayload,
-  ProductColorDeletePayload,
-  ProductColorSearchPayload,
-  ProductColorRow,
-} from '../services/productColorsService';
+import {insertProductColorApi,updateProductColorApi,deleteProductColorApi,searchProductColorsApi,ProductColorInsertPayload,
+  ProductColorUpdatePayload,ProductColorDeletePayload,ProductColorSearchPayload,ProductColorRow,} from '../services/productColorsService';
 // Product Measurement Screen
-import {
-  insertProductVariantApi,
-  updateProductVariantApi,
-  deleteProductVariantApi,
-  searchProductVariantsApi,
-  ProductVariantInsertPayload,
-  ProductVariantUpdatePayload,
-  ProductVariantDeletePayload,
-  ProductVariantSearchPayload,
-  ProductVariantRow,
-} from '../services/productVariantsService';
+import {insertProductVariantApi,updateProductVariantApi,deleteProductVariantApi,searchProductVariantsApi,ProductVariantInsertPayload,
+  ProductVariantUpdatePayload,ProductVariantDeletePayload,ProductVariantSearchPayload,ProductVariantRow,} from '../services/productVariantsService';
 // User Cart Screen
-import {
-  fetchUserCartApi,
-  insertCartItemApi,
-  updateCartItemApi,
-  deleteCartItemApi,
-} from '../services/cartService';
+import {fetchUserCartApi,insertCartItemApi,updateCartItemApi,deleteCartItemApi,} from '../services/cartService';
 // Coupon Screen
-import {
-  fetchAllCouponsApi,
-  insertCouponApi,
-  updateCouponApi,
-  deleteCouponApi,
-} from '../services/couponService';
+import {fetchAllCouponsApi,insertCouponApi,updateCouponApi,deleteCouponApi,} from '../services/couponService';
 // Delivery Carriers Screen
-import {
-  fetchAllDeliveryCarriersApi,
-  insertDeliveryCarrierApi,
-  updateDeliveryCarrierApi,
-  deleteDeliveryCarrierApi,
-} from '../services/deliveryCarrierService';
-import {
-  fetchWishlistItemsApi,
-  deleteWishlistItemApi,
-  insertWishlistItemApi,
-} from '../services/wishlistService';
-import {
-  updateUserAddInfoApi,
-  fetchUserAddInfoApi,
-} from '../services/userAddInfoService';
-import {
-  createOrderApi,
-  fetchAllOrdersApi,
-  updateOrderStatusApi,
-} from '../services/orderService';
-import {
-  fetchUserCustomerDetails,
-  createCustomerAddressLink,
-} from '../services/addressService';
+import {fetchAllDeliveryCarriersApi,insertDeliveryCarrierApi,updateDeliveryCarrierApi,deleteDeliveryCarrierApi,} from '../services/deliveryCarrierService';
+import {fetchWishlistItemsApi,deleteWishlistItemApi,insertWishlistItemApi,} from '../services/wishlistService';
+import {updateUserAddInfoApi,fetchUserAddInfoApi,} from '../services/userAddInfoService';
+import {createOrderApi,fetchAllOrdersApi,updateOrderStatusApi,} from '../services/orderService';
+import {fetchUserCustomerDetails,createCustomerAddressLink,} from '../services/addressService';
 import { resolveImageLocation } from "../services/imageLocationService";
 
 export function normalizeGalleryImage(rawImage: unknown): string {
   return resolveImageLocation(rawImage, "product_gallery");
 }
+
+import { getStoreSettingsApi } from '../services/storeSettingsService';
+import { INSERT_CONFIG } from '../config/insertConfig';
 
 export interface Toast {
   id: string;
@@ -616,14 +490,38 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [storeSettings]);
 
+// Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
+  useEffect(() => {
+    let active = true;
+    getStoreSettingsApi()
+      .then((saved) => {
+        if (!active || !saved) return;
+        setStoreSettings((prev) => ({
+          ...prev,
+          ...saved,
+        }));
+      })
+      .catch((err) => {
+        console.error('Failed to hydrate store settings on startup:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const activeCompanyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      .userCompanyCode ||
     (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { company_code?: string }).company_code ||
+    INSERT_CONFIG.company_code;
+
   const activeLocationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
+      .userLocationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { location_code?: string }).location_code ||
+    INSERT_CONFIG.location_code;
 
   // Products (Backend-driven)
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -650,7 +548,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Products
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshProducts(activeCompanyCode, activeLocationCode);
   }, [activeCompanyCode, activeLocationCode]);
 
@@ -736,7 +636,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return searchCategoriesApi(params);
   };
 
+  // Categories
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshCategories(activeCompanyCode, activeLocationCode);
   }, [activeCompanyCode, activeLocationCode]);
 
@@ -811,7 +713,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Banners
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshBanners(activeCompanyCode, activeLocationCode);
   }, [activeCompanyCode, activeLocationCode]);
 
@@ -895,8 +799,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+// Recently Viewed
   useEffect(() => {
-    if (!isAuthenticated || !authUser?.id) {
+    if (!isAuthenticated || !authUser?.id || !activeCompanyCode || !activeLocationCode) {
       setRecentlyViewed([]);
       return;
     }
@@ -982,13 +887,19 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (isAuthenticated && authUser?.id && allProducts.length > 0) {
+    if (
+      isAuthenticated &&
+      authUser?.id &&
+      allProducts.length > 0 &&
+      activeCompanyCode &&
+      activeLocationCode
+    ) {
       loadUserCart();
     } else if (!isAuthenticated) {
       setCart([]);
       setSavedForLater([]);
     }
-  }, [isAuthenticated, authUser?.id, allProducts.length]);
+  }, [isAuthenticated, authUser?.id, allProducts.length, activeCompanyCode, activeLocationCode]);
 
   useEffect(() => {
     try {
@@ -1233,7 +1144,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Coupons
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshCoupons();
   }, [activeCompanyCode, activeLocationCode]);
 
@@ -1355,7 +1268,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Wishlist
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshWishlist();
   }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
@@ -1485,7 +1400,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Addresses
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshAddresses();
   }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
@@ -1730,10 +1647,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Orders
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshOrders();
   }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode, allProducts.length, addresses.length]);
-
   const [transactions, setTransactions] =
     useState<PaymentTransaction[]>(initialTransactions);
 
@@ -2107,9 +2025,11 @@ const placeOrder = async (
     }
   };
 
+  // Recent Searches (also add activeCompanyCode, activeLocationCode to deps)
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     loadRecentSearches();
-  }, [isAuthenticated, authUser?.id]);
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
   const addRecentSearch = async (query: string, category = 'All') => {
     const trimmed = query.trim();
@@ -2219,7 +2139,7 @@ const placeOrder = async (
 
   // Fetch saved preferred_theme from SQL Server on login / browser refresh
   useEffect(() => {
-    if (!isAuthenticated || !authUser?.id) return;
+    if (!isAuthenticated || !authUser?.id || !activeCompanyCode || !activeLocationCode) return;
 
     let isMounted = true;
     const syncUserThemeFromBackend = async () => {
@@ -2701,7 +2621,9 @@ const placeOrder = async (
     }
   };
 
+  // Delivery Carriers
   useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
     refreshDeliveryCarriers();
   }, [activeCompanyCode, activeLocationCode]);
 

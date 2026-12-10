@@ -1,25 +1,16 @@
+// AdminOperationsModules.tsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
 import {Star,CheckCircle2,EyeOff,Trash2,MessageSquare,RotateCcw,Search,CreditCard,Truck,MapPin,Download,BarChart3,Save,Sliders,Plus,Pencil,X,Bell,ExternalLink,Tag,Edit2,Megaphone,Calendar} from 'lucide-react';
 import {getStoreSettingsApi,insertStoreSettingsApi,getUserCompanyMappingsApi,UserCompanyMappingRow,} from '../../services/storeSettingsService';
-import { INSERT_CONFIG } from '../../config/insertConfig';
+import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
 import {NotificationMasterItem,fetchAllNotificationMastersApi,insertNotificationMasterApi,updateNotificationMasterApi,deleteNotificationMasterApi,} from '../../services/notificationMasterService';
 import {ServiceablePincodeItem,fetchAllServiceablePincodesApi,insertServiceablePincodeApi,updateServiceablePincodeApi,deleteServiceablePincodeApi,} from '../../services/serviceablePincodeService';
-import {
-  AnnouncementBarItem,
-  fetchAnnouncementBarsApi,
-  insertAnnouncementBarApi,
-  updateAnnouncementBarApi,
-  deleteAnnouncementBarApi,
-} from '../../services/announcementBarService';
-import {
-  FooterMenuSectionItem,
-  fetchFooterMenuSectionsApi,
-  insertFooterMenuSectionApi,
-  updateFooterMenuSectionApi,
-  deleteFooterMenuSectionApi,
-  FooterMenuItem,
+import {AnnouncementBarItem,fetchAnnouncementBarsApi,insertAnnouncementBarApi,
+updateAnnouncementBarApi,deleteAnnouncementBarApi,} from '../../services/announcementBarService';
+import {FooterMenuSectionItem,fetchFooterMenuSectionsApi,insertFooterMenuSectionApi,
+updateFooterMenuSectionApi,deleteFooterMenuSectionApi,  FooterMenuItem,
   fetchFooterMenuItemsApi,
   insertFooterMenuItemApi,
   updateFooterMenuItemApi,
@@ -876,12 +867,12 @@ const [form, setForm] = useState({
     }
   }, [authUser]);
 
-  const loadStoreSettings = useCallback(async () => {
+const loadStoreSettings = useCallback(async (compCode?: string, locCode?: string) => {
     setIsLoading(true);
     try {
       const saved = await getStoreSettingsApi(
-        INSERT_CONFIG.company_code,
-        INSERT_CONFIG.location_code
+        compCode || INSERT_CONFIG.company_code,
+        locCode || INSERT_CONFIG.location_code
       );
       if (saved) {
         setForm((prev) => ({
@@ -918,7 +909,6 @@ const [form, setForm] = useState({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
-
     const selectedMapping = userMappings.find(
       (m) =>
         m.company_no === form.userCompanyCode &&
@@ -950,10 +940,10 @@ const [form, setForm] = useState({
         showToast('Save Failed', res.message || 'Could not save store configuration', 'error');
         return;
       }
-
+      updateInsertConfig(form.userCompanyCode, form.userLocationCode);
       adminUpdateStoreSettings(form);
       showToast('Settings Saved', res.message || 'Store configuration updated', 'success');
-      await loadStoreSettings();
+      await loadStoreSettings(form.companyCode.trim(), form.locationCode.trim());
     } finally {
       setIsSaving(false);
     }
@@ -1543,13 +1533,11 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   const { authUser, storeSettings, showToast } = useShop();
 
   const companyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { userCompanyCode?: string }).userCompanyCode ||
+    INSERT_CONFIG.company_code;
   const locationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { userLocationCode?: string }).userLocationCode ||
+    INSERT_CONFIG.location_code;
 
   const [items, setItems] = useState<ServiceablePincodeItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -1921,13 +1909,11 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   const { storeSettings, authUser, couponsList, showToast } = useShop();
 
   const companyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { userCompanyCode?: string }).userCompanyCode ||
+    INSERT_CONFIG.company_code;
   const locationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { userLocationCode?: string }).userLocationCode ||
+    INSERT_CONFIG.location_code;
 
   const [items, setItems] = useState<AnnouncementBarItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -2468,13 +2454,11 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   const { storeSettings, authUser, showToast } = useShop();
 
   const companyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { userCompanyCode?: string }).userCompanyCode ||
+    INSERT_CONFIG.company_code;
   const locationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { userLocationCode?: string }).userLocationCode ||
+    INSERT_CONFIG.location_code;
 
   const [sections, setSections] = useState<FooterMenuSectionItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

@@ -260,6 +260,7 @@ router.post("/product_reviewsDelete", dataController.product_reviewsDelete);
 router.post("/product_reviewsLoopInsert", dataController.product_reviewsLoopInsert);
 router.post("/product_reviewsLoopUpdate", dataController.product_reviewsLoopUpdate);
 router.post("/product_reviewsLoopDelete", dataController.product_reviewsLoopDelete);
+router.post("/product_reviewsGetByProduct", dataController.product_reviewsGetByProduct);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

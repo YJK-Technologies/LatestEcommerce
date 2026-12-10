@@ -6625,13 +6625,12 @@ const footerTrustPillar = async (req, res) => {
 //Code Added By SakthiGanesh J on 10-12-2026
 
 const product_reviewsInsert = async (req, res) => {
-  const { review_id, product_id, user_id, reviewer_name, reviewer_avatar, rating_score, review_date_display, review_title, review_comment, verified_purchase, helpful_count, moderation_status, admin_reply, company_code, location_code, created_by, created_date } = req.body;
+  const {  product_id, user_id, reviewer_name, reviewer_avatar, rating_score, review_date_display, review_title, review_comment, verified_purchase, helpful_count, moderation_status, admin_reply, company_code, location_code, created_by, created_date } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "I")
-      .input("review_id", sql.NVarChar, review_id)
       .input("product_id", sql.NVarChar, product_id)
       .input("user_id", sql.NVarChar, user_id)
       .input("reviewer_name", sql.NVarChar, reviewer_name)
@@ -6648,7 +6647,7 @@ const product_reviewsInsert = async (req, res) => {
       .input("location_code", sql.NVarChar, location_code)
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_product_reviews @mode, @review_id, @product_id, @user_id, @reviewer_name, @reviewer_avatar, @rating_score, @review_date_display, @review_title, @review_comment, @verified_purchase, @helpful_count, @moderation_status, @admin_reply, @company_code, @location_code, @created_by, @created_date, '', ''`);
+      .query(`EXEC sp_product_reviews @mode, '', @product_id, @user_id, @reviewer_name, @reviewer_avatar, @rating_score, @review_date_display, @review_title, @review_comment, @verified_purchase, @helpful_count, @moderation_status, @admin_reply, @company_code, @location_code, @created_by, @created_date, '', ''`);
 
     res.status(200).json({ success: true, message: "product reviews inserted successfully" });
   } catch (err) {
@@ -6898,6 +6897,40 @@ const return_requestsGetAll = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul on 10-12-2026
+//Code Added By SakthiGanesh J on 10-12-2026
+const product_reviewsGetByProduct = async (req, res) => {
+  const { product_id, user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "P")
+      .input("product_id", sql.NVarChar, product_id || "")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_product_reviews @mode, '', @product_id, @user_id, '', '', 0, NULL, '', '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    const reviews = result.recordsets?.[0] || [];
+    const eligibility = result.recordsets?.[1]?.[0] || {
+      has_ordered: false,
+      has_reviewed: false,
+      can_review: false,
+    };
+
+    res.status(200).json({
+      success: true,
+      reviews,
+      eligibility,
+    });
+  } catch (err) {
+    console.error("Error during product_reviewsGetByProduct:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By SakthiGanesh J on 10-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -7146,5 +7179,7 @@ module.exports = {
   product_reviewsDelete,
   product_reviewsLoopInsert, 
   product_reviewsLoopUpdate, 
-  product_reviewsLoopDelete
+  product_reviewsLoopDelete,
+  product_reviewsGetByProduct
+  
 };

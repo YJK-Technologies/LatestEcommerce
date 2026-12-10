@@ -127,9 +127,6 @@ router.post("/order_detailsLoopDelete", dataController.order_detailsLoopDelete);
 router.post("/order_tracking_stepsInsert", dataController.order_tracking_stepsInsert);
 router.post("/order_tracking_stepsUpdate", dataController.order_tracking_stepsUpdate);
 router.post("/order_tracking_stepsDelete", dataController.order_tracking_stepsDelete);
-router.post("/order_tracking_stepsLoopInsert", dataController.order_tracking_stepsLoopInsert);
-router.post("/order_tracking_stepsLoopUpdate", dataController.order_tracking_stepsLoopUpdate);
-router.post("/order_tracking_stepsLoopDelete", dataController.order_tracking_stepsLoopDelete);
 router.post("/delivery_carriersInsert", dataController.delivery_carriersInsert);
 router.post("/delivery_carriersUpdate", dataController.delivery_carriersUpdate);
 router.post("/delivery_carriersDelete", dataController.delivery_carriersDelete);
@@ -195,9 +192,6 @@ router.post("/payment_transactionsLoopDelete", dataController.payment_transactio
 router.post("/return_requestsInsert", dataController.return_requestsInsert);
 router.post("/return_requestsUpdate", dataController.return_requestsUpdate);
 router.post("/return_requestsDelete", dataController.return_requestsDelete);
-router.post("/return_requestsLoopInsert", dataController.return_requestsLoopInsert);
-router.post("/return_requestsLoopUpdate", dataController.return_requestsLoopUpdate);
-router.post("/return_requestsLoopDelete", dataController.return_requestsLoopDelete);
 router.post("/productWishlistInsert", dataController.productWishlistInsert);
 router.post("/productWishlistDelete", dataController.productWishlistDelete);
 router.post("/getProductWishlist", dataController.getProductWishlist);
@@ -243,6 +237,10 @@ router.post("/footerTrustPillarInsert", dataController.footerTrustPillarInsert);
 router.post("/footerTrustPillarUpdate", dataController.footerTrustPillarUpdate);
 router.post("/footerTrustPillarDelete", dataController.footerTrustPillarDelete);
 router.post("/getAuthorizedBrands", dataController.getAuthorizedBrands);
+router.post("/order_tracking_stepsGetAll", dataController.order_tracking_stepsGetAll);
+router.post("/getOrderStatus", dataController.getOrderStatus);
+router.post("/ordersSearch", dataController.ordersSearch);
+router.post("/return_requestsGetAll", dataController.return_requestsGetAll);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

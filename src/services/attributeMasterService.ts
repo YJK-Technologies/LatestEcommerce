@@ -221,3 +221,43 @@ export async function fetchMeasurementTypeMaster(
     return [];
   }
 }
+
+export interface OrderStatusOption {
+  value: string;
+  label: string;
+  description: string;
+}
+
+export async function fetchOrderStatusMaster(
+  companyCode: string
+): Promise<OrderStatusOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getOrderStatus", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: row.attributedetails_name.trim(),
+        description: (row.descriptions || "").trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchOrderStatusMaster:", apiErr?.message || err);
+    return [];
+  }
+}

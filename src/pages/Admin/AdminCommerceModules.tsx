@@ -4,42 +4,198 @@ import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
 import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import { Order, OrderStatus, Banner } from '../../types';
+import { Order, OrderStatus, Banner, CartItem, Address } from '../../types';
 import { getHeroBannersApi, insertHeroBannerApi, deleteHeroBannerApi, } from '../../services/heroBannerService';
 import { getOfferCampaignsApi, insertOfferCampaignApi, updateOfferCampaignApi, deleteOfferCampaignApi, OfferCampaignItem, } from '../../services/offerCampaignService';
-
-const ALL_ORDER_STATUSES: OrderStatus[] = [
-  'Order Placed',
-  'Confirmed',
-  'Processing',
-  'Packed',
-  'Shipped',
-  'Out for Delivery',
-  'Delivered',
-  'Cancelled',
-  'Returned',
-  'Refund Initiated',
-  'Refunded',
-];
+import { fetchOrderStatusMaster, OrderStatusOption } from '../../services/attributeMasterService';
+import { searchOrdersApi } from '../../services/orderService';
 
 export const AdminOrdersModule: React.FC = () => {
-  const { orders, adminUpdateOrderStatus, formatPrice } = useShop();
+  const {
+    allProducts,
+    addresses,
+    storeSettings,
+    adminUpdateOrderStatus,
+    formatPrice,
+  } = useShop();
+
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      .userCompanyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { company_code?: string }).company_code ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
+      .userLocationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { location_code?: string }).location_code ||
+    INSERT_CONFIG.location_code;
+
+  const [orderStatusOptions, setOrderStatusOptions] = useState<OrderStatusOption[]>([]);
+  const [displayedOrders, setDisplayedOrders] = useState<Order[]>([]);
+  const [isSearching, setIsSearching] = useState<boolean>(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
-  const filtered = orders.filter((o) => {
-    if (statusFilter !== 'All' && o.status !== statusFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return (
-        o.orderNumber.toLowerCase().includes(q) ||
-        o.deliveryAddress.name.toLowerCase().includes(q) ||
-        o.deliveryAddress.city.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  // 1. Fetch order status options ONLY when the Admin Orders section opens
+  useEffect(() => {
+    if (!companyCode) return;
+
+    let isMounted = true;
+    fetchOrderStatusMaster(companyCode)
+      .then((list) => {
+        if (isMounted) setOrderStatusOptions(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load order status master:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
+
+  // 2. Backend live search function for order_id, customer & status
+  const runOrderSearch = useCallback(
+    async (searchText: string, statusVal: string) => {
+      if (!companyCode || !locationCode) return;
+
+      setIsSearching(true);
+      try {
+        const res = await searchOrdersApi({
+          search_text: searchText.trim(),
+          order_status: statusVal === 'All' ? '' : statusVal,
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+
+        if (!res.success) {
+          setDisplayedOrders([]);
+          return;
+        }
+
+        const detailsByOrderId = new Map<string, Record<string, unknown>[]>();
+        for (const d of res.details || []) {
+          const oid = String(d.order_id || '').trim();
+          if (!oid) continue;
+          const arr = detailsByOrderId.get(oid) || [];
+          arr.push(d);
+          detailsByOrderId.set(oid, arr);
+        }
+
+        const mapped: Order[] = (res.headers || []).map((h) => {
+          const oid = String(h.order_id || '').trim();
+          const rawDate = h.order_date ? String(h.order_date) : '';
+          const formattedDate = rawDate ? rawDate.replace('T', ' ').slice(0, 16) : '';
+          const status = (String(h.order_status || 'Order Placed').trim() ||
+            'Order Placed') as OrderStatus;
+
+          const addrId = String(h.delivery_address_id || '').trim();
+          const matchedAddr = addresses.find((a) => a.id === addrId);
+          const deliveryAddress: Address = matchedAddr || {
+            id: addrId,
+            name: String(h.recipient_name || 'Customer').trim(),
+            phone: String(h.recipient_phone || '').trim(),
+            addressLine: '',
+            locality: '',
+            city: '',
+            state: '',
+            pincode: '',
+            type: 'Home',
+            isDefault: false,
+          };
+
+          const rawItems = detailsByOrderId.get(oid) || [];
+          const items: CartItem[] = rawItems.map((d) => {
+            const pid = String(d.product_id || '').trim();
+            const matchedProd = allProducts.find(
+              (p) => p.id.toLowerCase() === pid.toLowerCase()
+            );
+            const sellingPrice = Number(d.unit_selling_price) || matchedProd?.price || 0;
+            const origPrice =
+              Number(d.unit_original_price) || matchedProd?.originalPrice || sellingPrice;
+
+            return {
+              product: matchedProd
+                ? { ...matchedProd, price: sellingPrice, originalPrice: origPrice }
+                : {
+                    id: pid,
+                    title: String(d.product_title || pid).trim(),
+                    brand: String(d.brand_name || '').trim(),
+                    category: '',
+                    subcategory: '',
+                    price: sellingPrice,
+                    originalPrice: origPrice,
+                    discount: 0,
+                    rating: 4.8,
+                    reviewsCount: 0,
+                    inStock: true,
+                    stockCount: 1,
+                    image: '',
+                    gallery: [],
+                    description: '',
+                    highlights: [],
+                    specs: {},
+                    tags: [],
+                  },
+              quantity: Number(d.product_quantity) || 1,
+              selectedColor: String(d.selected_color || '').trim() || undefined,
+              selectedSize: String(d.selected_size || '').trim() || undefined,
+              selectedStorage: String(d.selected_storage || '').trim() || undefined,
+            };
+          });
+
+          return {
+            id: oid,
+            orderNumber: String(h.order_number || oid).trim(),
+            date: formattedDate,
+            items,
+            subtotal: Number(h.subtotal_amount) || 0,
+            discount: Number(h.product_discount) || 0,
+            couponDiscount: Number(h.coupon_discount) || 0,
+            shipping: Number(h.shipping_fee) || 0,
+            tax: Number(h.tax_amount) || 0,
+            totalAmount: Number(h.total_amount) || 0,
+            deliveryAddress,
+            deliverySpeed: String(h.delivery_speed || 'Standard').trim() as Order['deliverySpeed'],
+            paymentMethod: String(h.payment_method || '').trim(),
+            paymentStatus: String(h.payment_status || 'Pending').trim() as Order['paymentStatus'],
+            status,
+            estimatedDelivery: String(h.estimated_delivery || '').trim(),
+            trackingSteps: [],
+          };
+        });
+
+        setDisplayedOrders(mapped);
+      } catch (err) {
+        console.error('Error searching orders:', err);
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [companyCode, locationCode, allProducts, addresses]
+  );
+
+  // Trigger backend search live when search text or status dropdown changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      runOrderSearch(search, statusFilter);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [search, statusFilter, runOrderSearch]);
+
+  const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
+    await adminUpdateOrderStatus(orderId, nextStatus);
+    await runOrderSearch(search, statusFilter);
+  };
+
+  const activeSelectedOrder = selectedOrder
+    ? displayedOrders.find((o) => o.id === selectedOrder.id) || selectedOrder
+    : null;
 
   return (
     <div className="space-y-5">
@@ -50,7 +206,7 @@ export const AdminOrdersModule: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order #, customer, city..."
+            placeholder="Search order ID, order #, or customer..."
             className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
           />
         </div>
@@ -59,94 +215,114 @@ export const AdminOrdersModule: React.FC = () => {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
         >
-          <option value="All">All Order Statuses ({orders.length})</option>
-          {ALL_ORDER_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {st}
+          <option value="All">All Order Statuses ({displayedOrders.length})</option>
+          {!orderStatusOptions.some((opt) => opt.value === 'Order Placed') && (
+            <option value="Order Placed">Order Placed</option>
+          )}
+          {orderStatusOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </select>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Order #</th>
-                <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">Date & Speed</th>
-                <th className="py-3 px-4">Total</th>
-                <th className="py-3 px-4">Live Status Transition</th>
-                <th className="py-3 px-4 text-right">Inspect</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.map((ord) => (
-                <tr key={ord.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
-                  <td className="py-3 px-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                    {ord.orderNumber}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="font-bold text-slate-900 dark:text-white">
-                      {ord.deliveryAddress.name}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {ord.deliveryAddress.city} · {ord.items.length} items
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                    <div>{ord.date}</div>
-                    <div className="text-[11px] text-slate-400">{ord.deliverySpeed}</div>
-                  </td>
-                  <td className="py-3 px-4 tabular-nums font-bold text-slate-900 dark:text-white">
-                    {formatPrice(ord.totalAmount)}
-                    <div className="text-[10px] font-normal text-slate-500">
-                      {ord.paymentStatus}
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <select
-                      value={ord.status}
-                      onChange={(e) =>
-                        adminUpdateOrderStatus(ord.id, e.target.value as OrderStatus)
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
-                    >
-                      {ALL_ORDER_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <button
-                      onClick={() => setSelectedOrder(ord)}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Details</span>
-                    </button>
-                  </td>
+        {isSearching && displayedOrders.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            Searching orders...
+          </div>
+        ) : displayedOrders.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No matching orders found.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-3 px-4">Order ID / #</th>
+                  <th className="py-3 px-4">Customer</th>
+                  <th className="py-3 px-4">Date & Speed</th>
+                  <th className="py-3 px-4">Total</th>
+                  <th className="py-3 px-4">Live Status Transition</th>
+                  <th className="py-3 px-4 text-right">Inspect</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                {displayedOrders.map((ord) => (
+                  <tr key={ord.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
+                    <td className="py-3 px-4 font-mono">
+                      <div className="font-bold text-indigo-600 dark:text-indigo-400">
+                        {ord.id}
+                      </div>
+                      <div className="text-[10px] text-slate-400">{ord.orderNumber}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {ord.deliveryAddress.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {ord.deliveryAddress.city ? `${ord.deliveryAddress.city} · ` : ''}
+                        {ord.items.length} items
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                      <div>{ord.date}</div>
+                      <div className="text-[11px] text-slate-400">{ord.deliverySpeed}</div>
+                    </td>
+                    <td className="py-3 px-4 tabular-nums font-bold text-slate-900 dark:text-white">
+                      {formatPrice(ord.totalAmount)}
+                      <div className="text-[10px] font-normal text-slate-500">
+                        {ord.paymentStatus}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <select
+                        value={ord.status}
+                        onChange={(e) =>
+                          handleStatusChange(ord.id, e.target.value as OrderStatus)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                      >
+                        {!orderStatusOptions.some((opt) => opt.value === ord.status) && (
+                          <option value={ord.status}>{ord.status}</option>
+                        )}
+                        {orderStatusOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={() => setSelectedOrder(ord)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Details</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {selectedOrder && (
+      {activeSelectedOrder && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
-                  Order Manifest
-                </span>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white font-mono">
-                  {selectedOrder.orderNumber}
-                </h3>
+              Order Manifest
+            </span>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white font-mono">
+              {activeSelectedOrder.id}
+            </h3>
               </div>
               <button
                 onClick={() => setSelectedOrder(null)}
@@ -162,26 +338,33 @@ export const AdminOrdersModule: React.FC = () => {
                   Shipping Destination
                 </span>
                 <div className="font-bold text-slate-900 dark:text-white">
-                  {selectedOrder.deliveryAddress.name}
+                  {activeSelectedOrder.deliveryAddress.name}
                 </div>
                 <p className="text-slate-600 dark:text-slate-400 mt-0.5">
-                  {selectedOrder.deliveryAddress.addressLine},{' '}
-                  {selectedOrder.deliveryAddress.city} - {selectedOrder.deliveryAddress.pincode}
+                  {activeSelectedOrder.deliveryAddress.addressLine}
+                  {activeSelectedOrder.deliveryAddress.city
+                    ? `, ${activeSelectedOrder.deliveryAddress.city}`
+                    : ''}
+                  {activeSelectedOrder.deliveryAddress.pincode
+                    ? ` - ${activeSelectedOrder.deliveryAddress.pincode}`
+                    : ''}
                 </p>
-                <p className="text-slate-500 mt-1">{selectedOrder.deliveryAddress.phone}</p>
+                <p className="text-slate-500 mt-1">
+                  {activeSelectedOrder.deliveryAddress.phone}
+                </p>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
                 <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
                   Payment & Total
                 </span>
                 <div className="font-bold text-slate-900 dark:text-white text-base tabular-nums">
-                  {formatPrice(selectedOrder.totalAmount)}
+                  {formatPrice(activeSelectedOrder.totalAmount)}
                 </div>
                 <p className="text-slate-600 dark:text-slate-400 mt-0.5">
-                  {selectedOrder.paymentMethod} ({selectedOrder.paymentStatus})
+                  {activeSelectedOrder.paymentMethod} ({activeSelectedOrder.paymentStatus})
                 </p>
                 <p className="text-indigo-600 font-semibold mt-1">
-                  Status: {selectedOrder.status}
+                  Status: {activeSelectedOrder.status}
                 </p>
               </div>
             </div>
@@ -190,7 +373,7 @@ export const AdminOrdersModule: React.FC = () => {
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Line Items
               </h4>
-              {selectedOrder.items.map((item, idx) => (
+              {activeSelectedOrder.items.map((item, idx) => (
                 <div
                   key={idx}
                   className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 text-xs"
@@ -208,7 +391,8 @@ export const AdminOrdersModule: React.FC = () => {
                         {item.product.title}
                       </div>
                       <span className="text-[11px] text-slate-500">
-                        Qty: {item.quantity} · {item.selectedColor || item.selectedStorage || 'Standard'}
+                        Qty: {item.quantity} ·{' '}
+                        {item.selectedColor || item.selectedStorage || 'Standard'}
                       </span>
                     </div>
                   </div>

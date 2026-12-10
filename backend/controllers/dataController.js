@@ -6119,7 +6119,7 @@ const announcementBarInsert = async (req, res) => {
       .input("announcement_title", sql.NVarChar, announcement_title || "")
       .input("announcement_message", sql.NVarChar, announcement_message || "")
       .input("announcement_type", sql.NVarChar, announcement_type || "")
-      .input("coupon_code", sql.NVarChar, coupon_code || "")
+      .input("coupon_code", sql.NVarChar, coupon_code || null)
       .input("coupon_description", sql.NVarChar, coupon_description || "")
       .input("link_text", sql.NVarChar, link_text || "")
       .input("link_route", sql.NVarChar, link_route || "")
@@ -6534,7 +6534,7 @@ const footerTrustPillarDelete = async (req, res) => {
     console.error("Error during footerTrustPillarDelete:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
-};
+};  
 //Code ended By Dinesh Gokul on 09-12-2026
 
 //Code Added By Pavun on 09-12-2026
@@ -6579,6 +6579,562 @@ const VAGetAll = async (req, res) => {
   }
 };
 //Code Ended By Pavun on 09-12-2026
+
+//Code Added By Pavun On 10-12-2026
+const getAnnouncementType = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Ecommerce Announce','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getLinkRoute = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Link Route','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const validCouponDropdown = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "VC")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_coupons @mode, '', '', 0, 0, 0, 0, NULL, '', '', '', 1, 1, @company_code, @location_code, '', NULL, '', NULL`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error in couponsSuggestedGetAll:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchAnnouncement = async (req, res) => {
+  const { announcement_message, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("announcement_message", sql.NVarChar, announcement_message)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, 0, '', @announcement_message, '', '', '', '', '', 0, NULL, NULL, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during announcementBarGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchFooterMenuSection = async (req, res) => {
+  const { section_title, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("section_title", sql.NVarChar, section_title)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, 0, @section_title, 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuSectionGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getFooterMenuSection = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "FS")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, 0, '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuSectionGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNavigationType = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Navigation Type','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const searchFooterMenuItem = async (req, res) => {
+  const { company_code, location_code, item_text } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("item_text", sql.NVarChar, item_text)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, 0, @item_text, '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuItemGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerMenuItem = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "VMI")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, 0, '', '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerMenuItemGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getIconName = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'Icon Name','','','', '' , 0,'','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getFooterTrustPillar = async (req, res) => {
+  const { pillar_description, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "SC")
+      .input("pillar_description", sql.NVarChar, pillar_description)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', @pillar_description, 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerTrustPillarGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const footerTrustPillar = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "FTP")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', '', 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during footerTrustPillarGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const inventoryItemStock = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "INV")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_inventory_summary @mode,0,'','','','','',0,0,0,0,@company_code,@location_code,'','','',''`);
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset); 
+    } else {
+      res.status(404).json("Data not found"); 
+    }
+  } catch (err) {
+    console.error("Error in couponsSuggestedGetAll:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By Pavun On 10-12-2026
+
+//Code Added By SakthiGanesh J on 10-12-2026
+const product_reviewsInsert = async (req, res) => {
+  const {  product_id, user_id, reviewer_name, reviewer_avatar, rating_score, review_date_display, review_title, review_comment, verified_purchase, helpful_count, moderation_status, admin_reply, company_code, location_code, created_by, created_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "I")
+      .input("product_id", sql.NVarChar, product_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("reviewer_name", sql.NVarChar, reviewer_name)
+      .input("reviewer_avatar", sql.NVarChar, reviewer_avatar)
+      .input("rating_score", sql.Int, rating_score)
+      .input("review_date_display", sql.DateTime, review_date_display)
+      .input("review_title", sql.NVarChar, review_title)
+      .input("review_comment", sql.NVarChar, review_comment)
+      .input("verified_purchase", sql.Bit, verified_purchase)
+      .input("helpful_count", sql.Int, helpful_count)
+      .input("moderation_status", sql.NVarChar, moderation_status)
+      .input("admin_reply", sql.NVarChar, admin_reply)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .input("created_date", sql.DateTime, created_date)
+      .query(`EXEC sp_product_reviews @mode, '', @product_id, @user_id, @reviewer_name, @reviewer_avatar, @rating_score, @review_date_display, @review_title, @review_comment, @verified_purchase, @helpful_count, @moderation_status, @admin_reply, @company_code, @location_code, @created_by, @created_date, '', ''`);
+
+    res.status(200).json({ success: true, message: "product reviews inserted successfully" });
+  } catch (err) {
+    console.error("Error during product reviews insert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_reviewsUpdate = async (req, res) => {
+  const { review_id, product_id, user_id, reviewer_name, reviewer_avatar, rating_score, review_date_display, review_title, review_comment, verified_purchase, helpful_count, moderation_status, admin_reply, company_code, location_code, modified_by, modified_date } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "U")
+      .input("review_id", sql.NVarChar, review_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("reviewer_name", sql.NVarChar, reviewer_name)
+      .input("reviewer_avatar", sql.NVarChar, reviewer_avatar)
+      .input("rating_score", sql.Int, rating_score)
+      .input("review_date_display", sql.DateTime, review_date_display)
+      .input("review_title", sql.NVarChar, review_title)
+      .input("review_comment", sql.NVarChar, review_comment)
+      .input("verified_purchase", sql.Bit, verified_purchase)
+      .input("helpful_count", sql.Int, helpful_count)
+      .input("moderation_status", sql.NVarChar, moderation_status)
+      .input("admin_reply", sql.NVarChar, admin_reply)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .input("modified_date", sql.DateTime, modified_date)
+      .query(`EXEC sp_product_reviews @mode, @review_id, @product_id, @user_id, @reviewer_name, @reviewer_avatar, @rating_score, @review_date_display, @review_title, @review_comment, @verified_purchase, @helpful_count, @moderation_status, @admin_reply, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+
+    res.status(200).json({ success: true, message: "product reviews updated successfully" });
+  } catch (err) {
+    console.error("Error during product reviews update:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_reviewsDelete = async (req, res) => {
+  const { review_id, product_id, user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "D")
+      .input("review_id", sql.NVarChar, review_id)
+      .input("product_id", sql.NVarChar, product_id)
+      .input("user_id", sql.NVarChar, user_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_product_reviews @mode, @review_id, @product_id, @user_id, '', '', 0, '', '', '', '', 0, '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, message: "product reviews deleted successfully" });
+  } catch (err) {
+    console.error("Error during product reviews delete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_reviewsLoopInsert = async (req, res) => {
+  const product_reviewsData = req.body.product_reviewsData;
+  if (!product_reviewsData || !product_reviewsData.length) {
+    return res.status(400).json("Invalid or empty product_reviewsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_reviewsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "I")
+        .input("review_id", sql.NVarChar, item.review_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("reviewer_name", sql.NVarChar, item.reviewer_name)
+        .input("reviewer_avatar", sql.NVarChar, item.reviewer_avatar)
+        .input("rating_score", sql.Int, item.rating_score)
+        .input("review_date_display", sql.DateTime, item.review_date_display)
+        .input("review_title", sql.NVarChar, item.review_title)
+        .input("review_comment", sql.NVarChar, item.review_comment)
+        .input("verified_purchase", sql.Bit, item.verified_purchase)
+        .input("helpful_count", sql.Int, item.helpful_count)
+        .input("moderation_status", sql.NVarChar, item.moderation_status)
+        .input("admin_reply", sql.NVarChar, item.admin_reply)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("created_by", sql.NVarChar, item.created_by)
+        .input("created_date", sql.DateTime, item.created_date)
+        .query(`EXEC sp_product_reviews @mode, @review_id, @product_id, @user_id, @reviewer_name, @reviewer_avatar, @rating_score, @review_date_display, @review_title, @review_comment, @verified_purchase, @helpful_count, @moderation_status, @admin_reply, @company_code, @location_code, @created_by, @created_date, '', ''`);
+    }
+    res.status(200).json("product_reviews data inserted successfully");
+  } catch (err) {
+    console.error("Error in product_reviewsLoopInsert:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_reviewsLoopUpdate = async (req, res) => {
+  const product_reviewsData = req.body.product_reviewsData;
+  if (!product_reviewsData || !product_reviewsData.length) {
+    return res.status(400).json("Invalid or empty product_reviewsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_reviewsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "U")
+        .input("review_id", sql.NVarChar, item.review_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("reviewer_name", sql.NVarChar, item.reviewer_name)
+        .input("reviewer_avatar", sql.NVarChar, item.reviewer_avatar)
+        .input("rating_score", sql.Int, item.rating_score)
+        .input("review_date_display", sql.DateTime, item.review_date_display)
+        .input("review_title", sql.NVarChar, item.review_title)
+        .input("review_comment", sql.NVarChar, item.review_comment)
+        .input("verified_purchase", sql.Bit, item.verified_purchase)
+        .input("helpful_count", sql.Int, item.helpful_count)
+        .input("moderation_status", sql.NVarChar, item.moderation_status)
+        .input("admin_reply", sql.NVarChar, item.admin_reply)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .input("modified_by", sql.NVarChar, item.modified_by)
+        .input("modified_date", sql.DateTime, item.modified_date)
+        .query(`EXEC sp_product_reviews @mode, @review_id, @product_id, @user_id, @reviewer_name, @reviewer_avatar, @rating_score, @review_date_display, @review_title, @review_comment, @verified_purchase, @helpful_count, @moderation_status, @admin_reply, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+    }
+    res.status(200).json("product_reviews data updated successfully");
+  } catch (err) {
+    console.error("Error in product_reviewsLoopUpdate:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_reviewsLoopDelete = async (req, res) => {
+  const product_reviewsData = req.body.product_reviewsData;
+  if (!product_reviewsData || !product_reviewsData.length) {
+    return res.status(400).json("Invalid or empty product_reviewsData array.");
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    for (const item of product_reviewsData) {
+      await pool.request()
+        .input("mode", sql.NVarChar, "D")
+        .input("review_id", sql.NVarChar, item.review_id)
+        .input("product_id", sql.NVarChar, item.product_id)
+        .input("user_id", sql.NVarChar, item.user_id)
+        .input("company_code", sql.NVarChar, item.company_code)
+        .input("location_code", sql.NVarChar, item.location_code)
+        .query(`EXEC sp_product_reviews @mode, @review_id, @product_id, @user_id, '', '', 0, '', '', '', '', 0, '', '', @company_code, @location_code, '', '', '', ''`);
+    }
+    res.status(200).json("product_reviews data deleted successfully");
+  } catch (err) {
+    console.error("Error in product_reviewsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code Ended By SakthiGanesh J on 10-12-2026
+
+//Code added By Dinesh Gokul on 10-12-2026
+const order_tracking_stepsGetAll = async (req, res) => {
+  const { order_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("order_id", sql.NVarChar, order_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_order_tracking_steps] @mode, 0, @order_id, '', '', '', '', 0, @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during order_tracking_stepsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getOrderStatus = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Order Status','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const ordersSearch = async (req, res) => {
+  const { search_text, order_status, company_code, location_code, user_id } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "S")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("recipient_name", sql.NVarChar, search_text || "")
+      .input(
+        "order_status",
+        sql.NVarChar,
+        order_status && order_status !== "All" ? order_status : ""
+      )
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_orders_hdr] @mode, '', '', @user_id, NULL, 0, 0, '', 0, 0, 0, 0, '', @recipient_name, '', '', '', '', @order_status, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during ordersSearch:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const return_requestsGetAll = async (req, res) => {
+  const { order_id, created_by, return_status, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("order_id", sql.NVarChar, order_id || "")
+      .input(
+        "return_status",
+        sql.NVarChar,
+        return_status && return_status !== "All" ? return_status : ""
+      )
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_return_requests] @mode, '', @order_id, '', '', '', '', '', 0, NULL, @return_status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during return_requestsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 10-12-2026
+//Code Added By SakthiGanesh J on 10-12-2026
+const product_reviewsGetByProduct = async (req, res) => {
+  const { product_id, user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "P")
+      .input("product_id", sql.NVarChar, product_id || "")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_product_reviews @mode, '', @product_id, @user_id, '', '', 0, NULL, '', '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    const reviews = result.recordsets?.[0] || [];
+    const eligibility = result.recordsets?.[1]?.[0] || {
+      has_ordered: false,
+      has_reviewed: false,
+      can_review: false,
+    };
+
+    res.status(200).json({
+      success: true,
+      reviews,
+      eligibility,
+    });
+  } catch (err) {
+    console.error("Error during product_reviewsGetByProduct:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By SakthiGanesh J on 10-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -6811,6 +7367,29 @@ module.exports = {
   footerTrustPillarUpdate,
   footerTrustPillarDelete,
   getAuthorizedBrands,
-  VAGetAll
-  
+  VAGetAll,
+  getAnnouncementType,
+  getLinkRoute,
+  validCouponDropdown,
+  searchAnnouncement,
+  searchFooterMenuSection,
+  getFooterMenuSection,
+  getNavigationType,
+  searchFooterMenuItem,
+  footerMenuItem,
+  getIconName,
+  getFooterTrustPillar,
+  footerTrustPillar,
+  product_reviewsInsert, 
+  product_reviewsUpdate, 
+  product_reviewsDelete,
+  product_reviewsLoopInsert, 
+  product_reviewsLoopUpdate, 
+  product_reviewsLoopDelete,
+  product_reviewsGetByProduct,
+  inventoryItemStock,
+  order_tracking_stepsGetAll,
+  getOrderStatus,
+  ordersSearch,
+  return_requestsGetAll
 };

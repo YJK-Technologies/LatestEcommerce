@@ -526,3 +526,100 @@ export async function fetchActiveFooterMenuItemsApi(params: {
     return [];
   }
 }
+
+export interface FooterTrustPillarItem {
+  trust_pillar_id: number;
+  icon_name: string;
+  pillar_title: string;
+  pillar_description: string;
+  display_order: number;
+  status: FooterStatus;
+  company_code?: string;
+  location_code?: string;
+}
+
+interface FooterTrustPillarRow {
+  trust_pillar_id?: number | string;
+  icon_name?: string;
+  pillar_title?: string;
+  pillar_description?: string;
+  display_order?: number | string;
+  status?: string;
+  company_code?: string;
+  location_code?: string;
+}
+
+type FooterTrustPillarResponse =
+  | FooterTrustPillarRow[]
+  | {
+      success?: boolean;
+      message?: string;
+      data?: FooterTrustPillarRow[];
+      recordset?: FooterTrustPillarRow[];
+    };
+
+export function mapFooterTrustPillarRow(
+  row: FooterTrustPillarRow
+): FooterTrustPillarItem {
+  const rawStatus = String(row.status ?? 'Active').trim();
+  const statusValue: FooterStatus =
+    rawStatus.toLowerCase() === 'close' || rawStatus.toLowerCase() === 'inactive'
+      ? 'Close'
+      : 'Active';
+
+  return {
+    trust_pillar_id: Number(row.trust_pillar_id) || 0,
+    icon_name: String(row.icon_name ?? 'ShieldCheck').trim(),
+    pillar_title: String(row.pillar_title ?? '').trim(),
+    pillar_description: String(row.pillar_description ?? '').trim(),
+    display_order: Number(row.display_order) || 1,
+    status: statusValue,
+    company_code: String(row.company_code ?? '').trim(),
+    location_code: String(row.location_code ?? '').trim(),
+  };
+}
+
+export async function fetchActiveFooterTrustPillarsApi(params: {
+  company_code: string;
+  location_code: string;
+}): Promise<FooterTrustPillarItem[]> {
+  try {
+    const res = await apiRequest<FooterTrustPillarResponse>(
+      '/footerTrustPillar',
+      {
+        method: 'POST',
+        requiresAuth: false,
+        body: JSON.stringify({
+          company_code: String(params.company_code ?? '').trim(),
+          location_code: String(params.location_code ?? '').trim(),
+        }),
+      }
+    );
+
+    const rows: FooterTrustPillarRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter(Boolean)
+      .map(mapFooterTrustPillarRow)
+      .filter((item) => item.status === 'Active')
+      .sort((a, b) => a.display_order - b.display_order);
+  } catch (err) {
+    const apiErr = err as { status?: number; message?: string };
+    if (
+      apiErr?.status === 404 ||
+      String(apiErr?.message || '')
+        .toLowerCase()
+        .includes('not found')
+    ) {
+      return [];
+    }
+    console.error('Error in fetchActiveFooterTrustPillarsApi:', apiErr?.message || err);
+    return [];
+  }
+}

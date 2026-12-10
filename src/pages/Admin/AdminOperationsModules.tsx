@@ -31,6 +31,7 @@ import {
   insertFooterTrustPillarApi,
   updateFooterTrustPillarApi,
   deleteFooterTrustPillarApi,
+  searchFooterTrustPillarsApi
 } from '../../services/footerTrustPillarService';
 import {
   fetchAnnouncementTypeMaster,
@@ -38,6 +39,7 @@ import {
   fetchLinkRouteMaster,
   fetchStatusMaster,
   AttributeOption,
+  fetchIconNameMaster,
 } from '../../services/attributeMasterService';
 import {
   fetchFooterMenuSectionDropdownApi,
@@ -3349,11 +3351,10 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                statusFilter === 'ALL'
+              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
+                }`}
             >
               ALL
             </button>
@@ -3362,11 +3363,10 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                 key={st.value}
                 type="button"
                 onClick={() => setStatusFilter(st.value)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  statusFilter === st.value
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
+                  }`}
               >
                 {st.label}
               </button>
@@ -3436,22 +3436,20 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                            isItemRoute
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isItemRoute
                               ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                          }`}
+                            }`}
                         >
                           {item.navigation_type}
                         </span>
                       </td>
                       <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">
                         {isItemRoute
-                          ? `/${item.link_route || ''}${
-                              item.route_param_key
-                                ? `?${item.route_param_key}=${item.route_param_value}`
-                                : ''
-                            }`
+                          ? `/${item.link_route || ''}${item.route_param_key
+                            ? `?${item.route_param_key}=${item.route_param_value}`
+                            : ''
+                          }`
                           : 'Static Text'}
                       </td>
                       <td className="py-3 px-4">
@@ -3467,11 +3465,10 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(item)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                            item.status.toLowerCase() === 'active'
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
                               ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                          }`}
+                            }`}
                         >
                           {item.status}
                         </button>
@@ -3718,54 +3715,105 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Inactive'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [iconOptions, setIconOptions] = useState<AttributeOption[]>([]);
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [mastersLoading, setMastersLoading] = useState<boolean>(false);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<FooterTrustPillarItem | null>(null);
 
-  const [iconName, setIconName] = useState('ShieldCheck');
+  const [iconName, setIconName] = useState<string>('');
   const [pillarTitle, setPillarTitle] = useState('');
   const [pillarDescription, setPillarDescription] = useState('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
-  const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
+  const [status, setStatus] = useState<string>('');
 
-  // const loadPillars = async () => {
-  //   setLoading(true);
-  //   try {
-  //     const list = await fetchFooterTrustPillarsApi({
-  //       company_code: companyCode,
-  //       location_code: locationCode,
-  //     });
-  //     setPillars(list);
-  //   } catch (err) {
-  //     console.error('Failed to load footer trust pillars:', err);
-  //     showToast('Load Failed', 'Could not fetch footer trust pillars', 'error');
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
+  useEffect(() => {
+    let isMounted = true;
 
-  // useEffect(() => {
-  //   loadPillars();
-  // }, [companyCode, locationCode]);
+    const loadMasterDropdowns = async () => {
+      if (!companyCode) return;
+      setMastersLoading(true);
+      try {
+        const [icons, statuses] = await Promise.all([
+          fetchIconNameMaster(companyCode),
+          fetchStatusMaster(companyCode),
+        ]);
+
+        if (!isMounted) return;
+
+        setIconOptions(icons);
+        setStatusOptions(statuses);
+
+        if (icons.length > 0) {
+          setIconName((prev) => prev || icons[0].value);
+        }
+        if (statuses.length > 0) {
+          setStatus((prev) => prev || statuses[0].value);
+        }
+      } catch (err) {
+        console.error('Failed to load trust pillar dropdowns:', err);
+      } finally {
+        if (isMounted) {
+          setMastersLoading(false);
+        }
+      }
+    };
+
+    loadMasterDropdowns();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
+
+  const loadPillars = useCallback(
+    async (query: string = '') => {
+      setLoading(true);
+      try {
+        const list = await searchFooterTrustPillarsApi({
+          pillar_description: query.trim(),
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+        setPillars(list);
+      } catch (err) {
+        console.error('Failed to load footer trust pillars:', err);
+        showToast('Load Failed', 'Could not fetch footer trust pillars', 'error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [companyCode, locationCode, showToast]
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadPillars(searchTerm);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [loadPillars, searchTerm]);
 
   const openCreateModal = () => {
     setEditingItem(null);
-    setIconName('ShieldCheck');
+    setIconName(iconOptions[0]?.value || '');
     setPillarTitle('');
     setPillarDescription('');
     setDisplayOrder(pillars.length + 1);
-    setStatus('Active');
+    setStatus(statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: FooterTrustPillarItem) => {
     setEditingItem(item);
-    setIconName(item.icon_name || 'ShieldCheck');
+    setIconName(item.icon_name || iconOptions[0]?.value || '');
     setPillarTitle(item.pillar_title);
     setPillarDescription(item.pillar_description);
     setDisplayOrder(item.display_order || 1);
-    setStatus(item.status === 'Inactive' ? 'Inactive' : 'Active');
+    setStatus(item.status || statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -3787,6 +3835,8 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
 
     setSaving(true);
     try {
+      const resolvedStatus = status || statusOptions[0]?.value || '';
+
       if (editingItem) {
         await updateFooterTrustPillarApi({
           trust_pillar_id: editingItem.trust_pillar_id,
@@ -3794,7 +3844,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           pillar_title: pillarTitle.trim(),
           pillar_description: pillarDescription.trim(),
           display_order: Number(displayOrder) || 1,
-          status,
+          status: resolvedStatus as FooterTrustPillarItem['status'],
           company_code: companyCode,
           location_code: locationCode,
           modified_by: authUser?.id || 'admin',
@@ -3806,7 +3856,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           pillar_title: pillarTitle.trim(),
           pillar_description: pillarDescription.trim(),
           display_order: Number(displayOrder) || 1,
-          status,
+          status: resolvedStatus as FooterTrustPillarItem['status'],
           company_code: companyCode,
           location_code: locationCode,
           created_by: authUser?.id || 'admin',
@@ -3815,7 +3865,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
       }
 
       setIsModalOpen(false);
-      // await loadPillars();
+      await loadPillars();
     } catch (err) {
       console.error('Error saving footer trust pillar:', err);
       showToast(
@@ -3829,16 +3879,26 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   };
 
   const handleToggleStatus = async (item: FooterTrustPillarItem) => {
-    const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
+    const activeVal =
+      statusOptions.find((o) => o.value.toLowerCase() === 'active')?.value ||
+      statusOptions[0]?.value ||
+      item.status;
+    const inactiveVal =
+      statusOptions.find((o) => o.value.toLowerCase() !== 'active')?.value ||
+      statusOptions[1]?.value ||
+      item.status;
+    const nextStatus =
+      item.status.toLowerCase() === activeVal.toLowerCase() ? inactiveVal : activeVal;
+
     try {
       await updateFooterTrustPillarApi({
         ...item,
-        status: nextStatus,
+        status: nextStatus as FooterTrustPillarItem['status'],
         company_code: companyCode,
         location_code: locationCode,
         modified_by: authUser?.id || 'admin',
       });
-      // await loadPillars();
+      await loadPillars();
       showToast('Status Updated', `Trust pillar marked as ${nextStatus}`, 'info');
     } catch (err) {
       console.error('Error toggling trust pillar status:', err);
@@ -3854,7 +3914,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
         company_code: companyCode,
         location_code: locationCode,
       });
-      // await loadPillars();
+      await loadPillars();
       showToast('Deleted', 'Footer trust pillar removed', 'info');
     } catch (err) {
       console.error('Error deleting footer trust pillar:', err);
@@ -3890,17 +3950,27 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
-            {(['ALL', 'Active', 'Inactive'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st
+            <button
+              type="button"
+              onClick={() => setStatusFilter('ALL')}
+              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+            >
+              ALL
+            </button>
+            {statusOptions.map((st) => (
+              <button
+                key={st.value}
+                type="button"
+                onClick={() => setStatusFilter(st.value)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
               >
-                {st}
+                {st.label}
               </button>
             ))}
           </div>
@@ -3963,9 +4033,9 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status === 'Active'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                           }`}
                       >
                         {item.status}
@@ -4022,25 +4092,23 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="font-semibold block mb-1">Icon Name *</label>
-                  <input
-                    type="text"
+                  <select
                     required
-                    list="trust-pillar-icons"
-                    placeholder="e.g. ShieldCheck"
+                    disabled={mastersLoading}
                     value={iconName}
                     onChange={(e) => setIconName(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
-                  />
-                  <datalist id="trust-pillar-icons">
-                    <option value="ShieldCheck" />
-                    <option value="Truck" />
-                    <option value="RotateCcw" />
-                    <option value="Headphones" />
-                    <option value="Award" />
-                    <option value="CreditCard" />
-                    <option value="Lock" />
-                    <option value="Sparkles" />
-                  </datalist>
+                  >
+                    {mastersLoading && iconOptions.length === 0 ? (
+                      <option value="">Loading icons...</option>
+                    ) : (
+                      iconOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
 
                 <div>
@@ -4059,12 +4127,20 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                   <label className="font-semibold block mb-1">Status *</label>
                   <select
                     required
+                    disabled={mastersLoading}
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Inactive')}
+                    onChange={(e) => setStatus(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                   >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
+                    {mastersLoading && statusOptions.length === 0 ? (
+                      <option value="">Loading statuses...</option>
+                    ) : (
+                      statusOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>

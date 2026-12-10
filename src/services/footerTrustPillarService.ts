@@ -1,6 +1,6 @@
 import { apiRequest } from './apiClient'; // update to match your apiRequest path
 
-export type TrustPillarStatus = 'Active' | 'Inactive';
+export type TrustPillarStatus = 'Active' | 'Close';
 
 export interface FooterTrustPillarItem {
   trust_pillar_id: number;
@@ -98,4 +98,89 @@ export async function deleteFooterTrustPillarApi(
       location_code: String(payload.location_code ?? '').trim(),
     }),
   });
+}
+
+export interface SearchFooterTrustPillarPayload {
+  pillar_description?: string;
+  company_code: string;
+  location_code: string;
+}
+
+interface FooterTrustPillarRow {
+  trust_pillar_id?: number | string;
+  icon_name?: string;
+  pillar_title?: string;
+  pillar_description?: string;
+  display_order?: number | string;
+  status?: string;
+  company_code?: string;
+  location_code?: string;
+}
+
+type SearchFooterTrustPillarResponse =
+  | FooterTrustPillarRow[]
+  | {
+      success?: boolean;
+      message?: string;
+      data?: FooterTrustPillarRow[];
+      recordset?: FooterTrustPillarRow[];
+    };
+
+export function mapFooterTrustPillarRow(
+  row: FooterTrustPillarRow
+): FooterTrustPillarItem {
+  const rawStatus = String(row.status ?? 'Active').trim();
+  const statusValue: TrustPillarStatus = rawStatus.toLowerCase() === 'close' || rawStatus.toLowerCase() === 'close' ? 'Close' : 'Active';
+
+  return {
+    trust_pillar_id: Number(row.trust_pillar_id) || 0,
+    icon_name: String(row.icon_name ?? '').trim(),
+    pillar_title: String(row.pillar_title ?? '').trim(),
+    pillar_description: String(row.pillar_description ?? '').trim(),
+    display_order: Number(row.display_order) || 1,
+    status: statusValue,
+    company_code: String(row.company_code ?? '').trim(),
+    location_code: String(row.location_code ?? '').trim(),
+  };
+}
+
+export async function searchFooterTrustPillarsApi(
+  payload: SearchFooterTrustPillarPayload
+): Promise<FooterTrustPillarItem[]> {
+  try {
+    const res = await apiRequest<SearchFooterTrustPillarResponse>(
+      '/getFooterTrustPillar',
+      {
+        method: 'POST',
+        requiresAuth: false,
+        body: JSON.stringify({
+          pillar_description: String(payload.pillar_description ?? '').trim(),
+          company_code: String(payload.company_code ?? '').trim(),
+          location_code: String(payload.location_code ?? '').trim(),
+        }),
+      }
+    );
+
+    const rows: FooterTrustPillarRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows.filter(Boolean).map(mapFooterTrustPillarRow);
+  } catch (err) {
+    const apiErr = err as { status?: number; message?: string };
+    if (
+      apiErr?.status === 404 ||
+      String(apiErr?.message || '')
+        .toLowerCase()
+        .includes('not found')
+    ) {
+      return [];
+    }
+    console.error('Error in searchFooterTrustPillarsApi:', apiErr?.message || err);
+    return [];
+  }
 }

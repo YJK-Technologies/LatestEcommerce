@@ -3,8 +3,22 @@ import React, { useState, useEffect } from 'react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { getStoreSettingsApi } from '../../services/storeSettingsService';
 import { useShop } from '../../context/ShopContext';
-import {ShieldCheck,Truck,RotateCcw,CreditCard,ChevronUp,ArrowRight,Sparkles,} from 'lucide-react';
-import {FooterMenuItem,fetchActiveFooterMenuItemsApi,} from '../../services/footerMenuService';
+import {FooterMenuItem,FooterTrustPillarItem,fetchActiveFooterMenuItemsApi,fetchActiveFooterTrustPillarsApi,} from '../../services/footerMenuService';
+import {ShieldCheck,Truck,RotateCcw,CreditCard,ChevronUp,Sparkles,Award,Lock,Headphones,Package,
+  CheckCircle2,LucideIcon,} from 'lucide-react';
+
+const TRUST_ICON_MAP: Record<string, LucideIcon> = {
+  ShieldCheck,
+  Truck,
+  RotateCcw,
+  CreditCard,
+  Award,
+  Lock,
+  Headphones,
+  Package,
+  CheckCircle2,
+  Sparkles,
+};
 
 export const Footer: React.FC = () => {
 const { navigate, showToast, storeSettings } = useShop();
@@ -73,6 +87,25 @@ const { navigate, showToast, storeSettings } = useShop();
     };
   }, [activeCompanyCode, activeLocationCode]);
 
+  const [trustPillars, setTrustPillars] = useState<FooterTrustPillarItem[]>([]);
+
+  useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
+    let active = true;
+
+    fetchActiveFooterTrustPillarsApi({
+      company_code: activeCompanyCode,
+      location_code: activeLocationCode,
+    }).then((list) => {
+      if (!active) return;
+      setTrustPillars(list);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [activeCompanyCode, activeLocationCode]);
+
   // Group flat rows by section_id while preserving order
   const groupedSections = Array.from(
     footerItems.reduce((map, item) => {
@@ -126,57 +159,30 @@ const { navigate, showToast, storeSettings } = useShop();
       </button>
 
       {/* Trust Pillar Strip */}
-      <div className="border-b border-slate-900 py-8 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-left">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-950/60 text-indigo-400 border border-indigo-900/50">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-white font-bold text-sm">100% Genuine Certified</h4>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Direct-sourced from luxury brand ateliers & verified makers.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-950/60 text-indigo-400 border border-indigo-900/50">
-              <Truck className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-white font-bold text-sm">White-Glove Shipping</h4>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Complimentary insured express delivery on orders over ₹1,000.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-950/60 text-indigo-400 border border-indigo-900/50">
-              <RotateCcw className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-white font-bold text-sm">10-Day Easy Returns</h4>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Doorstep pickup with instantaneous source refund issuance.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-950/60 text-indigo-400 border border-indigo-900/50">
-              <CreditCard className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-white font-bold text-sm">256-Bit SSL Security</h4>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                End-to-end encrypted tokenization with instant banking UPI.
-              </p>
-            </div>
+      {trustPillars.length > 0 && (
+        <div className="border-b border-slate-900 py-8 px-4 sm:px-6">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
+            {trustPillars.map((pillar) => {
+              const IconComponent = TRUST_ICON_MAP[pillar.icon_name] || ShieldCheck;
+              return (
+                <div key={pillar.trust_pillar_id} className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-xl bg-indigo-950/60 text-indigo-400 border border-indigo-900/50 shrink-0">
+                    <IconComponent className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-white font-bold text-sm">{pillar.pillar_title}</h4>
+                    {pillar.pillar_description && (
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {pillar.pillar_description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Footer Directory */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">

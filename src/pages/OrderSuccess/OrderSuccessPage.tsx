@@ -1,6 +1,7 @@
 import React from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
+import { downloadOrderInvoicePdf } from '../../utils/invoicePdf';
 import {
   CheckCircle2,
   Package,
@@ -13,13 +14,32 @@ import {
 } from 'lucide-react';
 
 export const OrderSuccessPage: React.FC = () => {
-  const { orders, routeParams, navigate, formatPrice, showToast } = useShop();
+  const {
+    orders,
+    routeParams,
+    navigate,
+    formatPrice,
+    showToast,
+    storeSettings,
+    currency,
+  } = useShop();
 
   const orderId = routeParams.orderId;
   const currentOrder = orders.find((o) => o.id === orderId) || orders[0];
 
   const handleDownloadInvoice = () => {
-    showToast('Invoice Generated', `Tax invoice for ${currentOrder.orderNumber} downloaded to device`, 'success');
+    if (!currentOrder) return;
+    try {
+      downloadOrderInvoicePdf(currentOrder, storeSettings, currency);
+      showToast(
+        'Invoice Generated',
+        `Tax invoice for ${currentOrder.id} downloaded to device`,
+        'success'
+      );
+    } catch (err) {
+      console.error('Failed to generate invoice PDF:', err);
+      showToast('Invoice Error', 'Could not generate invoice PDF', 'error');
+    }
   };
 
   return (
@@ -44,7 +64,9 @@ export const OrderSuccessPage: React.FC = () => {
 
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">
           <span>Order Reference:</span>
-          <span className="text-indigo-600 dark:text-indigo-400">{currentOrder.orderNumber}</span>
+          <span className="text-indigo-600 dark:text-indigo-400">
+            {currentOrder?.id || orderId}
+          </span>
         </div>
       </div>
 

@@ -3323,92 +3323,6 @@ const order_tracking_stepsDelete = async (req, res) => {
   }
 };
 
-const order_tracking_stepsLoopInsert = async (req, res) => {
-  const order_tracking_stepsData = req.body.order_tracking_stepsData;
-  if (!order_tracking_stepsData || !order_tracking_stepsData.length) {
-    return res.status(400).json("Invalid or empty order_tracking_stepsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of order_tracking_stepsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "I")
-        .input("tracking_step_id", sql.Int, item.tracking_step_id)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("tracking_status", sql.NVarChar, item.tracking_status)
-        .input("tracking_date_display", sql.NVarChar, item.tracking_date_display)
-        .input("is_completed", sql.Bit, item.is_completed)
-        .input("tracking_description", sql.NVarChar, item.tracking_description)
-        .input("tracking_sequence", sql.Int, item.tracking_sequence)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("created_by", sql.NVarChar, item.created_by)
-        .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_order_tracking_steps @mode, @tracking_step_id, @order_id, @tracking_status, @tracking_date_display, @is_completed, @tracking_description, @tracking_sequence, @company_code, @location_code, @created_by, @created_date, '', ''`);
-    }
-    res.status(200).json("order_tracking_steps data inserted successfully");
-  } catch (err) {
-    console.error("Error in order_tracking_stepsLoopInsert:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const order_tracking_stepsLoopUpdate = async (req, res) => {
-  const order_tracking_stepsData = req.body.order_tracking_stepsData;
-  if (!order_tracking_stepsData || !order_tracking_stepsData.length) {
-    return res.status(400).json("Invalid or empty order_tracking_stepsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of order_tracking_stepsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "U")
-        .input("tracking_step_id", sql.Int, item.tracking_step_id)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("tracking_status", sql.NVarChar, item.tracking_status)
-        .input("tracking_date_display", sql.NVarChar, item.tracking_date_display)
-        .input("is_completed", sql.Bit, item.is_completed)
-        .input("tracking_description", sql.NVarChar, item.tracking_description)
-        .input("tracking_sequence", sql.Int, item.tracking_sequence)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("modified_by", sql.NVarChar, item.modified_by)
-        .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_order_tracking_steps @mode, @tracking_step_id, @order_id, @tracking_status, @tracking_date_display, @is_completed, @tracking_description, @tracking_sequence, @company_code, @location_code, '', '', @modified_by, @modified_date`);
-    }
-    res.status(200).json("order_tracking_steps data updated successfully");
-  } catch (err) {
-    console.error("Error in order_tracking_stepsLoopUpdate:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const order_tracking_stepsLoopDelete = async (req, res) => {
-  const order_tracking_stepsData = req.body.order_tracking_stepsData;
-  if (!order_tracking_stepsData || !order_tracking_stepsData.length) {
-    return res.status(400).json("Invalid or empty order_tracking_stepsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of order_tracking_stepsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "D")
-        .input("tracking_step_id", sql.Int, item.tracking_step_id)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_order_tracking_steps @mode, @tracking_step_id, @order_id, '', '', '', '', 0, @company_code, @location_code, '', '', '', ''`);
-    }
-    res.status(200).json("order_tracking_steps data deleted successfully");
-  } catch (err) {
-    console.error("Error in order_tracking_stepsLoopDelete:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
 const delivery_carriersInsert = async (req, res) => {
   const { carrier_id, carrier_name, service_type, avg_delivery_days, active_shipments, on_time_rate, carrier_status, company_code, location_code, created_by, created_date } = req.body;
 
@@ -5297,7 +5211,6 @@ const payment_transactionsLoopDelete = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
-// Auto-generated Node.js CRUD for sp_return_requests
 
 const return_requestsInsert = async (req, res) => {
   const { return_id, order_id, order_number, customer_name, product_id, product_title, return_reason, refund_amount, requested_date, return_status, company_code, location_code, created_by, created_date } = req.body;
@@ -5376,102 +5289,6 @@ const return_requestsDelete = async (req, res) => {
     res.status(200).json({ success: true, message: "return requests deleted successfully" });
   } catch (err) {
     console.error("Error during return requests delete:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-// ---------- HEADER LOOP CRUD ----------
-// Auto-generated return_requestsLoopInsert API for sp_return_requests
-const return_requestsLoopInsert = async (req, res) => {
-  const return_requestsData = req.body.return_requestsData;
-  if (!return_requestsData || !return_requestsData.length) {
-    return res.status(400).json("Invalid or empty return_requestsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of return_requestsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "I")
-        .input("return_id", sql.NVarChar, item.return_id)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("order_number", sql.NVarChar, item.order_number)
-        .input("customer_name", sql.NVarChar, item.customer_name)
-        .input("product_id", sql.NVarChar, item.product_id)
-        .input("product_title", sql.NVarChar, item.product_title)
-        .input("return_reason", sql.NVarChar, item.return_reason)
-        .input("refund_amount", sql.Decimal(18, 2), item.refund_amount)
-        .input("requested_date", sql.DateTime, item.requested_date)
-        .input("return_status", sql.NVarChar, item.return_status)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("created_by", sql.NVarChar, item.created_by)
-        .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_return_requests @mode, @return_id, @order_id, @order_number, @customer_name, @product_id, @product_title, @return_reason, @refund_amount, @requested_date, @return_status, @company_code, @location_code, @created_by, @created_date, '', ''`);
-    }
-    res.status(200).json("return_requests data inserted successfully");
-  } catch (err) {
-    console.error("Error in return_requestsLoopInsert:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-// Auto-generated return_requestsLoopUpdate API for sp_return_requests
-const return_requestsLoopUpdate = async (req, res) => {
-  const return_requestsData = req.body.return_requestsData;
-  if (!return_requestsData || !return_requestsData.length) {
-    return res.status(400).json("Invalid or empty return_requestsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of return_requestsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "U")
-        .input("return_id", sql.NVarChar, item.return_id)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("order_number", sql.NVarChar, item.order_number)
-        .input("customer_name", sql.NVarChar, item.customer_name)
-        .input("product_id", sql.NVarChar, item.product_id)
-        .input("product_title", sql.NVarChar, item.product_title)
-        .input("return_reason", sql.NVarChar, item.return_reason)
-        .input("refund_amount", sql.Decimal(18, 2), item.refund_amount)
-        .input("requested_date", sql.DateTime, item.requested_date)
-        .input("return_status", sql.NVarChar, item.return_status)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("modified_by", sql.NVarChar, item.modified_by)
-        .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_return_requests @mode, @return_id, @order_id, @order_number, @customer_name, @product_id, @product_title, @return_reason, @refund_amount, @requested_date, @return_status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
-    }
-    res.status(200).json("return_requests data updated successfully");
-  } catch (err) {
-    console.error("Error in return_requestsLoopUpdate:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-// Auto-generated return_requestsLoopDelete API for sp_return_requests
-const return_requestsLoopDelete = async (req, res) => {
-  const return_requestsData = req.body.return_requestsData;
-  if (!return_requestsData || !return_requestsData.length) {
-    return res.status(400).json("Invalid or empty return_requestsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of return_requestsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "D")
-        .input("return_id", sql.NVarChar, item.return_id)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("product_id", sql.NVarChar, item.product_id)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_return_requests @mode, @return_id, @order_id, '', '', @product_id, '', '', 0, '', '', @company_code, @location_code, '', '', '', ''`);
-    }
-    res.status(200).json("return_requests data deleted successfully");
-  } catch (err) {
-    console.error("Error in return_requestsLoopDelete:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
@@ -6995,6 +6812,93 @@ const product_reviewsLoopDelete = async (req, res) => {
 
 //Code Ended By SakthiGanesh J on 10-12-2026
 
+//Code added By Dinesh Gokul on 10-12-2026
+const order_tracking_stepsGetAll = async (req, res) => {
+  const { order_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("order_id", sql.NVarChar, order_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_order_tracking_steps] @mode, 0, @order_id, '', '', '', '', 0, @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during order_tracking_stepsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getOrderStatus = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Order Status','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const ordersSearch = async (req, res) => {
+  const { search_text, order_status, company_code, location_code, user_id } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "S")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("recipient_name", sql.NVarChar, search_text || "")
+      .input(
+        "order_status",
+        sql.NVarChar,
+        order_status && order_status !== "All" ? order_status : ""
+      )
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_orders_hdr] @mode, '', '', @user_id, NULL, 0, 0, '', 0, 0, 0, 0, '', @recipient_name, '', '', '', '', @order_status, '', @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during ordersSearch:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const return_requestsGetAll = async (req, res) => {
+  const { order_id, created_by, return_status, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("order_id", sql.NVarChar, order_id || "")
+      .input(
+        "return_status",
+        sql.NVarChar,
+        return_status && return_status !== "All" ? return_status : ""
+      )
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .query(`EXEC [dbo].[sp_return_requests] @mode, '', @order_id, '', '', '', '', '', 0, NULL, @return_status, @company_code, @location_code, @created_by, NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during return_requestsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 10-12-2026
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
@@ -7113,9 +7017,6 @@ module.exports = {
   order_tracking_stepsInsert, 
   order_tracking_stepsUpdate, 
   order_tracking_stepsDelete,
-  order_tracking_stepsLoopInsert, 
-  order_tracking_stepsLoopUpdate, 
-  order_tracking_stepsLoopDelete,
   delivery_carriersInsert, 
   delivery_carriersUpdate, 
   delivery_carriersDelete,
@@ -7181,9 +7082,6 @@ module.exports = {
   return_requestsInsert, 
   return_requestsUpdate, 
   return_requestsDelete,
-  return_requestsLoopInsert,
-  return_requestsLoopUpdate,
-  return_requestsLoopDelete,
   offer_campaignsGet,
   store_settingsGet,
   productSearch,
@@ -7226,6 +7124,10 @@ module.exports = {
   footerTrustPillarUpdate,
   footerTrustPillarDelete,
   getAuthorizedBrands,
+  order_tracking_stepsGetAll,
+  getOrderStatus,
+  ordersSearch,
+  return_requestsGetAll,
   VAGetAll,
   getAnnouncementType,
   getLinkRoute,

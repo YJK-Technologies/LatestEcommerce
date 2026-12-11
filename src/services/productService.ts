@@ -91,6 +91,8 @@ export interface ProductSearchRow {
   subcategory_name?: string;
   in_stock?: boolean | number;
   stock_count?: number;
+  closing_qty?: number;
+  stock_qty?: number;
   is_best_seller?: boolean | number;
   is_new_arrival?: boolean | number;
   is_limited_offer?: boolean | number;
@@ -172,7 +174,12 @@ export function mapProductRow(row: ProductSearchRow, index = 0): Product {
   const price = Number(row.discounted_price ?? row.Item_std_sales_price) || 0;
   const mrp = Number(row.MRP_Price ?? row.MRP_price) || price;
   const discount = Number(row.discount_Percentage) || 0;
-  const stockCount = Number(row.stock_count) || 0;
+  const rawStock = row.closing_qty ?? row.stock_qty ?? row.stock_count;
+  const stockCount = Number(rawStock) || 0;
+  const inStock =
+    rawStock !== undefined && rawStock !== null
+      ? stockCount > 0
+      : Boolean(row.in_stock);
   const image = bufferToImageSrc(row.item_images);
   const tagStr = String(row.tag_name || "").trim();
 
@@ -188,7 +195,7 @@ export function mapProductRow(row: ProductSearchRow, index = 0): Product {
     discount,
     rating: 4.8,
     reviewsCount: 0,
-    inStock: Boolean(row.in_stock),
+    inStock,
     stockCount,
     isBestSeller: Boolean(row.is_best_seller),
     isNewArrival: Boolean(row.is_new_arrival),
@@ -299,6 +306,7 @@ export async function insertProductApi(
 
 export async function searchProductsAdmin(params: {
   searchText: string;
+  category?: string;
   company_code: string;
   location_code: string;
 }): Promise<Product[]> {
@@ -308,6 +316,7 @@ export async function searchProductsAdmin(params: {
       requiresAuth: false,
       body: JSON.stringify({
         Item_name: String(params.searchText ?? "").trim(),
+        Item_variant: String(params.category ?? "").trim(),
         company_code: String(params.company_code ?? "").trim(),
         location_code: String(params.location_code ?? "").trim(),
       }),
@@ -735,7 +744,10 @@ export async function fetchBestSellerProducts(
           ? res.recordset
           : [];
 
-    return rows.filter(Boolean).map((row, idx) => mapProductRow(row, idx));
+    return rows
+      .filter(Boolean)
+      .map((row, idx) => mapProductRow(row, idx))
+      .filter((p) => p.stockCount > 0);
   } catch (err) {
     console.error("Error in fetchBestSellerProducts:", err);
     return [];
@@ -764,7 +776,10 @@ export async function fetchNewArrivalProducts(
           ? res.recordset
           : [];
 
-    return rows.filter(Boolean).map((row, idx) => mapProductRow(row, idx));
+    return rows
+      .filter(Boolean)
+      .map((row, idx) => mapProductRow(row, idx))
+      .filter((p) => p.stockCount > 0);
   } catch (err) {
     console.error("Error in fetchNewArrivalProducts:", err);
     return [];
@@ -787,7 +802,7 @@ export async function fetchRecentlyViewedProducts(
 
   if (!res.success || !Array.isArray(res.rows)) return [];
 
-  return res.rows.map((row, idx) =>
-    mapProductRow(row as ProductSearchRow, idx)
-  );
+  return res.rows
+    .map((row, idx) => mapProductRow(row as ProductSearchRow, idx))
+    .filter((p) => p.stockCount > 0);
 }

@@ -58,6 +58,7 @@ import {
   OrderStatusOption,
 } from '../services/attributeMasterService';
 import { resolveImageLocation } from "../services/imageLocationService";
+import { insertPaymentTransactionApi } from '../services/paymentTransactionService';
 
 export function normalizeGalleryImage(rawImage: unknown): string {
   return resolveImageLocation(rawImage, "product_gallery");
@@ -204,7 +205,8 @@ interface ShopContextType {
     shipping_fee: number;
     tax_amount: number;
     total_amount: number;
-  }
+  },
+  transactionRef?: string
 ) => Promise<Order | null>;
   cancelOrder: (orderId: string) => Promise<void>;
   returnOrder: (orderId: string) => void;
@@ -1551,7 +1553,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
     ];
 
-    if (status === 'Cancelled' || status === 'Returned' || status === 'Refunded') {
+    if (
+      status === 'Cancelled' ||
+      status === 'Returned' ||
+      status === 'Refunded' ||
+      status === 'Replaced'
+    ) {
       baseSteps.push({
         status: `Order ${status}`,
         date: modifiedDateStr || 'Updated',
@@ -1559,7 +1566,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description:
           status === 'Cancelled'
             ? 'Order cancelled. Refund initiated to original payment source.'
-            : `Order marked as ${status}.`,
+            : status === 'Replaced'
+              ? 'Replacement item delivered and request closed.'
+              : `Order marked as ${status}.`,
       });
     }
 
@@ -1707,7 +1716,8 @@ const placeOrder = async (
       shipping_fee: number;
       tax_amount: number;
       total_amount: number;
-    }
+    },
+    transactionRef?: string
   ): Promise<Order | null> => {
     const isDirectBuyNow = Boolean(buyNowItem);
     const checkoutItems: CartItem[] = buyNowItem ? [buyNowItem] : cart;
@@ -1796,7 +1806,7 @@ const placeOrder = async (
           recipient_phone: deliveryAddress?.phone || authUser?.phone || '',
           delivery_speed: speed,
           payment_method: paymentMethod,
-          payment_status: isCod ? 'Pending' : 'Paid',
+          payment_status: 'Pending',
           order_status: 'Order Placed',
           estimated_delivery: estimatedDelivery,
           company_code: activeCompanyCode,
@@ -1823,6 +1833,45 @@ const placeOrder = async (
         return null;
       }
 
+      const createdOrderId = String(apiRes.order_id || '').trim();
+ const cleanedTxnRef = String(transactionRef || '').trim();
+
+ if (createdOrderId && cleanedTxnRef) {
+   try {
+     const payRes = await insertPaymentTransactionApi({
+       payment_id: '',
+       transaction_ref: cleanedTxnRef,
+       order_id: createdOrderId,
+       order_number: orderNumber,
+       currency,
+       customer_name: deliveryAddress?.name || authUser?.name || 'Customer',
+       payment_method: paymentMethod,
+       transaction_amount: finalTotal,
+       transaction_date: nowIso,
+       transaction_status: 'Pending',
+       company_code: activeCompanyCode,
+       location_code: activeLocationCode,
+       created_by: authUser?.id || 'GUEST',
+       created_date: nowIso,
+     });
+
+     if (!payRes.success) {
+       showToast(
+         'Payment Log Warning',
+         payRes.message || 'Order placed, but payment transaction log needs attention',
+         'error'
+       );
+     }
+   } catch (payErr) {
+     console.error('Error inserting payment transaction:', payErr);
+     showToast(
+       'Payment Log Error',
+       (payErr as Error).message || 'Could not record payment transaction',
+       'error'
+     );
+   }
+ }
+
       const newOrder: Order = {
         id: apiRes.order_id || 'ord-' + Date.now(),
         orderNumber,
@@ -1837,7 +1886,7 @@ const placeOrder = async (
         deliveryAddress,
         deliverySpeed: speed,
         paymentMethod,
-        paymentStatus: isCod ? 'Pending' : 'Paid',
+        paymentStatus: 'Pending',
         status: 'Order Placed',
         estimatedDelivery,
         trackingSteps: [

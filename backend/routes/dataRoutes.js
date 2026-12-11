@@ -186,9 +186,6 @@ router.post("/couponsLoopDelete", dataController.couponsLoopDelete);
 router.post("/payment_transactionsInsert", dataController.payment_transactionsInsert);
 router.post("/payment_transactionsUpdate", dataController.payment_transactionsUpdate);
 router.post("/payment_transactionsDelete", dataController.payment_transactionsDelete);
-router.post("/payment_transactionsLoopInsert", dataController.payment_transactionsLoopInsert);
-router.post("/payment_transactionsLoopUpdate", dataController.payment_transactionsLoopUpdate);
-router.post("/payment_transactionsLoopDelete", dataController.payment_transactionsLoopDelete);
 router.post("/return_requestsInsert", dataController.return_requestsInsert);
 router.post("/return_requestsUpdate", dataController.return_requestsUpdate);
 router.post("/return_requestsDelete", dataController.return_requestsDelete);
@@ -266,6 +263,10 @@ router.post("/product_reviewsGetByProduct", dataController.product_reviewsGetByP
 router.post("/inventoryItemStock", dataController.inventoryItemStock);
 router.post("/product_reviewsGetAll", dataController.  product_reviewsGetAll);
 router.post("/product_reviewsRatingSummary", dataController.  product_reviewsRatingSummary);
+router.post("/getReturnStatus", dataController.  getReturnStatus);
+router.post("/payment_transactionsGetAll", dataController.payment_transactionsGetAll);
+router.post("/payment_transactionsSearch", dataController.payment_transactionsSearch);
+router.post("/getNotificationTypes", dataController.getNotificationTypes);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

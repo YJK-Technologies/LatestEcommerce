@@ -2923,7 +2923,7 @@ export const AdminSubcategoriesModule: React.FC = () => {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Layers className="w-4 h-4 text-indigo-600" />
-                Create Subcategory
+                Add Subcategory
               </h3>
               <button
                 onClick={() => setIsAddOpen(false)}
@@ -2984,7 +2984,7 @@ export const AdminSubcategoriesModule: React.FC = () => {
                   disabled={isSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {isSaving ? 'Saving...' : 'Create Subcategory'}
+                  {isSaving ? 'Saving...' : 'Add Subcategory'}
                 </button>
               </div>
             </form>
@@ -2998,7 +2998,7 @@ export const AdminSubcategoriesModule: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Edit Subcategory
+                Update Subcategory
               </h3>
               <button
                 onClick={() => setEditingSub(null)}
@@ -3059,7 +3059,7 @@ export const AdminSubcategoriesModule: React.FC = () => {
                   disabled={isEditingSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {isEditingSaving ? 'Saving...' : 'Save Changes'}
+                  {isEditingSaving ? 'Updating...' : 'Update Subcategory'}
                 </button>
               </div>
             </form>

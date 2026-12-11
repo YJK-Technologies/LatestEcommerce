@@ -186,9 +186,6 @@ router.post("/couponsLoopDelete", dataController.couponsLoopDelete);
 router.post("/payment_transactionsInsert", dataController.payment_transactionsInsert);
 router.post("/payment_transactionsUpdate", dataController.payment_transactionsUpdate);
 router.post("/payment_transactionsDelete", dataController.payment_transactionsDelete);
-router.post("/payment_transactionsLoopInsert", dataController.payment_transactionsLoopInsert);
-router.post("/payment_transactionsLoopUpdate", dataController.payment_transactionsLoopUpdate);
-router.post("/payment_transactionsLoopDelete", dataController.payment_transactionsLoopDelete);
 router.post("/return_requestsInsert", dataController.return_requestsInsert);
 router.post("/return_requestsUpdate", dataController.return_requestsUpdate);
 router.post("/return_requestsDelete", dataController.return_requestsDelete);
@@ -271,6 +268,15 @@ router.post("/getProductsByBrand", dataController.  getProductsByBrand);
 router.post("/product_reviewsRatingFilter", dataController.  product_reviewsRatingFilter);
 router.post("/getInventoryToggleFilter", dataController.  getInventoryToggleFilter);
 router.post("/getProductPriceFilter", dataController.  getProductPriceFilter);
+router.post("/getProductsByCategory", dataController.  getProductsByCategory);
+router.post("/EcommerceCustomer", dataController.  EcommerceCustomer);
+router.post("/updateECMembershipTier", dataController.  updateECMembershipTier);
+router.post("/searchEcommerceCustomer", dataController.  searchEcommerceCustomer);
+router.post("/getUserTrendingSearches", dataController.  getUserTrendingSearches);
+router.post("/getReturnStatus", dataController.  getReturnStatus);
+router.post("/payment_transactionsGetAll", dataController.payment_transactionsGetAll);
+router.post("/payment_transactionsSearch", dataController.payment_transactionsSearch);
+router.post("/getNotificationTypes", dataController.getNotificationTypes);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

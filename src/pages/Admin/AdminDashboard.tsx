@@ -384,7 +384,10 @@ export const AdminDashboard: React.FC = () => {
   // Computed KPI Metrics for Module 1: Dashboard
   const totalRevenue = orders.reduce((acc, o) => acc + o.totalAmount, 0);
   const pendingOrders = orders.filter(
-    (o) => !['Delivered', 'Cancelled', 'Refunded'].includes(o.status)
+    (o) =>
+      !['Delivered', 'Cancelled', 'Returned', 'Refunded', 'Replaced'].includes(
+        o.status
+      )
   ).length;
   const deliveredOrders = orders.filter((o) => o.status === 'Delivered').length;
   const cancelledOrders = orders.filter((o) => o.status === 'Cancelled').length;

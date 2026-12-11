@@ -827,3 +827,37 @@ export async function fetchProductListingCategoriesApi(
     return [];
   }
 }
+
+export async function fetchProductsByCategoryApi(params: {
+  category_code: string;
+  company_code: string;
+  location_code: string;
+}): Promise<string[]> {
+  try {
+    const res = await apiRequest<
+      | Array<{ Item_code?: string }>
+      | { success?: boolean; data?: Array<{ Item_code?: string }> }
+    >('/getProductsByCategory', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        category_code: String(params.category_code || '').trim(),
+        company_code: String(params.company_code || '').trim(),
+        location_code: String(params.location_code || '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+    return rows
+      .map((r) => String(r.Item_code ?? '').trim().toLowerCase())
+      .filter((code) => code.length > 0);
+  } catch (err) {
+    console.error('Error fetching products by category:', err);
+    return [];
+  }
+}

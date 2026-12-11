@@ -7,62 +7,124 @@ import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi,
 import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
 import { NotificationMasterItem, fetchAllNotificationMastersApi, insertNotificationMasterApi, updateNotificationMasterApi, deleteNotificationMasterApi, } from '../../services/notificationMasterService';
 import { ServiceablePincodeItem, fetchAllServiceablePincodesApi, insertServiceablePincodeApi, updateServiceablePincodeApi, deleteServiceablePincodeApi, } from '../../services/serviceablePincodeService';
-import {
-  AnnouncementBarItem,
-  insertAnnouncementBarApi,
-  updateAnnouncementBarApi,
-  deleteAnnouncementBarApi,
-  searchAnnouncementBarsApi
-} from '../../services/announcementBarService';
-import {
-  FooterMenuSectionItem,
-  insertFooterMenuSectionApi,
-  updateFooterMenuSectionApi,
-  deleteFooterMenuSectionApi,
-  searchFooterMenuSectionsApi,
-  FooterMenuItem,
-  insertFooterMenuItemApi,
-  updateFooterMenuItemApi,
-  deleteFooterMenuItemApi,
-  searchFooterMenuItemsApi
-} from '../../services/footerMenuService';
-import {
-  FooterTrustPillarItem,
-  insertFooterTrustPillarApi,
-  updateFooterTrustPillarApi,
-  deleteFooterTrustPillarApi,
-  searchFooterTrustPillarsApi
-} from '../../services/footerTrustPillarService';
-import {
-  fetchAnnouncementTypeMaster,
-  fetchNavigationTypeMaster,
-  fetchLinkRouteMaster,
-  fetchStatusMaster,
-  AttributeOption,
-  fetchIconNameMaster,
-} from '../../services/attributeMasterService';
-import {
-  fetchFooterMenuSectionDropdownApi,
-  FooterSectionOption,
-} from '../../services/footerMenuService';
-import {
-  fetchValidCouponDropdownApi,
-  ValidCouponOption,
-} from '../../services/couponService';
-import {
-  ReturnRequestRecord,
-  searchReturnRequestsApi,
-  updateReturnRequestApi,
-  deleteReturnRequestApi,
-} from '../../services/returnRequestService';
+import {AnnouncementBarItem,insertAnnouncementBarApi,updateAnnouncementBarApi,deleteAnnouncementBarApi,searchAnnouncementBarsApi} from '../../services/announcementBarService';
+import {FooterMenuSectionItem,insertFooterMenuSectionApi,updateFooterMenuSectionApi,deleteFooterMenuSectionApi,searchFooterMenuSectionsApi,FooterMenuItem,insertFooterMenuItemApi,
+  updateFooterMenuItemApi,deleteFooterMenuItemApi,searchFooterMenuItemsApi} from '../../services/footerMenuService';
+import {FooterTrustPillarItem,insertFooterTrustPillarApi,updateFooterTrustPillarApi,deleteFooterTrustPillarApi,searchFooterTrustPillarsApi} from '../../services/footerTrustPillarService';
+import {fetchAnnouncementTypeMaster,fetchNavigationTypeMaster,fetchLinkRouteMaster,fetchStatusMaster,AttributeOption,fetchIconNameMaster,} from '../../services/attributeMasterService';
+import {fetchFooterMenuSectionDropdownApi,FooterSectionOption,} from '../../services/footerMenuService';
+import {fetchValidCouponDropdownApi,ValidCouponOption,} from '../../services/couponService';
+import {ReturnRequestRecord,searchReturnRequestsApi,updateReturnRequestApi,deleteReturnRequestApi,} from '../../services/returnRequestService';
+import {ProductReviewItem,fetchAllProductReviewsApi,updateProductReviewApi,deleteProductReviewApi,} from '../../services/productReviewService';
 
 export const AdminReviewsModule: React.FC = () => {
-  const { adminReviews, adminModerateReview, adminDeleteReview } = useShop();
+  const { storeSettings, authUser, showToast } = useShop();
+
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string }).userCompanyCode ||
+    (storeSettings as { companyCode?: string }).companyCode ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string }).userLocationCode ||
+    (storeSettings as { locationCode?: string }).locationCode ||
+    INSERT_CONFIG.location_code;
+
+  const [reviews, setReviews] = useState<ProductReviewItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'All' | 'Approved' | 'Pending' | 'Hidden'>('All');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
-  const visible = adminReviews.filter((r) =>
-    statusFilter === 'All' ? true : (r.status || 'Approved') === statusFilter
+  const loadReviews = useCallback(async () => {
+    if (!companyCode || !locationCode) return;
+    setLoading(true);
+    try {
+      const list = await fetchAllProductReviewsApi({
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setReviews(list);
+    } finally {
+      setLoading(false);
+    }
+  }, [companyCode, locationCode]);
+
+  useEffect(() => {
+    loadReviews();
+  }, [loadReviews]);
+
+  const handleModerate = async (
+    rev: ProductReviewItem,
+    nextStatus: 'Approved' | 'Pending' | 'Hidden',
+    nextReply?: string
+  ) => {
+    setBusyId(rev.review_id);
+    try {
+      const res = await updateProductReviewApi({
+        review_id: rev.review_id,
+        product_id: rev.product_id,
+        user_id: rev.user_id,
+        reviewer_name: rev.reviewer_name,
+        reviewer_avatar: rev.reviewer_avatar || '',
+        rating_score: rev.rating_score,
+        review_date_display: rev.review_date_iso || new Date().toISOString(),
+        review_title: rev.review_title,
+        review_comment: rev.review_comment,
+        verified_purchase: rev.verified_purchase ? 1 : 0,
+        helpful_count: rev.helpful_count,
+        moderation_status: nextStatus,
+        admin_reply: nextReply !== undefined ? nextReply : rev.admin_reply || '',
+        company_code: companyCode,
+        location_code: locationCode,
+        modified_by: authUser?.id || 'ADMIN',
+        modified_date: new Date().toISOString(),
+      });
+
+      if (!res.success) {
+        showToast('Update Failed', res.message, 'error');
+        return;
+      }
+
+      showToast(
+        nextReply !== undefined ? 'Reply Posted' : 'Review Updated',
+        nextReply !== undefined
+          ? 'Official reply saved and visible to customers'
+          : `Review marked as ${nextStatus}`,
+        'success'
+      );
+      await loadReviews();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (rev: ProductReviewItem) => {
+    if (!window.confirm(`Delete review by ${rev.reviewer_name}?`)) return;
+    setBusyId(rev.review_id);
+    try {
+      const res = await deleteProductReviewApi({
+        review_id: rev.review_id,
+        product_id: rev.product_id,
+        user_id: rev.user_id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+
+      if (!res.success) {
+        showToast('Delete Failed', res.message, 'error');
+        return;
+      }
+
+      showToast('Review Deleted', 'Review removed permanently', 'info');
+      await loadReviews();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const visible = reviews.filter((r) =>
+    statusFilter === 'All' ? true : (r.moderation_status || 'Approved') === statusFilter
   );
 
   return (
@@ -72,120 +134,171 @@ export const AdminReviewsModule: React.FC = () => {
           {(['All', 'Approved', 'Pending', 'Hidden'] as const).map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setStatusFilter(tab)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${statusFilter === tab
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                statusFilter === tab
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
             >
               {tab}
             </button>
           ))}
         </div>
-        <span className="text-xs text-slate-500">
-          {adminReviews.length} total customer reviews in moderation queue
-        </span>
+
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-slate-500">
+            {reviews.length} total customer reviews
+          </span>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={loadReviews}
+            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
-      <div className="space-y-3">
-        {visible.map((rev) => {
-          const st = rev.status || 'Approved';
-          return (
-            <div
-              key={rev.id}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      {rev.userName}
-                    </span>
-                    <span className="text-[11px] text-amber-500 font-bold flex items-center gap-0.5">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                      {rev.rating}.0
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${st === 'Approved'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : st === 'Pending'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-slate-200 text-slate-600'
+      {loading && reviews.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
+          Loading customer reviews...
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
+          No reviews found in this category.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {visible.map((rev) => {
+            const st = rev.moderation_status || 'Approved';
+            const isBusy = busyId === rev.review_id;
+
+            return (
+              <div
+                key={rev.review_id}
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        {rev.reviewer_name}
+                      </span>
+                      <span className="text-[11px] text-amber-500 font-bold flex items-center gap-0.5">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        {rev.rating_score}.0
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          st === 'Approved'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : st === 'Pending'
+                              ? 'bg-amber-100 text-amber-700'
+                              : 'bg-slate-200 text-slate-600'
                         }`}
-                    >
-                      {st}
-                    </span>
+                      >
+                        {st}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-indigo-600 font-semibold mt-0.5">
+                      {rev.product_title || rev.product_id} ({rev.product_id}) · {rev.review_date_display}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-indigo-600 font-semibold mt-0.5">
-                    {rev.productTitle || rev.productId} · {rev.date}
+
+                  <div className="flex items-center gap-2 text-xs">
+                    {st !== 'Approved' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleModerate(rev, 'Approved')}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Approve
+                      </button>
+                    )}
+
+                    {st !== 'Hidden' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleModerate(rev, 'Hidden')}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <EyeOff className="w-3.5 h-3.5" />
+                        Hide
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleDelete(rev)}
+                      className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
+                      title="Delete Review"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                    {rev.review_title}
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                    {rev.review_comment}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs">
+                {rev.admin_reply && (
+                  <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-xs">
+                    <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                      Official Store Reply:
+                    </span>{' '}
+                    <span className="text-slate-700 dark:text-slate-300">{rev.admin_reply}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-1">
+                  <input
+                    type="text"
+                    disabled={isBusy}
+                    value={replyDrafts[rev.review_id] ?? ''}
+                    onChange={(e) =>
+                      setReplyDrafts((prev) => ({ ...prev, [rev.review_id]: e.target.value }))
+                    }
+                    placeholder="Write an official store response..."
+                    className="flex-1 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+                  />
                   <button
-                    onClick={() => adminModerateReview(rev.id, 'Approved', rev.adminReply)}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold flex items-center gap-1 cursor-pointer"
+                    type="button"
+                    disabled={isBusy}
+                    onClick={async () => {
+                      const text = replyDrafts[rev.review_id]?.trim();
+                      if (!text) return;
+                      await handleModerate(
+                        rev,
+                        st === 'Hidden' ? 'Hidden' : 'Approved',
+                        text
+                      );
+                      setReplyDrafts((prev) => ({ ...prev, [rev.review_id]: '' }));
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Approve
-                  </button>
-                  <button
-                    onClick={() => adminModerateReview(rev.id, 'Hidden', rev.adminReply)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <EyeOff className="w-3.5 h-3.5" />
-                    Hide
-                  </button>
-                  <button
-                    onClick={() => adminDeleteReview(rev.id)}
-                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Post Reply</span>
                   </button>
                 </div>
               </div>
-
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">{rev.title}</h4>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{rev.comment}</p>
-              </div>
-
-              {rev.adminReply && (
-                <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-xs">
-                  <span className="font-bold text-indigo-700 dark:text-indigo-300">
-                    Official YJK Reply:
-                  </span>{' '}
-                  <span className="text-slate-700 dark:text-slate-300">{rev.adminReply}</span>
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-1">
-                <input
-                  type="text"
-                  value={replyDrafts[rev.id] ?? ''}
-                  onChange={(e) =>
-                    setReplyDrafts((prev) => ({ ...prev, [rev.id]: e.target.value }))
-                  }
-                  placeholder="Write an official YJK Concierge response..."
-                  className="flex-1 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
-                />
-                <button
-                  onClick={() => {
-                    const text = replyDrafts[rev.id]?.trim();
-                    if (!text) return;
-                    adminModerateReview(rev.id, 'Approved', text);
-                    setReplyDrafts((prev) => ({ ...prev, [rev.id]: '' }));
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Post Reply</span>
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

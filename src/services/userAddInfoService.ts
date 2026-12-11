@@ -23,3 +23,27 @@ export async function updateUserAddInfoApi(
     body: JSON.stringify(payload),
   });
 }
+
+export async function fetchUserAddInfoApi(payload: {
+  user_code: string;
+  company_code: string;
+  location_code: string;
+}): Promise<{
+  success: boolean;
+  data: Record<string, unknown> | null;
+}> {
+  const res = await apiRequest<{
+    success?: boolean;
+    data?: Record<string, unknown>[];
+  }>("/userAddInfoGetAll", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  return {
+    success: Boolean(res?.success),
+    data: rows[0] || null,
+  };
+}

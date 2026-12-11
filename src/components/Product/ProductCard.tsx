@@ -21,11 +21,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     addToCart,
     cart,
     toggleWishlist,
+    refreshWishlist,
     isInWishlist,
     addToCompare,
     isInCompare,
     setQuickViewProduct,
     formatPrice,
+    isAuthenticated,
     authUser,
     showToast,
   } = useShop();
@@ -40,33 +42,34 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     e.stopPropagation();
     if (isWishlistBusy) return;
 
-    // Already in wishlist -> remove/toggle locally
-    if (isFavorited) {
-      toggleWishlist(product);
-      return;
-    }
-
     setIsWishlistBusy(true);
     try {
-      const actorId = String(authUser?.id || authUser?.email || 'GUEST').trim();
-      const apiRes = await insertWishlistItemApi({
-        product_id: String(product.id),
-        user_id: actorId,
-        Type: 'WISHLIST',
-        added_price: product.price,
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
-        created_by: actorId,
-        created_date: new Date().toISOString(),
-      });
-
-      if (!apiRes.success) {
-        showToast?.('Wishlist Error', apiRes.message, 'error');
+      if (isFavorited) {
+        // Already in wishlist -> deletes from backend via ShopContext
+        await toggleWishlist(product);
         return;
       }
 
-      toggleWishlist(product);
-      showToast?.('Saved to Wishlist', `${product.title} added to your wishlist`, 'success');
+      // Not in wishlist -> insert into backend, then sync wishlist_id
+      if (isAuthenticated && authUser?.id) {
+        const res = await insertWishlistItemApi({
+          product_id: product.id,
+          user_id: authUser.id,
+          Type: 'WISHLIST',
+          added_price: product.price,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+          created_by: authUser.id,
+        });
+        if (!res.success) {
+          showToast('Wishlist Error', res.message, 'error');
+          return;
+        }
+        await refreshWishlist();
+        showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
+      } else {
+        await toggleWishlist(product);
+      }
     } finally {
       setIsWishlistBusy(false);
     }
@@ -198,9 +201,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <button
               type="button"
               onClick={(e) => {
-                e.stopPropagation();
-                addToCart(product);
-              }}
+              e.stopPropagation();
+              addToCart(
+                product,
+                1,
+                product.colors?.[0]?.name || '',
+                product.sizes?.[0] || '',
+                product.storage?.[0] || ''
+              );
+            }}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-all shadow-xs cursor-pointer"
             >
               {cartItem ? (
@@ -337,7 +346,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              addToCart(product);
+              addToCart(
+                product,
+                1,
+                product.colors?.[0]?.name || '',
+                product.sizes?.[0] || '',
+                product.storage?.[0] || ''
+              );
             }}
             className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-800 dark:text-slate-200 text-xs font-semibold transition-all duration-200 cursor-pointer group-hover:bg-indigo-600 group-hover:text-white shadow-xs"
           >

@@ -1,23 +1,19 @@
+// Footer.tsx
 import React, { useState, useEffect } from 'react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { getStoreSettingsApi } from '../../services/storeSettingsService';
 import { useShop } from '../../context/ShopContext';
-import {
-  ShieldCheck,
-  Truck,
-  RotateCcw,
-  CreditCard,
-  ChevronUp,
-  ArrowRight,
-  Sparkles,
-} from 'lucide-react';
+import {ShieldCheck,Truck,RotateCcw,CreditCard,ChevronUp,ArrowRight,Sparkles,} from 'lucide-react';
 
 export const Footer: React.FC = () => {
 const { navigate, showToast, storeSettings } = useShop();
   const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [brandName, setBrandName] = useState(storeSettings?.storeName || 'YJK');
+  const [brandName, setBrandName] = useState(storeSettings?.storeName || '');
   const [brandLogo, setBrandLogo] = useState<string>(
-    (storeSettings as any)?.companyLogo || ''
+    (storeSettings as { companyLogo?: string })?.companyLogo || ''
+  );
+  const [brandDescription, setBrandDescription] = useState<string>(
+    (storeSettings as { companyDescription?: string })?.companyDescription || ''
   );
 
   useEffect(() => {
@@ -27,12 +23,25 @@ const { navigate, showToast, storeSettings } = useShop();
         if (!active || !data) return;
         if (data.storeName) setBrandName(data.storeName);
         if (data.companyLogo) setBrandLogo(data.companyLogo);
+        if (data.companyDescription) setBrandDescription(data.companyDescription);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (storeSettings?.storeName) setBrandName(storeSettings.storeName);
+    if ((storeSettings as { companyLogo?: string })?.companyLogo) {
+      setBrandLogo((storeSettings as { companyLogo?: string }).companyLogo || '');
+    }
+    if ((storeSettings as { companyDescription?: string })?.companyDescription) {
+      setBrandDescription(
+        (storeSettings as { companyDescription?: string }).companyDescription || ''
+      );
+    }
+  }, [storeSettings]);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -133,32 +142,11 @@ const { navigate, showToast, storeSettings } = useShop();
                 {brandName}
               </span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed mb-4 max-w-sm">
-              The premier grand e-commerce destination in South Asia, unifying authentic global technology, runway couture, master horology, and architectural home living.
-            </p>
-
-            {/* Newsletter */}
-            <form onSubmit={handleSubscribe} className="space-y-2">
-              <span className="text-xs font-semibold text-slate-200 block">
-                Join YJK Private Client Newsletter
-              </span>
-              <div className="flex max-w-sm rounded-xl overflow-hidden border border-slate-800 bg-slate-900 focus-within:border-indigo-500">
-                <input
-                  type="email"
-                  placeholder="Enter your VIP email address..."
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  className="bg-transparent px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none flex-1"
-                />
-                <button
-                  type="submit"
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
-                >
-                  <span>Join</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </form>
+            {brandDescription && (
+              <p className="text-xs text-slate-400 leading-relaxed mb-4 max-w-sm">
+                {brandDescription}
+              </p>
+            )}
           </div>
 
           {/* Col 2 */}

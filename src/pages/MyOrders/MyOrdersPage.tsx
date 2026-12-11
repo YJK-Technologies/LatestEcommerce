@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Order } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
@@ -20,18 +20,26 @@ import {
 
 export const MyOrdersPage: React.FC = () => {
   const {
-    orders,
-    cancelOrder,
-    returnOrder,
-    addToCart,
-    formatPrice,
-    navigate,
-    showToast,
-  } = useShop();
+  orders,
+  ordersLoading,
+  refreshOrders,
+  cancelOrder,
+  returnOrder,
+  addToCart,
+  formatPrice,
+  navigate,
+  showToast,
+} = useShop();
 
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'delivered' | 'cancelled'>('all');
   const [searchOrderQuery, setSearchOrderQuery] = useState('');
   const [selectedTrackingOrder, setSelectedTrackingOrder] = useState<Order | null>(null);
+
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+
+useEffect(() => {
+  refreshOrders();
+}, []);
 
   // Filter orders
   const filteredOrders = orders.filter((order) => {
@@ -142,7 +150,11 @@ export const MyOrdersPage: React.FC = () => {
       </div>
 
       {/* Order Cards List */}
-      {filteredOrders.length === 0 ? (
+      {ordersLoading && orders.length === 0 ? (
+        <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+          Loading your orders and shipment details...
+        </div>
+      ) : filteredOrders.length === 0 ? (
         <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
           <Package className="w-12 h-12 text-slate-400 mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -194,7 +206,8 @@ export const MyOrdersPage: React.FC = () => {
                       Ship To
                     </span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[150px] block">
-                      {order.deliveryAddress.name} ({order.deliveryAddress.city})
+                      {order.deliveryAddress?.name}
+{order.deliveryAddress?.city ? ` (${order.deliveryAddress.city})` : ''}
                     </span>
                   </div>
                 </div>
@@ -287,14 +300,23 @@ export const MyOrdersPage: React.FC = () => {
                   </button>
 
                   {/* Cancel or Return buttons */}
-                  {['Order Placed', 'Confirmed', 'Processing'].includes(order.status) && (
-                    <button
-                      onClick={() => cancelOrder(order.id)}
-                      className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/40 text-xs font-semibold cursor-pointer"
-                    >
-                      Cancel Order
-                    </button>
-                  )}
+             {['Order Placed', 'Confirmed', 'Processing'].includes(order.status) && (
+               <button
+                 type="button"
+                 disabled={cancellingOrderId === order.id}
+                 onClick={async () => {
+                   setCancellingOrderId(order.id);
+                   try {
+                     await cancelOrder(order.id);
+                   } finally {
+                     setCancellingOrderId(null);
+                   }
+                 }}
+                 className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/40 disabled:opacity-50 text-xs font-semibold cursor-pointer"
+               >
+                 {cancellingOrderId === order.id ? 'Cancelling...' : 'Cancel Order'}
+               </button>
+             )}
 
                   {order.status === 'Delivered' && (
                     <button

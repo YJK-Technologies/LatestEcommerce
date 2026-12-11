@@ -155,6 +155,7 @@ export interface Coupon {
   terms: string;
   category?: string;
   active?: boolean;
+  showSuggestion?: boolean;
 }
 
 export interface Review {

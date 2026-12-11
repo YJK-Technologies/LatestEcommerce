@@ -6,6 +6,7 @@ import { fetchUserCustomerDetails } from '../../services/addressService';
 import { getStoreSettingsApi } from '../../services/storeSettingsService';
 import { useShop } from '../../context/ShopContext';
 import {Search,MapPin,Heart,ShoppingBag,Bell,User,Sun,Moon,ChevronDown,Layers,Sparkles,Percent,SlidersHorizontal,ShieldCheck,Package,HelpCircle,X,ArrowRight,TrendingUp,Clock,LogOut,LogIn,} from 'lucide-react';
+import {AnnouncementBarItem,fetchActiveAnnouncementBarsApi,} from '../../services/announcementBarService';
 
 export const Header: React.FC = () => {
   const {
@@ -54,6 +55,48 @@ export const Header: React.FC = () => {
   const [brandLogo, setBrandLogo] = useState<string>(
     (storeSettings as any)?.companyLogo || ''
   );
+
+  const [announcements, setAnnouncements] = useState<AnnouncementBarItem[]>([]);
+  const [activeAnnIdx, setActiveAnnIdx] = useState(0);
+
+  const activeCompanyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string })?.userCompanyCode ||
+    (storeSettings as { companyCode?: string })?.companyCode ||
+    INSERT_CONFIG.company_code;
+
+  const activeLocationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string })?.userLocationCode ||
+    (storeSettings as { locationCode?: string })?.locationCode ||
+    INSERT_CONFIG.location_code;
+
+  useEffect(() => {
+    if (!activeCompanyCode || !activeLocationCode) return;
+    let active = true;
+
+    fetchActiveAnnouncementBarsApi({
+      company_code: activeCompanyCode,
+      location_code: activeLocationCode,
+    }).then((list) => {
+      if (!active) return;
+      setAnnouncements(list);
+      setActiveAnnIdx(0);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [activeCompanyCode, activeLocationCode]);
+
+  // Auto-rotate announcements every 5 seconds when multiple active rows exist
+  useEffect(() => {
+    if (announcements.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveAnnIdx((prev) => (prev + 1) % announcements.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [announcements.length]);
+
+  const currentAnnouncement = announcements[activeAnnIdx] || null;
 
   const [failedCatImages, setFailedCatImages] = useState<Record<string, boolean>>({});
 
@@ -333,50 +376,66 @@ export const Header: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
       {/* Top Announcement Bar */}
-      <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
-            <span className="flex items-center gap-1 font-semibold text-amber-400 shrink-0">
-              <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> Grand Festive Gala
-            </span>
-            <span className="hidden md:inline text-slate-300 truncate">
-              Use code <strong className="text-white underline decoration-amber-400">FESTIVAL50</strong> for up to ₹7,500 instant discount on flagships.
-            </span>
-            <span className="hidden lg:inline text-slate-400">·</span>
-            <span className="hidden lg:inline text-slate-300 truncate">
-              Complimentary White-Glove Delivery over ₹1,000
-            </span>
-          </div>
+      {currentAnnouncement && (
+        <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-6">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
+              {currentAnnouncement.announcement_title && (
+                <span className="flex items-center gap-1 font-semibold text-amber-400 shrink-0">
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  {currentAnnouncement.announcement_title}
+                </span>
+              )}
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0 text-slate-300">
-            <button
-              type="button"
-              onClick={() => navigate('offers')}
-              className="hover:text-amber-300 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Today&apos;s Deals
-            </button>
-            <span className="text-slate-600">|</span>
-            <button
-              type="button"
-              onClick={toggleCurrency}
-              className="hover:text-white transition-colors cursor-pointer font-medium whitespace-nowrap"
-              title="Switch Currency"
-            >
-              <span className="hidden sm:inline">Currency: </span>
-              <span className="text-white font-bold">{currency}</span>
-            </button>
-            <span className="hidden sm:inline text-slate-600">|</span>
-            <button
-              type="button"
-              onClick={() => navigate('support')}
-              className="hover:text-white transition-colors cursor-pointer hidden sm:inline whitespace-nowrap"
-            >
-              24/7 Concierge
-            </button>
+              {currentAnnouncement.announcement_message && (
+                <span className="hidden md:inline text-slate-300 truncate">
+                  {currentAnnouncement.announcement_message}
+                </span>
+              )}
+
+              {currentAnnouncement.coupon_code && (
+                <>
+                  <span className="hidden lg:inline text-slate-400">·</span>
+                  <span className="hidden sm:inline text-slate-300 shrink-0">
+                    Code:{' '}
+                    <strong className="text-white underline decoration-amber-400 font-mono">
+                      {currentAnnouncement.coupon_code}
+                    </strong>
+                  </span>
+                </>
+              )}
+
+              {currentAnnouncement.link_text && currentAnnouncement.link_route && (
+                <button
+                  type="button"
+                  onClick={() => navigate(currentAnnouncement.link_route)}
+                  className="text-amber-300 hover:text-amber-200 font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ml-1"
+                >
+                  {currentAnnouncement.link_text} →
+                </button>
+              )}
+            </div>
+
+            {announcements.length > 1 && (
+              <div className="flex items-center gap-1 shrink-0">
+                {announcements.map((item, idx) => (
+                  <button
+                    key={item.announcement_id}
+                    type="button"
+                    onClick={() => setActiveAnnIdx(idx)}
+                    aria-label={`Show announcement ${idx + 1}`}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      idx === activeAnnIdx
+                        ? 'w-4 bg-amber-400'
+                        : 'w-1.5 bg-slate-600 hover:bg-slate-400'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Header Bar */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5">

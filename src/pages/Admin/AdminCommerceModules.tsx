@@ -2,11 +2,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
-import {Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil } from 'lucide-react';
+import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner } from '../../types';
-import {getHeroBannersApi,insertHeroBannerApi,deleteHeroBannerApi,} from '../../services/heroBannerService';
-import {getOfferCampaignsApi,insertOfferCampaignApi,updateOfferCampaignApi,deleteOfferCampaignApi,OfferCampaignItem,} from '../../services/offerCampaignService';
+import { getHeroBannersApi, insertHeroBannerApi, deleteHeroBannerApi, } from '../../services/heroBannerService';
+import { getOfferCampaignsApi, insertOfferCampaignApi, updateOfferCampaignApi, deleteOfferCampaignApi, OfferCampaignItem, } from '../../services/offerCampaignService';
 
 const ALL_ORDER_STATUSES: OrderStatus[] = [
   'Order Placed',
@@ -278,11 +278,10 @@ export const AdminCustomersModule: React.FC = () => {
                   </td>
                   <td className="py-3 px-4">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        usr.role === 'admin'
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${usr.role === 'admin'
                           ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400'
                           : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
+                        }`}
                     >
                       {usr.role}
                     </span>
@@ -309,11 +308,10 @@ export const AdminCustomersModule: React.FC = () => {
                   </td>
                   <td className="py-3 px-4">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        usr.status === 'Active'
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${usr.status === 'Active'
                           ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
                           : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
-                      }`}
+                        }`}
                     >
                       {usr.status}
                     </span>
@@ -327,11 +325,10 @@ export const AdminCustomersModule: React.FC = () => {
                             usr.status === 'Active' ? 'Close' : 'Active'
                           )
                         }
-                        className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${
-                          usr.status === 'Active'
+                        className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${usr.status === 'Active'
                             ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
                             : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                        }`}
+                          }`}
                       >
                         {usr.status === 'Active' ? (
                           <>
@@ -382,6 +379,7 @@ export const AdminCouponsModule: React.FC = () => {
   const [minSpend, setMinSpend] = useState(10000);
   const [expiryDate, setExpiryDate] = useState('2026-12-31');
   const [isActive, setIsActive] = useState(true);
+  const [showSuggestion, setShowSuggestion] = useState(false);
 
   const openCreateModal = () => {
     setEditingCode(null);
@@ -394,6 +392,7 @@ export const AdminCouponsModule: React.FC = () => {
     setMinSpend(10000);
     setExpiryDate('2026-12-31');
     setIsActive(true);
+    setShowSuggestion(false);
     setIsModalOpen(true);
   };
 
@@ -414,6 +413,7 @@ export const AdminCouponsModule: React.FC = () => {
     setMinSpend(c.minSpend || 0);
     setExpiryDate(c.expiryDate ? c.expiryDate.split('T')[0] : '2026-12-31');
     setIsActive(c.active !== false);
+    setShowSuggestion(c.showSuggestion !== false);
     setIsModalOpen(true);
   };
 
@@ -436,6 +436,7 @@ export const AdminCouponsModule: React.FC = () => {
           : `Flat ₹${value.toLocaleString()} instant rebate on orders above ₹${minSpend.toLocaleString()}.`,
       terms: 'Created via Admin Promotions Engine. Applicable at Cart & Checkout.',
       active: isActive,
+      showSuggestion: showSuggestion,
     };
 
     if (editingCode) {
@@ -484,11 +485,10 @@ export const AdminCouponsModule: React.FC = () => {
                       {catName}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        isActiveCoupon
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${isActiveCoupon
                           ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
                           : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
-                      }`}
+                        }`}
                     >
                       {isActiveCoupon ? 'Active' : 'Paused'}
                     </span>
@@ -657,10 +657,27 @@ export const AdminCouponsModule: React.FC = () => {
               <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer select-none">
                 <div>
                   <span className="font-semibold text-slate-900 dark:text-white block">
+                    Show Suggestion
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Display this coupon as a recommended offer on Cart & Checkout
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={showSuggestion}
+                  onChange={(e) => setShowSuggestion(e.target.checked)}
+                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer select-none">
+                <div>
+                  <span className="font-semibold text-slate-900 dark:text-white block">
                     Active
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    Enable this coupon immediately on Cart & Checkout
+                    Enable or disable this coupon for customer use
                   </span>
                 </div>
                 <input
@@ -785,13 +802,13 @@ export const AdminOffersModule: React.FC = () => {
           prev.map((c) =>
             c.id === editingId
               ? {
-                  ...c,
-                  title: title.trim(),
-                  type,
-                  discountLabel: discountLabel.trim(),
-                  validUntil,
-                  active: isActive,
-                }
+                ...c,
+                title: title.trim(),
+                type,
+                discountLabel: discountLabel.trim(),
+                validUntil,
+                active: isActive,
+              }
               : c
           )
         );
@@ -923,11 +940,10 @@ export const AdminOffersModule: React.FC = () => {
                       {camp.type}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        camp.active
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${camp.active
                           ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
                           : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
-                      }`}
+                        }`}
                     >
                       {camp.active ? 'Live' : 'Paused'}
                     </span>
@@ -953,8 +969,8 @@ export const AdminOffersModule: React.FC = () => {
                   {togglingId === camp.id
                     ? 'Updating...'
                     : camp.active
-                    ? 'Pause'
-                    : 'Activate'}
+                      ? 'Pause'
+                      : 'Activate'}
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -1093,8 +1109,8 @@ export const AdminOffersModule: React.FC = () => {
                       ? 'Updating...'
                       : 'Launching...'
                     : editingId
-                    ? 'Update Campaign'
-                    : 'Launch Campaign'}
+                      ? 'Update Campaign'
+                      : 'Launch Campaign'}
                 </button>
               </div>
             </form>
@@ -1126,9 +1142,7 @@ export const AdminBannersModule: React.FC = () => {
   const [categoryLink, setCategoryLink] = useState(
     categoriesList[0]?.slug || 'mobiles-tablets'
   );
-  const [image, setImage] = useState(
-    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&auto=format&fit=crop&q=80'
-  );
+  const [image, setImage] = useState('');
 
   useEffect(() => {
     if (!categoryLink && categoriesList[0]?.slug) {
@@ -1201,6 +1215,7 @@ export const AdminBannersModule: React.FC = () => {
       showToast(res.message || 'Hero banner inserted successfully', 'success');
       setIsAddOpen(false);
       setTitle('');
+      setImage('');
       await loadBanners();
     } finally {
       setIsSaving(false);
@@ -1215,6 +1230,7 @@ export const AdminBannersModule: React.FC = () => {
       const res = await deleteHeroBannerApi({
         banner_id: String(banner.id),
         category_link: banner.categoryLink || '',
+        image_url: banner.image || '',
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });

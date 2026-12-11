@@ -1,4 +1,6 @@
+// storeSettingsService.ts
 import { apiRequest } from "./apiClient";
+import { updateInsertConfig } from '../config/insertConfig';
 
 export interface StoreSettingsData {
   storeName: string;
@@ -16,6 +18,7 @@ export interface StoreSettingsData {
   userCompanyCode?: string;
   userLocationCode?: string;
   companyLogo?: string;
+  companyDescription?: string;
 }
 
 export interface StoreSettingsInsertPayload {
@@ -63,6 +66,7 @@ interface StoreSettingsApiRow {
   User_Company_code?: string;
   User_Location_code?: string;
   company_logo?: { type?: string; data?: number[] } | string | null;
+  company_description?: string;
 }
 
 interface ApiActionResponse {
@@ -106,8 +110,8 @@ export async function getUserCompanyMappingsApi(
 }
 
 export async function getStoreSettingsApi(
-  companyCode: string,
-  locationCode: string
+  companyCode = '',
+  locationCode = ''
 ): Promise<StoreSettingsData | null> {
   try {
     const res = await apiRequest<
@@ -132,10 +136,18 @@ export async function getStoreSettingsApi(
     if (rows.length === 0) return null;
 
     const row = rows[0];
+    const activeCompany =
+      String(row.User_Company_code || '').trim() || String(row.company_code || '').trim();
+    const activeLocation =
+      String(row.User_Location_code || '').trim() || String(row.location_code || '').trim();
+
+    // Hydrate global INSERT_CONFIG from SQL Server
+    updateInsertConfig(activeCompany, activeLocation);
+
     return {
-      storeName: String(row.store_name || "").trim(),
-      supportEmail: String(row.support_email || "").trim(),
-      supportPhone: String(row.support_phone || "").trim(),
+      storeName: String(row.store_name || '').trim(),
+      supportEmail: String(row.support_email || '').trim(),
+      supportPhone: String(row.support_phone || '').trim(),
       gstRate: Number(row.gst_rate) || 0,
       freeShippingThreshold: Number(row.free_shipping_threshold) || 0,
       enableCod: row.enable_cod === true || row.enable_cod === 1,
@@ -143,20 +155,20 @@ export async function getStoreSettingsApi(
         row.enable_guest_checkout === true || row.enable_guest_checkout === 1,
       maintenanceMode:
         row.maintenance_mode === true || row.maintenance_mode === 1,
-      companyCode: String(row.company_code || "").trim(),
-      locationCode: String(row.location_code || "").trim(),
-      companyName: String(row.company_name || "").trim(),
-      locationName: String(row.location_name || "").trim(),
-      userCompanyCode: String(row.User_Company_code || "").trim(),
-      userLocationCode: String(row.User_Location_code || "").trim(),
+      companyCode: String(row.company_code || '').trim(),
+      locationCode: String(row.location_code || '').trim(),
+      companyName: String(row.company_name || '').trim(),
+      locationName: String(row.location_name || '').trim(),
+      userCompanyCode: String(row.User_Company_code || '').trim(),
+      userLocationCode: String(row.User_Location_code || '').trim(),
       companyLogo: bufferToImageSrc(row.company_logo),
+      companyDescription: String(row.company_description || '').trim(),
     };
   } catch (err) {
     console.error("Error fetching store settings:", err);
     return null;
   }
 }
-
 export async function insertStoreSettingsApi(
   payload: StoreSettingsInsertPayload
 ): Promise<{ success: boolean; message?: string }> {
@@ -166,8 +178,17 @@ export async function insertStoreSettingsApi(
       requiresAuth: true,
       body: JSON.stringify(payload),
     });
+
+    const ok = res?.success !== false;
+    if (ok) {
+      updateInsertConfig(
+        payload.User_Company_code || payload.company_code,
+        payload.User_Location_code || payload.location_code
+      );
+    }
+
     return {
-      success: res?.success !== false,
+      success: ok,
       message: res?.message || "Store settings saved successfully",
     };
   } catch (err: any) {

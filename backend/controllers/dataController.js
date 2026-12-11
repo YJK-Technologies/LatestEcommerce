@@ -4199,7 +4199,7 @@ const store_settingsLoopDelete = async (req, res) => {
 //Code ended By SakthiGanesh J on 05-12-2026
 
 const productSearch = async (req, res) => {
-  const { Item_name, company_code, location_code } = req.body;
+  const { Item_name, Item_variant, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -4208,7 +4208,8 @@ const productSearch = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("Item_name", sql.NVarChar, Item_name)
-      .query(`EXEC sp_item_brand_info_Test @mode, @company_code, @location_code, '', '', @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .input("Item_variant", sql.NVarChar, Item_variant)
+      .query(`EXEC sp_item_brand_info_Test @mode, @company_code, @location_code, '', @Item_variant, @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); 
@@ -5206,98 +5207,6 @@ const payment_transactionsDelete = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
-const payment_transactionsLoopInsert = async (req, res) => {
-  const payment_transactionsData = req.body.payment_transactionsData;
-  if (!payment_transactionsData || !payment_transactionsData.length) {
-    return res.status(400).json("Invalid or empty payment_transactionsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of payment_transactionsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "I")
-        .input("payment_id", sql.NVarChar, item.payment_id)
-        .input("transaction_ref", sql.NVarChar, item.transaction_ref)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("order_number", sql.NVarChar, item.order_number)
-        .input("currency", sql.NVarChar, item.currency)
-        .input("customer_name", sql.NVarChar, item.customer_name)
-        .input("payment_method", sql.NVarChar, item.payment_method)
-        .input("transaction_amount", sql.Decimal(18, 2), item.transaction_amount)
-        .input("transaction_date", sql.DateTime, item.transaction_date)
-        .input("transaction_status", sql.NVarChar, item.transaction_status)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("created_by", sql.NVarChar, item.created_by)
-        .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_payment_transactions @mode, @payment_id, @transaction_ref, @order_id, @order_number, @currency, @customer_name, @payment_method, @transaction_amount, @transaction_date, @transaction_status, @company_code, @location_code, @created_by, @created_date, '', ''`);
-    }
-    res.status(200).json("payment_transactions data inserted successfully");
-  } catch (err) {
-    console.error("Error in payment_transactionsLoopInsert:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const payment_transactionsLoopUpdate = async (req, res) => {
-  const payment_transactionsData = req.body.payment_transactionsData;
-  if (!payment_transactionsData || !payment_transactionsData.length) {
-    return res.status(400).json("Invalid or empty payment_transactionsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of payment_transactionsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "U")
-        .input("payment_id", sql.NVarChar, item.payment_id)
-        .input("transaction_ref", sql.NVarChar, item.transaction_ref)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("order_number", sql.NVarChar, item.order_number)
-        .input("currency", sql.NVarChar, item.currency)
-        .input("customer_name", sql.NVarChar, item.customer_name)
-        .input("payment_method", sql.NVarChar, item.payment_method)
-        .input("transaction_amount", sql.Decimal(18, 2), item.transaction_amount)
-        .input("transaction_date", sql.DateTime, item.transaction_date)
-        .input("transaction_status", sql.NVarChar, item.transaction_status)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("modified_by", sql.NVarChar, item.modified_by)
-        .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_payment_transactions @mode, @payment_id, @transaction_ref, @order_id, @order_number, @currency, @customer_name, @payment_method, @transaction_amount, @transaction_date, @transaction_status, @company_code, @location_code, '', '', @modified_by, @modified_date`);
-    }
-    res.status(200).json("payment_transactions data updated successfully");
-  } catch (err) {
-    console.error("Error in payment_transactionsLoopUpdate:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const payment_transactionsLoopDelete = async (req, res) => {
-  const payment_transactionsData = req.body.payment_transactionsData;
-  if (!payment_transactionsData || !payment_transactionsData.length) {
-    return res.status(400).json("Invalid or empty payment_transactionsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of payment_transactionsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "D")
-        .input("payment_id", sql.NVarChar, item.payment_id)
-        .input("order_id", sql.NVarChar, item.order_id)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_payment_transactions @mode, @payment_id, '', @order_id, '', '', '', '', 0, '', '', @company_code, @location_code, '', '', '', ''`);
-    }
-    res.status(200).json("payment_transactions data deleted successfully");
-  } catch (err) {
-    console.error("Error in payment_transactionsLoopDelete:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-// Auto-generated Node.js CRUD for sp_return_requests
 
 const return_requestsInsert = async (req, res) => {
   const { return_id, order_id, order_number, customer_name, product_id, product_title, return_reason, refund_amount, requested_date, return_status, company_code, location_code, created_by, created_date } = req.body;
@@ -7118,7 +7027,7 @@ const getReturnReasons = async (req, res) => {
 };
 
 const return_requestsSearch = async (req, res) => {
-  const { search_text, return_status, company_code, location_code } = req.body;
+  const { search_text, return_status, request_type, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -7126,13 +7035,18 @@ const return_requestsSearch = async (req, res) => {
       .input("mode", sql.NVarChar, "S")
       .input("customer_name", sql.NVarChar, search_text || "")
       .input(
+        "return_reason",
+        sql.NVarChar,
+        request_type && request_type !== "All" ? request_type : ""
+      )
+      .input(
         "return_status",
         sql.NVarChar,
         return_status && return_status !== "All" ? return_status : ""
       )
       .input("company_code", sql.NVarChar, company_code || "")
       .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC [dbo].[sp_return_requests] @mode, '', '', '', @customer_name, '', '', '', 0, NULL, @return_status, @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC [dbo].[sp_return_requests] @mode, '', '', '', @customer_name, '', '', @return_reason, 0, NULL, @return_status, @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
@@ -7270,17 +7184,18 @@ const getProductsByBrand = async (req, res) => {
 };
 
 const product_reviewsRatingFilter = async (req, res) => {
-  const { company_code, location_code } = req.body;
+  const { min_rating, company_code, location_code } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
     const result = await pool
       .request()
       .input("mode", sql.NVarChar, "RF")
+      .input("min_rating", sql.NVarChar, String(min_rating || 0))
       .input("company_code", sql.NVarChar, company_code || "")
       .input("location_code", sql.NVarChar, location_code || "")
       .query(
-        `EXEC sp_product_reviews @mode, '', '', '', '', '', 0, NULL, '', '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`
+        `EXEC sp_product_reviews @mode, '', '', '', '', '', 0, NULL, @min_rating, '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`
       );
 
     return res.status(200).json({
@@ -7294,17 +7209,19 @@ const product_reviewsRatingFilter = async (req, res) => {
 };
 
 const getInventoryToggleFilter = async (req, res) => {
-  const { company_code, location_code } = req.body;
+  const { only_in_stock, only_free_delivery, company_code, location_code } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
     const result = await pool
       .request()
       .input("mode", sql.NVarChar, "TF")
+      .input("only_in_stock", sql.Decimal(18, 2), only_in_stock ? 1 : 0)
+      .input("only_free_delivery", sql.Decimal(18, 2), only_free_delivery ? 1 : 0)
       .input("company_code", sql.NVarChar, company_code || "")
       .input("location_code", sql.NVarChar, location_code || "")
       .query(
-        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`
+        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, @only_in_stock, @only_free_delivery, 0, @company_code, @location_code, '', NULL, '', NULL`
       );
 
     return res.status(200).json({
@@ -7318,17 +7235,18 @@ const getInventoryToggleFilter = async (req, res) => {
 };
 
 const getProductPriceFilter = async (req, res) => {
-  const { company_code, location_code } = req.body;
+  const { max_price, company_code, location_code } = req.body;
 
   try {
     const pool = await connection.connectToDatabase();
     const result = await pool
       .request()
       .input("mode", sql.NVarChar, "PF")
+      .input("max_price", sql.Decimal(18, 2), Number(max_price) || 0)
       .input("company_code", sql.NVarChar, company_code || "")
       .input("location_code", sql.NVarChar, location_code || "")
       .query(
-        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`
+        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, 0, 0, @max_price, @company_code, @location_code, '', NULL, '', NULL`
       );
 
     return res.status(200).json({
@@ -7340,7 +7258,204 @@ const getProductPriceFilter = async (req, res) => {
     return res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const getProductsByCategory = async (req, res) => {
+  const { category_code, company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "PC")
+      .input("Item_Category_Code", sql.NVarChar, category_code || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_Item_Category_Master_test @mode,'',@Item_Category_Code,'','','','','',0,0,0,0,'','','','','',@company_code,@location_code,0,'','','','',''`
+      );
+
+    return res.status(200).json({
+      success: true,
+      data: result.recordset || [],
+    });
+  } catch (err) {
+    console.error("getProductsByCategory Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const EcommerceCustomer = async (req, res) => {
+  const {company_code, location_code,created_by, modified_by } = req.body;
+ 
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "EC")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC sp_customer_details_info @mode, '', @company_code, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 0, '', '', '', '', '', '', '', '', @location_code, @created_by, @modified_by, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`);
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during EcommerceCustomer:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const updateECMembershipTier  = async (req, res) => {
+  const {
+    membership_tier,
+    customer_code,
+    company_code,
+    location_code,
+    created_by,
+    modified_by
+  } = req.body;
+ 
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool.request()
+      .input("mode", sql.NVarChar, "ECMT")
+      .input("membership_tier", sql.NVarChar, membership_tier || "")
+      .input("customer_code", sql.NVarChar, customer_code || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(`EXEC [dbo].[sp_user_add_info] @mode,'','','',@membership_tier ,0,0,'','','',@customer_code ,@company_code,@location_code,@created_by , '',@modified_by ,''`);
+ 
+    res.status(200).json({ success: true, message: "Customer membership tier updated successfully" });
+  } catch (err) {
+    console.error("Error during updateECMembershipTier:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchEcommerceCustomer = async (req, res) => {
+  const { search_text, company_code, location_code, created_by, modified_by } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "ECS")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("customer_name", sql.NVarChar, search_text || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "")
+      .input("modified_by", sql.NVarChar, modified_by || "")
+      .query(
+        `EXEC sp_customer_details_info @mode, '', @company_code, @customer_name, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 0, '', '', '', '', '', '', '', '', @location_code, @created_by, @modified_by, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+      );
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during searchEcommerceCustomer:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getUserTrendingSearches = async (req, res) => {
+  const { company_code, location_code } = req.body;
+ 
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "TS")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_user_recent_searches @mode, 0, '', '', '', @company_code, @location_code, '', '', '', ''`);
+ 
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during getUserTrendingSearches:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By SakthiGanesh J on 11-12-2026
+
+//Code added By Dinesh Gokul on 11-12-2026
+const getReturnStatus = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Return Status','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getReturnStatus:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const payment_transactionsGetAll = async (req, res) => {
+  const { order_id, transaction_status, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("order_id", sql.NVarChar, order_id || "")
+      .input(
+        "transaction_status",
+        sql.NVarChar,
+        transaction_status && transaction_status !== "All" ? transaction_status : ""
+      )
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_payment_transactions] @mode, '', '', @order_id, '', '', '', '', 0, NULL, @transaction_status, @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during payment_transactionsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const payment_transactionsSearch = async (req, res) => {
+  const { search_text, transaction_status, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "S")
+      .input("customer_name", sql.NVarChar, search_text || "")
+      .input(
+        "transaction_status",
+        sql.NVarChar,
+        transaction_status && transaction_status !== "All" ? transaction_status : ""
+      )
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_payment_transactions] @mode, '', '', '', '', '', @customer_name, '', 0, NULL, @transaction_status, @company_code, @location_code, '', NULL, '', NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during payment_transactionsSearch:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNotificationTypes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notification Type','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotificationTypes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 11-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -7522,9 +7637,6 @@ module.exports = {
   payment_transactionsInsert, 
   payment_transactionsUpdate, 
   payment_transactionsDelete,
-  payment_transactionsLoopInsert, 
-  payment_transactionsLoopUpdate, 
-  payment_transactionsLoopDelete,
   return_requestsInsert, 
   return_requestsUpdate, 
   return_requestsDelete,
@@ -7606,6 +7718,14 @@ module.exports = {
   getProductsByBrand,
   product_reviewsRatingFilter,
   getInventoryToggleFilter,
-  getProductPriceFilter
+  getProductPriceFilter,
+  getProductsByCategory,
+  EcommerceCustomer,
+  updateECMembershipTier,
+  searchEcommerceCustomer,
+  getUserTrendingSearches,
+  getReturnStatus,
+  payment_transactionsGetAll,
+  payment_transactionsSearch,
 
 };

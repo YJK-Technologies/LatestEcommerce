@@ -7,6 +7,7 @@ import { getStoreSettingsApi } from '../../services/storeSettingsService';
 import { useShop } from '../../context/ShopContext';
 import {Search,MapPin,Heart,ShoppingBag,Bell,User,Sun,Moon,ChevronDown,Layers,Sparkles,Percent,SlidersHorizontal,ShieldCheck,Package,HelpCircle,X,ArrowRight,TrendingUp,Clock,LogOut,LogIn,} from 'lucide-react';
 import {AnnouncementBarItem,fetchActiveAnnouncementBarsApi,} from '../../services/announcementBarService';
+import {fetchTrendingSearchesApi,TrendingSearchItem,} from '../../services/recentSearchService';
 
 export const Header: React.FC = () => {
   const {
@@ -86,6 +87,30 @@ export const Header: React.FC = () => {
       active = false;
     };
   }, [activeCompanyCode, activeLocationCode]);
+
+  const [trendingSearches, setTrendingSearches] = useState<TrendingSearchItem[]>([]);
+  const [trendingLoading, setTrendingLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isSearchFocused || !activeCompanyCode || !activeLocationCode) return;
+    let active = true;
+
+    setTrendingLoading(true);
+    fetchTrendingSearchesApi({
+      company_code: activeCompanyCode,
+      location_code: activeLocationCode,
+    })
+      .then((list) => {
+        if (active) setTrendingSearches(list);
+      })
+      .finally(() => {
+        if (active) setTrendingLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isSearchFocused, activeCompanyCode, activeLocationCode]);
 
   // Auto-rotate announcements every 5 seconds when multiple active rows exist
   useEffect(() => {
@@ -345,29 +370,30 @@ export const Header: React.FC = () => {
           <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
             <TrendingUp className="w-3.5 h-3.5 text-indigo-500" /> Trending Searches
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 text-xs text-slate-600 dark:text-slate-300">
-            {[
-              'Sony WH-1000XM5 ANC',
-              'MacBook Pro M3 Max',
-              'Breville Barista Espresso',
-              'Mulberry Silk Midi Dress',
-              'Garmin Fenix 8 Solar',
-              'PS5 Pro 2TB Console',
-            ].map((item, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => {
-                  setSearchQuery(item);
-                  setIsSearchFocused(false);
-                  navigate('products', { q: item });
-                }}
-                className="text-left py-1.5 px-2 rounded-md hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate cursor-pointer"
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+
+          {trendingLoading && trendingSearches.length === 0 ? (
+            <p className="text-xs text-slate-400 py-1.5 px-2">Loading trending searches...</p>
+          ) : trendingSearches.length === 0 ? (
+            <p className="text-xs text-slate-400 py-1.5 px-2">No trending searches yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 text-xs text-slate-600 dark:text-slate-300">
+              {trendingSearches.map((item, idx) => (
+                <button
+                  key={`${item.search_query}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(item.search_query);
+                    addRecentSearch(item.search_query, selectedSearchCat);
+                    setIsSearchFocused(false);
+                    navigate('products', { q: item.search_query });
+                  }}
+                  className="text-left py-1.5 px-2 rounded-md hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate cursor-pointer"
+                >
+                  {item.search_query}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     );

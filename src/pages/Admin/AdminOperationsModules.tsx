@@ -11,11 +11,36 @@ import {AnnouncementBarItem,insertAnnouncementBarApi,updateAnnouncementBarApi,de
 import {FooterMenuSectionItem,insertFooterMenuSectionApi,updateFooterMenuSectionApi,deleteFooterMenuSectionApi,searchFooterMenuSectionsApi,FooterMenuItem,insertFooterMenuItemApi,
   updateFooterMenuItemApi,deleteFooterMenuItemApi,searchFooterMenuItemsApi} from '../../services/footerMenuService';
 import {FooterTrustPillarItem,insertFooterTrustPillarApi,updateFooterTrustPillarApi,deleteFooterTrustPillarApi,searchFooterTrustPillarsApi} from '../../services/footerTrustPillarService';
-import {fetchAnnouncementTypeMaster,fetchNavigationTypeMaster,fetchLinkRouteMaster,fetchStatusMaster,AttributeOption,fetchIconNameMaster,} from '../../services/attributeMasterService';
+import {
+  fetchAnnouncementTypeMaster,
+  fetchNavigationTypeMaster,
+  fetchLinkRouteMaster,
+  fetchStatusMaster,
+  AttributeOption,
+  fetchIconNameMaster,
+  fetchNotificationTypeMaster,
+} from '../../services/attributeMasterService';
 import {fetchFooterMenuSectionDropdownApi,FooterSectionOption,} from '../../services/footerMenuService';
 import {fetchValidCouponDropdownApi,ValidCouponOption,} from '../../services/couponService';
-import {ReturnRequestRecord,searchReturnRequestsApi,updateReturnRequestApi,deleteReturnRequestApi,} from '../../services/returnRequestService';
+import {
+  ReturnRequestRecord,
+  searchReturnRequestsApi,
+  updateReturnRequestApi,
+  deleteReturnRequestApi,
+  getReturnRequestType,
+  stripReturnTypePrefix,
+} from '../../services/returnRequestService';
 import {ProductReviewItem,fetchAllProductReviewsApi,updateProductReviewApi,deleteProductReviewApi,} from '../../services/productReviewService';
+import {
+  fetchReturnStatusMaster,
+  ReturnStatusOption,
+} from '../../services/attributeMasterService';
+import {
+  PaymentTransactionRecord,
+  searchPaymentTransactionsApi,
+  updatePaymentTransactionApi,
+  deletePaymentTransactionApi,
+} from '../../services/paymentTransactionService';
 
 export const AdminReviewsModule: React.FC = () => {
   const { storeSettings, authUser, showToast } = useShop();
@@ -303,18 +328,8 @@ export const AdminReviewsModule: React.FC = () => {
   );
 };
 
-const RETURN_STATUS_OPTIONS = [
-  'Requested',
-  'Approved',
-  'Pickup Scheduled',
-  'Received',
-  'Replaced',
-  'Refunded',
-  'Rejected',
-] as const;
-
 export const AdminReturnsModule: React.FC = () => {
-  const { storeSettings, authUser, formatPrice, showToast } = useShop();
+  const { storeSettings, authUser, formatPrice, showToast, refreshOrders } = useShop();
 
   const companyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
@@ -333,20 +348,41 @@ export const AdminReturnsModule: React.FC = () => {
   const [requests, setRequests] = useState<ReturnRequestRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [typeFilter, setTypeFilter] = useState<'All' | 'Return' | 'Replace'>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<ReturnRequestRecord | null>(null);
+  const [returnStatusOptions, setReturnStatusOptions] = useState<ReturnStatusOption[]>([]);
+
+  // Fetch return status options ONLY when Admin opens Returns & Refunds
+  useEffect(() => {
+    if (!companyCode) return;
+
+    let isMounted = true;
+    fetchReturnStatusMaster(companyCode)
+      .then((list) => {
+        if (isMounted) setReturnStatusOptions(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load return status master:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
 
   // Live backend search for return_id, order_id, customer, product, reason & status
   const runReturnSearch = useCallback(
-    async (searchText: string, statusVal: string) => {
+    async (searchText: string, statusVal: string, reqType: string) => {
       if (!companyCode || !locationCode) return;
       setLoading(true);
       try {
         const list = await searchReturnRequestsApi({
           search_text: searchText.trim(),
           return_status: statusVal === 'All' ? '' : statusVal,
+          request_type: reqType === 'All' ? '' : reqType,
           company_code: companyCode,
           location_code: locationCode,
         });
@@ -365,11 +401,11 @@ export const AdminReturnsModule: React.FC = () => {
   useEffect(() => {
     const delay = searchTerm.trim() ? 250 : 0;
     const timer = setTimeout(() => {
-      runReturnSearch(searchTerm, statusFilter);
+      runReturnSearch(searchTerm, statusFilter, typeFilter);
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [searchTerm, statusFilter, runReturnSearch]);
+  }, [searchTerm, statusFilter, typeFilter, runReturnSearch]);
 
   const handleStatusUpdate = async (item: ReturnRequestRecord, nextStatus: string) => {
     if (!nextStatus || item.return_status === nextStatus || updatingId === item.return_id) return;
@@ -403,7 +439,10 @@ export const AdminReturnsModule: React.FC = () => {
         `${item.return_id} marked as "${nextStatus}"`,
         'success'
       );
-      await runReturnSearch(searchTerm, statusFilter);
+      await Promise.all([
+        runReturnSearch(searchTerm, statusFilter, typeFilter),
+        refreshOrders(),
+      ]);
     } catch (err) {
       console.error('Error updating return status:', err);
       showToast(
@@ -441,7 +480,7 @@ export const AdminReturnsModule: React.FC = () => {
         setSelectedRequest(null);
       }
       showToast('Deleted', `Return request ${item.return_id} removed`, 'info');
-      await runReturnSearch(searchTerm, statusFilter);
+      await runReturnSearch(searchTerm, statusFilter, typeFilter);
     } catch (err) {
       console.error('Error deleting return request:', err);
       showToast(
@@ -470,20 +509,41 @@ export const AdminReturnsModule: React.FC = () => {
     }
   };
 
+  const getAllowedStatusOptions = (item: ReturnRequestRecord): ReturnStatusOption[] => {
+    const reqType = getReturnRequestType(item.return_reason);
+    return returnStatusOptions.filter((opt) => {
+      const val = opt.value.trim().toLowerCase();
+      if (reqType === 'Return') {
+        return val !== 'replaced' && val !== 'replacement shipped';
+      }
+      return val !== 'refunded';
+    });
+  };
+
   const activeSelected = selectedRequest
     ? requests.find((r) => r.return_id === selectedRequest.return_id) || selectedRequest
     : null;
 
+  const returnOnlyList = requests.filter(
+    (r) => getReturnRequestType(r.return_reason) === 'Return'
+  );
+  const replaceOnlyList = requests.filter(
+    (r) => getReturnRequestType(r.return_reason) === 'Replace'
+  );
   const pendingCount = requests.filter((r) => r.return_status === 'Requested').length;
-  const completedCount = requests.filter((r) =>
-    ['Refunded', 'Replaced'].includes(r.return_status)
-  ).length;
-  const totalRefundValue = requests.reduce((sum, r) => sum + (Number(r.refund_amount) || 0), 0);
+  const totalRefundValue = returnOnlyList.reduce(
+    (sum, r) => sum + (Number(r.refund_amount) || 0),
+    0
+  );
+  const totalReplacementValue = replaceOnlyList.reduce(
+    (sum, r) => sum + (Number(r.refund_amount) || 0),
+    0
+  );
 
   return (
     <div className="space-y-5">
       {/* Quick Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      {/* <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
             Matching Requests
@@ -491,6 +551,9 @@ export const AdminReturnsModule: React.FC = () => {
           <div className="text-xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
             {requests.length}
           </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">
+            {returnOnlyList.length} Returns · {replaceOnlyList.length} Replacements
+          </span>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
           <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 block">
@@ -499,24 +562,33 @@ export const AdminReturnsModule: React.FC = () => {
           <div className="text-xl font-black text-amber-600 mt-1 tabular-nums">
             {pendingCount}
           </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">
+            Pending admin review
+          </span>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500 block">
-            Refunded / Replaced
+          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 block">
+            Cash Refund Value
           </span>
-          <div className="text-xl font-black text-emerald-600 mt-1 tabular-nums">
-            {completedCount}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 block">
-            Total Claim Value
-          </span>
-          <div className="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">
+          <div className="text-xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
             {formatPrice(totalRefundValue)}
           </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">
+            {returnOnlyList.filter((r) => r.return_status === 'Refunded').length} refunded
+          </span>
         </div>
-      </div>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-teal-500 block">
+            Replacement Value
+          </span>
+          <div className="text-xl font-black text-teal-600 dark:text-teal-400 mt-1 tabular-nums">
+            {formatPrice(totalReplacementValue)}
+          </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">
+            {replaceOnlyList.filter((r) => r.return_status === 'Replaced').length} replaced
+          </span>
+        </div>
+      </div> */}
 
       {/* Live Search & Status Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -533,14 +605,24 @@ export const AdminReturnsModule: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'All' | 'Return' | 'Replace')}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            <option value="All">All Types</option>
+            <option value="Return">Returns Only</option>
+            <option value="Replace">Replacements Only</option>
+          </select>
+
+          <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
           >
             <option value="All">All Return Statuses ({requests.length})</option>
-            {RETURN_STATUS_OPTIONS.map((st) => (
-              <option key={st} value={st}>
-                {st}
+            {returnStatusOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
               </option>
             ))}
           </select>
@@ -548,7 +630,7 @@ export const AdminReturnsModule: React.FC = () => {
           <button
             type="button"
             disabled={loading}
-            onClick={() => runReturnSearch(searchTerm, statusFilter)}
+            onClick={() => runReturnSearch(searchTerm, statusFilter, typeFilter)}
             className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -568,11 +650,12 @@ export const AdminReturnsModule: React.FC = () => {
           <div className="p-10 text-center text-xs text-slate-500 space-y-2">
             <RotateCcw className="w-8 h-8 text-slate-400 mx-auto" />
             <p>No return requests match your search or filter.</p>
-            {(searchTerm || statusFilter !== 'All') && (
+            {(searchTerm || statusFilter !== 'All' || typeFilter !== 'All') && (
               <button
                 type="button"
                 onClick={() => {
                   setSearchTerm('');
+                  setTypeFilter('All');
                   setStatusFilter('All');
                 }}
                 className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer"
@@ -589,88 +672,110 @@ export const AdminReturnsModule: React.FC = () => {
                   <th className="py-3 px-4">Return / Order ID</th>
                   <th className="py-3 px-4">Customer</th>
                   <th className="py-3 px-4">Product & Reason</th>
-                  <th className="py-3 px-4">Refund</th>
+                  <th className="py-3 px-4">Amount / Type</th>
                   <th className="py-3 px-4">Requested</th>
                   <th className="py-3 px-4">Response / Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {requests.map((req) => (
-                  <tr
-                    key={req.return_id}
-                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
-                  >
-                    <td className="py-3 px-4 font-mono">
-                      <div className="font-bold text-indigo-600 dark:text-indigo-400">
-                        {req.return_id}
-                      </div>
-                      <div className="text-[10px] text-slate-500">
-                        Order: {req.order_id}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {req.customer_name}
-                      </div>
-                      <div className="text-[10px] text-slate-400 font-mono">
-                        {req.created_by}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 max-w-xs">
-                      <div className="font-semibold text-slate-900 dark:text-white line-clamp-1">
-                        {req.product_title}
-                      </div>
-                      <div className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
-                        {req.return_reason}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
-                      {formatPrice(req.refund_amount)}
-                    </td>
-                    <td className="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
-                      {req.requested_date || '—'}
-                    </td>
-                    <td className="py-3 px-4">
-                      <select
-                        disabled={updatingId === req.return_id}
-                        value={req.return_status}
-                        onChange={(e) => handleStatusUpdate(req, e.target.value)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                      >
-                        {!RETURN_STATUS_OPTIONS.includes(
-                          req.return_status as (typeof RETURN_STATUS_OPTIONS)[number]
-                        ) && <option value={req.return_status}>{req.return_status}</option>}
-                        {RETURN_STATUS_OPTIONS.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRequest(req)}
-                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                {requests.map((req) => {
+                  const reqType = getReturnRequestType(req.return_reason);
+                  const cleanReason = stripReturnTypePrefix(req.return_reason);
+                  const allowedStatuses = getAllowedStatusOptions(req);
+
+                  return (
+                    <tr
+                      key={req.return_id}
+                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-3 px-4 font-mono">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                            {req.return_id}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-sans font-bold uppercase ${
+                              reqType === 'Replace'
+                                ? 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300'
+                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                            }`}
+                          >
+                            {reqType}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          Order: {req.order_id}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {req.customer_name}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-mono">
+                          {req.created_by}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 max-w-xs">
+                        <div className="font-semibold text-slate-900 dark:text-white line-clamp-1">
+                          {req.product_title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
+                          {cleanReason}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="font-bold tabular-nums text-slate-900 dark:text-white">
+                          {formatPrice(req.refund_amount)}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {reqType === 'Replace' ? 'Item Value' : 'Cash Refund'}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
+                        {req.requested_date || '—'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          disabled={updatingId === req.return_id}
+                          value={req.return_status}
+                          onChange={(e) => handleStatusUpdate(req, e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Review</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingId === req.return_id}
-                          onClick={() => handleDelete(req)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
-                          title="Delete Request"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {!allowedStatuses.some((opt) => opt.value === req.return_status) && (
+                            <option value={req.return_status}>{req.return_status}</option>
+                          )}
+                          {allowedStatuses.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRequest(req)}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Review</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === req.return_id}
+                            onClick={() => handleDelete(req)}
+                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                            title="Delete Request"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -684,7 +789,9 @@ export const AdminReturnsModule: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
-                  Return Claim Review
+                  {getReturnRequestType(activeSelected.return_reason) === 'Replace'
+                    ? 'Replacement Claim Review'
+                    : 'Return & Refund Review'}
                 </span>
                 <h3 className="text-base font-bold font-mono text-slate-900 dark:text-white">
                   {activeSelected.return_id}
@@ -730,7 +837,9 @@ export const AdminReturnsModule: React.FC = () => {
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Refund / Claim Amount
+                  {getReturnRequestType(activeSelected.return_reason) === 'Replace'
+                    ? 'Replacement Item Value'
+                    : 'Cash Refund Amount'}
                 </span>
                 <span className="font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">
                   {formatPrice(activeSelected.refund_amount)}
@@ -749,7 +858,7 @@ export const AdminReturnsModule: React.FC = () => {
                 Customer Reason
               </span>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                {activeSelected.return_reason}
+                {stripReturnTypePrefix(activeSelected.return_reason)}
               </p>
             </div>
 
@@ -758,28 +867,31 @@ export const AdminReturnsModule: React.FC = () => {
                 Quick Admin Response
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {(['Approved', 'Pickup Scheduled', 'Received', 'Replaced', 'Refunded', 'Rejected'] as const).map(
-                  (st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      disabled={
-                        updatingId === activeSelected.return_id ||
-                        activeSelected.return_status === st
-                      }
-                      onClick={() => handleStatusUpdate(activeSelected, st)}
-                      className={`py-2 px-3 rounded-xl font-bold border transition-colors cursor-pointer disabled:opacity-40 ${
-                        st === 'Rejected'
-                          ? 'border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                          : st === 'Refunded' || st === 'Replaced'
-                            ? 'border-emerald-200 dark:border-emerald-900/60 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                            : 'border-indigo-200 dark:border-indigo-900/60 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  )
-                )}
+                {getAllowedStatusOptions(activeSelected)
+                  .filter((opt) => opt.value.toLowerCase() !== 'requested')
+                  .map((opt) => {
+                    const st = opt.value;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={
+                          updatingId === activeSelected.return_id ||
+                          activeSelected.return_status === st
+                        }
+                        onClick={() => handleStatusUpdate(activeSelected, st)}
+                        className={`py-2 px-3 rounded-xl font-bold border transition-colors cursor-pointer disabled:opacity-40 ${
+                          st === 'Rejected'
+                            ? 'border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                            : st === 'Refunded' || st === 'Replaced'
+                              ? 'border-emerald-200 dark:border-emerald-900/60 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                              : 'border-indigo-200 dark:border-indigo-900/60 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 
@@ -799,108 +911,489 @@ export const AdminReturnsModule: React.FC = () => {
   );
 };
 
+const PAYMENT_STATUS_OPTIONS = [
+  'Pending',
+  'Captured',
+  'Failed',
+  'Refunded',
+] as const;
+
 export const AdminPaymentsModule: React.FC = () => {
-  const { transactions, formatPrice } = useShop();
-  const [search, setSearch] = useState('');
-  const [methodFilter, setMethodFilter] = useState('All');
+  const { storeSettings, authUser, formatPrice, showToast, refreshOrders } = useShop();
 
-  const filtered = transactions.filter((t) => {
-    if (methodFilter !== 'All' && t.method !== methodFilter) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return (
-        t.txnId.toLowerCase().includes(q) ||
-        t.orderNumber.toLowerCase().includes(q) ||
-        t.customerName.toLowerCase().includes(q)
-      );
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      .userCompanyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
+    (storeSettings as { company_code?: string }).company_code ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
+      .userLocationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
+    (storeSettings as { location_code?: string }).location_code ||
+    INSERT_CONFIG.location_code;
+
+  const [payments, setPayments] = useState<PaymentTransactionRecord[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [selectedPayment, setSelectedPayment] = useState<PaymentTransactionRecord | null>(null);
+
+  const runPaymentSearch = useCallback(
+    async (searchText: string, statusVal: string) => {
+      if (!companyCode || !locationCode) return;
+      setLoading(true);
+      try {
+        const list = await searchPaymentTransactionsApi({
+          search_text: searchText.trim(),
+          transaction_status: statusVal === 'All' ? '' : statusVal,
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+        setPayments(list);
+      } catch (err) {
+        console.error('Failed to search payment transactions:', err);
+        showToast('Load Failed', 'Could not fetch payment transactions', 'error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [companyCode, locationCode, showToast]
+  );
+
+  useEffect(() => {
+    const delay = searchTerm.trim() ? 250 : 0;
+    const timer = setTimeout(() => {
+      runPaymentSearch(searchTerm, statusFilter);
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, statusFilter, runPaymentSearch]);
+
+  const handleStatusUpdate = async (item: PaymentTransactionRecord, nextStatus: string) => {
+    if (!nextStatus || item.transaction_status === nextStatus || updatingId === item.payment_id) {
+      return;
     }
-    return true;
-  });
 
-  const capturedSum = transactions
-    .filter((t) => t.status === 'Captured')
-    .reduce((acc, t) => acc + t.amount, 0);
+    setUpdatingId(item.payment_id);
+    try {
+      const res = await updatePaymentTransactionApi({
+        payment_id: item.payment_id,
+        transaction_ref: item.transaction_ref,
+        order_id: item.order_id,
+        order_number: item.order_number || item.order_id,
+        currency: item.currency || 'INR',
+        customer_name: item.customer_name,
+        payment_method: item.payment_method || 'UPI QR',
+        transaction_amount: item.transaction_amount,
+        transaction_date: item.transaction_date_iso || new Date().toISOString(),
+        transaction_status: nextStatus,
+        company_code: companyCode,
+        location_code: locationCode,
+        modified_by: authUser?.id || 'ADMIN',
+        modified_date: new Date().toISOString(),
+      });
+
+      if (!res.success) {
+        showToast('Update Failed', res.message || 'Could not update payment status', 'error');
+        return;
+      }
+
+      showToast(
+        'Payment Updated',
+        `${item.payment_id} marked as "${nextStatus}"`,
+        'success'
+      );
+      await Promise.all([runPaymentSearch(searchTerm, statusFilter), refreshOrders()]);
+    } catch (err) {
+      console.error('Error updating payment transaction:', err);
+      showToast(
+        'Update Error',
+        (err as Error).message || 'Failed to update payment status',
+        'error'
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleDelete = async (item: PaymentTransactionRecord) => {
+    if (deletingId === item.payment_id) return;
+    if (!window.confirm(`Delete payment record ${item.payment_id} for order ${item.order_id}?`)) {
+      return;
+    }
+
+    setDeletingId(item.payment_id);
+    try {
+      const res = await deletePaymentTransactionApi({
+        payment_id: item.payment_id,
+        order_id: item.order_id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+
+      if (!res.success) {
+        showToast('Delete Failed', res.message || 'Could not delete payment record', 'error');
+        return;
+      }
+
+      if (selectedPayment?.payment_id === item.payment_id) {
+        setSelectedPayment(null);
+      }
+      showToast('Deleted', `Payment record ${item.payment_id} removed`, 'info');
+      await runPaymentSearch(searchTerm, statusFilter);
+    } catch (err) {
+      console.error('Error deleting payment transaction:', err);
+      showToast(
+        'Delete Error',
+        (err as Error).message || 'Failed to delete payment record',
+        'error'
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const getStatusBadgeClass = (st: string) => {
+    switch (st) {
+      case 'Captured':
+        return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400';
+      case 'Pending':
+        return 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400';
+      case 'Failed':
+      case 'Refunded':
+        return 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400';
+      default:
+        return 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+    }
+  };
+
+  const activeSelected = selectedPayment
+    ? payments.find((p) => p.payment_id === selectedPayment.payment_id) || selectedPayment
+    : null;
+
+  const pendingCount = payments.filter((p) => p.transaction_status === 'Pending').length;
+  const capturedSum = payments
+    .filter((p) => p.transaction_status === 'Captured')
+    .reduce((acc, p) => acc + (Number(p.transaction_amount) || 0), 0);
+  const totalSum = payments.reduce(
+    (acc, p) => acc + (Number(p.transaction_amount) || 0),
+    0
+  );
 
   return (
     <div className="space-y-5">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-1">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search Txn ID, Order #, Customer..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
-            />
+      {/* Summary KPI Strip */}
+      {/* <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+            Matching Transactions
+          </span>
+          <div className="text-xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+            {payments.length}
           </div>
-          <select
-            value={methodFilter}
-            onChange={(e) => setMethodFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
-          >
-            <option value="All">All Methods</option>
-            <option value="UPI">UPI</option>
-            <option value="Credit Card">Credit Card</option>
-            <option value="Net Banking">Net Banking</option>
-            <option value="COD">COD</option>
-          </select>
         </div>
-        <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 tabular-nums">
-          <CreditCard className="w-4 h-4" />
-          <span>Captured Volume: {formatPrice(capturedSum)}</span>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 block">
+            Pending Verification
+          </span>
+          <div className="text-xl font-black text-amber-600 mt-1 tabular-nums">
+            {pendingCount}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500 block">
+            Verified / Captured
+          </span>
+          <div className="text-xl font-black text-emerald-600 mt-1 tabular-nums">
+            {formatPrice(capturedSum)}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 block">
+            Total Submitted Volume
+          </span>
+          <div className="text-xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">
+            {formatPrice(totalSum)}
+          </div>
+        </div>
+      </div> */}
+
+      {/* Live Search & Status Filter Toolbar */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search payment ID, transaction ID (UTR), order ID, customer..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            <option value="All">All Statuses ({payments.length})</option>
+            {PAYMENT_STATUS_OPTIONS.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => runPaymentSearch(searchTerm, statusFilter)}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
         </div>
       </div>
 
+      {/* Payments Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Transaction ID</th>
-                <th className="py-3 px-4">Order #</th>
-                <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">Instrument</th>
-                <th className="py-3 px-4">Amount</th>
-                <th className="py-3 px-4">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {filtered.map((tx) => (
-                <tr key={tx.id}>
-                  <td className="py-3 px-4 font-mono font-semibold text-slate-800 dark:text-slate-200">
-                    {tx.txnId}
-                  </td>
-                  <td className="py-3 px-4 font-mono text-indigo-600 font-bold">
-                    {tx.orderNumber}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-slate-900 dark:text-white">
-                      {tx.customerName}
-                    </div>
-                    <div className="text-[11px] text-slate-400">{tx.date}</div>
-                  </td>
-                  <td className="py-3 px-4">{tx.method}</td>
-                  <td className="py-3 px-4 tabular-nums font-bold">{formatPrice(tx.amount)}</td>
-                  <td className="py-3 px-4">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${tx.status === 'Captured'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : tx.status === 'Pending'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-rose-100 text-rose-700'
-                        }`}
-                    >
-                      {tx.status}
-                    </span>
-                  </td>
+        {loading && payments.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+            <span>Loading payment transactions...</span>
+          </div>
+        ) : payments.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 space-y-2">
+            <CreditCard className="w-8 h-8 text-slate-400 mx-auto" />
+            <p>No payment transactions match your search or filter.</p>
+            {(searchTerm || statusFilter !== 'All') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setStatusFilter('All');
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-3 px-4">Payment / Transaction ID</th>
+                  <th className="py-3 px-4">Order ID</th>
+                  <th className="py-3 px-4">Customer</th>
+                  <th className="py-3 px-4">Method</th>
+                  <th className="py-3 px-4">Amount</th>
+                  <th className="py-3 px-4">Verification Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {payments.map((tx) => (
+                  <tr
+                    key={tx.payment_id}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                  >
+                    <td className="py-3 px-4 font-mono">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {tx.transaction_ref}
+                      </div>
+                      <div className="text-[10px] text-slate-400">{tx.payment_id}</div>
+                    </td>
+                    <td className="py-3 px-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                      {tx.order_id}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {tx.customer_name}
+                      </div>
+                      <div className="text-[11px] text-slate-400 tabular-nums">
+                        {tx.transaction_date || '—'}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px]">
+                        {tx.payment_method}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 tabular-nums font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                      {formatPrice(tx.transaction_amount)}
+                      <span className="block text-[10px] font-normal text-slate-400">
+                        {tx.currency}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <select
+                        disabled={updatingId === tx.payment_id}
+                        value={tx.transaction_status}
+                        onChange={(e) => handleStatusUpdate(tx, e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {!PAYMENT_STATUS_OPTIONS.includes(
+                          tx.transaction_status as (typeof PAYMENT_STATUS_OPTIONS)[number]
+                        ) && (
+                          <option value={tx.transaction_status}>
+                            {tx.transaction_status}
+                          </option>
+                        )}
+                        {PAYMENT_STATUS_OPTIONS.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPayment(tx)}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Verify</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === tx.payment_id}
+                          onClick={() => handleDelete(tx)}
+                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                          title="Delete Payment Record"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+
+      {/* Manual Payment Verification Modal */}
+      {activeSelected && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
+                  Manual Payment Verification
+                </span>
+                <h3 className="text-base font-bold font-mono text-slate-900 dark:text-white">
+                  {activeSelected.payment_id}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPayment(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/50">
+              <span className="text-[10px] uppercase font-bold text-indigo-600 dark:text-indigo-400 block">
+                Customer Submitted Transaction ID (UTR)
+              </span>
+              <div className="text-base font-mono font-black text-slate-900 dark:text-white mt-0.5 break-all">
+                {activeSelected.transaction_ref}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                  Order ID
+                </span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  {activeSelected.order_id}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                  Current Status
+                </span>
+                <span
+                  className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadgeClass(
+                    activeSelected.transaction_status
+                  )}`}
+                >
+                  {activeSelected.transaction_status}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                  Customer
+                </span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {activeSelected.customer_name}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                  Amount ({activeSelected.currency})
+                </span>
+                <span className="font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  {formatPrice(activeSelected.transaction_amount)}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Update Verification Status
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {PAYMENT_STATUS_OPTIONS.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    disabled={
+                      updatingId === activeSelected.payment_id ||
+                      activeSelected.transaction_status === st
+                    }
+                    onClick={() => handleStatusUpdate(activeSelected, st)}
+                    className={`py-2.5 px-3 rounded-xl font-bold border transition-colors cursor-pointer disabled:opacity-40 ${
+                      st === 'Captured'
+                        ? 'border-emerald-200 dark:border-emerald-900/60 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                        : st === 'Failed' || st === 'Refunded'
+                          ? 'border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                          : 'border-amber-200 dark:border-amber-900/60 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                    }`}
+                  >
+                    {st === 'Captured' ? 'Verify & Capture' : `Mark ${st}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSelectedPayment(null)}
+                className="px-5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -1737,11 +2230,19 @@ export const AdminSettingsModule: React.FC = () => {
 };
 
 export const AdminNotificationsModule: React.FC = () => {
-  const { showToast } = useShop();
+  const { storeSettings, showToast } = useShop();
+
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string }).userCompanyCode ||
+    (storeSettings as { companyCode?: string }).companyCode ||
+    INSERT_CONFIG.company_code;
 
   const [items, setItems] = useState<NotificationMasterItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
+
+  const [notificationTypeOptions, setNotificationTypeOptions] = useState<AttributeOption[]>([]);
+  const [typesLoading, setTypesLoading] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -1751,9 +2252,34 @@ export const AdminNotificationsModule: React.FC = () => {
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
-  const [type, setType] = useState('order');
+  const [type, setType] = useState('');
   const [targetRouteLink, setTargetRouteLink] = useState('');
   const [status, setStatus] = useState('Active');
+
+  useEffect(() => {
+    if (!companyCode) return;
+    let isMounted = true;
+
+    setTypesLoading(true);
+    fetchNotificationTypeMaster(companyCode)
+      .then((list) => {
+        if (!isMounted) return;
+        setNotificationTypeOptions(list);
+        if (list.length > 0) {
+          setType((prev) => prev || list[0].value);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load notification types:', err);
+      })
+      .finally(() => {
+        if (isMounted) setTypesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
 
   const loadNotifications = useCallback(async () => {
     setIsLoading(true);
@@ -1776,18 +2302,26 @@ export const AdminNotificationsModule: React.FC = () => {
     setCode('');
     setTitle('');
     setMessage('');
-    setType('order');
+    setType(notificationTypeOptions[0]?.value || '');
     setTargetRouteLink('');
     setStatus('Active');
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: NotificationMasterItem) => {
+    const matchedType =
+      notificationTypeOptions.find(
+        (opt) => opt.value.toLowerCase() === String(item.notification_type || '').toLowerCase()
+      )?.value ||
+      item.notification_type ||
+      notificationTypeOptions[0]?.value ||
+      '';
+
     setEditingId(item.notification_master_id);
     setCode(item.notification_code);
     setTitle(item.notification_title);
     setMessage(item.notification_message);
-    setType(item.notification_type || 'order');
+    setType(matchedType);
     setTargetRouteLink(item.target_route_link || '');
     setStatus(item.status || 'Active');
     setIsModalOpen(true);
@@ -1795,7 +2329,7 @@ export const AdminNotificationsModule: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim() || !title.trim() || !message.trim() || isSaving) return;
+    if (!code.trim() || !title.trim() || !message.trim() || !type.trim() || isSaving) return;
 
     setIsSaving(true);
     try {
@@ -2005,16 +2539,29 @@ export const AdminNotificationsModule: React.FC = () => {
                 <div>
                   <label className="font-semibold block mb-1">Type *</label>
                   <select
-                    disabled={isSaving}
+                    required
+                    disabled={isSaving || typesLoading}
                     value={type}
                     onChange={(e) => setType(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                   >
-                    <option value="order">Order</option>
-                    <option value="shipping">Shipping</option>
-                    <option value="offer">Offer</option>
-                    <option value="price_drop">Price Drop</option>
-                    <option value="stock">Stock</option>
+                    {typesLoading && notificationTypeOptions.length === 0 ? (
+                      <option value="">Loading types...</option>
+                    ) : notificationTypeOptions.length === 0 ? (
+                      <option value="">No types configured</option>
+                    ) : (
+                      <>
+                        {type &&
+                          !notificationTypeOptions.some((opt) => opt.value === type) && (
+                            <option value={type}>{type}</option>
+                          )}
+                        {notificationTypeOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </>
+                    )}
                   </select>
                 </div>
               </div>

@@ -23,8 +23,12 @@ import {
   UserPlus,
   UserCheck,
   AlertTriangle,
-  Tag, 
-  X
+  Tag,
+  X,
+  Copy,
+  Check,
+  Download,
+  ExternalLink,
 } from 'lucide-react';
 import {
   calculateOrderSummaryApi,
@@ -35,6 +39,7 @@ import {
   CountryOption,
 } from '../../services/attributeMasterService';
 import { fetchSuggestedCouponsApi } from '../../services/couponService';
+import paymentQrImg from '../../assets/payment-qr.png';
 
 export const CheckoutPage: React.FC = () => {
   const {
@@ -70,10 +75,8 @@ export const CheckoutPage: React.FC = () => {
   // Default Delivery Speed (sent to backend)
   const deliverySpeed: 'Standard' | 'Express' | 'Scheduled' = 'Standard';
 
-  // Payment Method
-  const [paymentMethod, setPaymentMethod] = useState<string>('upi');
-  const [upiId, setUpiId] = useState('vroy@okhdfcbank');
-  const [selectedBank, setSelectedBank] = useState('HDFC Bank');
+  // Manual UPI QR Payment & Transaction ID
+  const [transactionId, setTransactionId] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
 
   const companyCode =
@@ -440,27 +443,41 @@ export const CheckoutPage: React.FC = () => {
   const handleFinalOrderPlacement = async () => {
     if (isProcessing) return;
     if (!selectedAddress) {
-      showToast('Address Required', 'Please select or add a delivery address before placing your order', 'error');
+      showToast(
+        'Address Required',
+        'Please select or add a delivery address before placing your order',
+        'error'
+      );
       setCurrentStep(1);
       return;
     }
+
+    const cleanedTransactionId = transactionId.trim();
+    if (!cleanedTransactionId) {
+      showToast(
+        'Transaction ID Required',
+        'Please scan the QR code, complete payment, and enter your Transaction ID',
+        'error'
+      );
+      return;
+    }
+
     setIsProcessing(true);
-
-    let paymentMethodLabel = 'Instant UPI';
-    if (paymentMethod === 'card') paymentMethodLabel = 'HDFC Regalia Visa (•••• 9042)';
-    else if (paymentMethod === 'netbanking') paymentMethodLabel = `Net Banking (${selectedBank})`;
-    else if (paymentMethod === 'cod') paymentMethodLabel = 'Cash on Delivery (COD)';
-
     try {
-      const order = await placeOrder(deliverySpeed, paymentMethodLabel, {
-        subtotal_amount: displaySubtotal,
-        product_discount: displayProductDiscount,
-        coupon_code: activeCouponCode || null,
-        coupon_discount: displayCouponDiscount,
-        shipping_fee: displayShipping,
-        tax_amount: displayTax,
-        total_amount: displayGrandTotal,
-      });
+      const order = await placeOrder(
+        deliverySpeed,
+        'UPI QR',
+        {
+          subtotal_amount: displaySubtotal,
+          product_discount: displayProductDiscount,
+          coupon_code: activeCouponCode || null,
+          coupon_discount: displayCouponDiscount,
+          shipping_fee: displayShipping,
+          tax_amount: displayTax,
+          total_amount: displayGrandTotal,
+        },
+        cleanedTransactionId
+      );
       if (order) {
         navigate('order-success', { orderId: order.id });
       }
@@ -703,16 +720,16 @@ export const CheckoutPage: React.FC = () => {
           {/* STEP 2: Payment Method & Item Review */}
           {currentStep === 2 && (
             <div className="space-y-6">
-              {/* Payment Method Simulator */}
+              {/* Scan QR Code & Enter Transaction ID */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
                 <div className="pb-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white font-display flex items-center gap-2">
-                      <CreditCard className="w-5 h-5 text-indigo-600" />
-                      2. Select Payment Instrument (Simulated)
+                      <QrCode className="w-5 h-5 text-indigo-600" />
+                      2. Scan QR Code & Complete Payment
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Demonstration environment only. No actual financial transaction will be charged.
+                      Scan the merchant QR code using any UPI app, complete the payment, and enter your Transaction ID below.
                     </p>
                   </div>
                   <button
@@ -723,122 +740,72 @@ export const CheckoutPage: React.FC = () => {
                     ← Back to Destination
                   </button>
                 </div>
-                  
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {[
-                    { id: 'upi', label: 'Instant UPI', icon: Smartphone },
-                    { id: 'card', label: 'Credit / Debit Card', icon: CreditCard },
-                    { id: 'netbanking', label: 'Net Banking', icon: Building },
-                    ...(storeSettings.enableCod
-                      ? [{ id: 'cod', label: 'Cash on Delivery', icon: Banknote }]
-                      : []),
-                  ].map((pm) => {
-                    const Icon = pm.icon;
-                    return (
-                      <button
-                        key={pm.id}
-                        type="button"
-                        onClick={() => setPaymentMethod(pm.id)}
-                        className={`p-3.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 ${
-                          paymentMethod === pm.id
-                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 font-bold'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                        }`}
-                      >
-                        <Icon className="w-5 h-5" />
-                        <span className="text-xs">{pm.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Sub-form based on selected payment method */}
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-xs">
-                  {paymentMethod === 'upi' && (
-                    <div className="space-y-3">
-                      <span className="font-bold text-slate-900 dark:text-white block">
-                        Pay via UPI Virtual Payment Address (VPA)
-                      </span>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={upiId}
-                          onChange={(e) => setUpiId(e.target.value)}
-                          placeholder="e.g. mobile@okhdfcbank"
-                          className="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
-                        />
-                        <button
-                          type="button"
-                          className="px-4 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold rounded-lg"
-                        >
-                          Verify VPA
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                        <QrCode className="w-4 h-4 text-indigo-600" />
-                        <span>Dynamic merchant QR code will be generated upon authorization.</span>
-                      </div>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                  {/* QR Code Card (White padding guarantees scannability in Dark Mode) */}
+                  <div className="md:col-span-5 flex flex-col items-center justify-center p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                    <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
+                      <img
+                        src={paymentQrImg}
+                        alt="Merchant UPI Payment QR Code"
+                        className="w-44 h-44 object-contain"
+                      />
                     </div>
-                  )}
-
-                  {paymentMethod === 'card' && (
-                    <div className="space-y-3">
-                      <span className="font-bold text-slate-900 dark:text-white block">
-                        Saved / New Card (Encrypted Tokenization)
+                    <div className="text-center">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Exact Payable Amount
                       </span>
-                      <div className="grid grid-cols-2 gap-3">
-                        <input
-                          type="text"
-                          placeholder="Card Number: •••• •••• •••• 9042"
-                          defaultValue="•••• •••• •••• 9042"
-                          className="col-span-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="text"
-                          placeholder="MM / YY"
-                          defaultValue="08/29"
-                          className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2"
-                        />
-                        <input
-                          type="password"
-                          placeholder="CVV: •••"
-                          defaultValue="782"
-                          className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2"
-                        />
-                      </div>
+                      <span className="text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+                        {formatPrice(displayGrandTotal)}
+                      </span>
                     </div>
-                  )}
+                  </div>
 
-                  {paymentMethod === 'netbanking' && (
-                    <div className="space-y-3">
+                  {/* Instructions & Transaction ID Field */}
+                  <div className="md:col-span-7 space-y-4 text-xs">
+                    <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/50 space-y-1.5">
                       <span className="font-bold text-slate-900 dark:text-white block">
-                        Select Corporate / Retail Banking Portal
+                        How to Complete Payment
                       </span>
-                      <select
-                        value={selectedBank}
-                        onChange={(e) => setSelectedBank(e.target.value)}
-                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-xs"
-                      >
-                        <option>HDFC Bank Corporate</option>
-                        <option>ICICI Bank Retail</option>
-                        <option>State Bank of India</option>
-                        <option>Axis Bank</option>
-                        <option>Kotak Mahindra Bank</option>
-                      </select>
+                      <ol className="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+                        <li>Open GPay, PhonePe, Paytm, or any UPI app and scan the QR code.</li>
+                        <li>
+                          Pay the exact amount of{' '}
+                          <strong className="text-slate-900 dark:text-white">
+                            {formatPrice(displayGrandTotal)}
+                          </strong>
+                          .
+                        </li>
+                        <li>Copy the UPI Transaction ID / UTR Reference Number and paste it below.</li>
+                        <li>Click <strong>Place Order</strong> once the button appears.</li>
+                      </ol>
                     </div>
-                  )}
 
-                  {paymentMethod === 'cod' && (
-                    <div className="space-y-2">
-                      <span className="font-bold text-slate-900 dark:text-white block">
-                        Cash on Delivery Terms
-                      </span>
-                      <p className="text-slate-600 dark:text-slate-400">
-                        Please keep exact cash or UPI QR scan ready at the time of delivery. A verification OTP will be sent to your mobile phone before handover.
+                    <div className="space-y-1.5">
+                      <label className="font-bold text-slate-800 dark:text-slate-200 block">
+                        Payment Transaction ID / UTR Number *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        disabled={isProcessing}
+                        value={transactionId}
+                        onChange={(e) => setTransactionId(e.target.value)}
+                        placeholder="Enter UPI Transaction ID / UTR (e.g. 434512890123)"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <p className="text-[11px] text-slate-500">
+                        Our store team will manually verify this Transaction ID against the payment received.
                       </p>
                     </div>
-                  )}
+
+                    {transactionId.trim().length > 0 && (
+                      <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>Transaction ID entered. You can now click Place Order.</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1014,27 +981,36 @@ export const CheckoutPage: React.FC = () => {
               </p>
             </div>
 
-            <button
-  onClick={handleFinalOrderPlacement}
-  disabled={isProcessing || !selectedAddress}
-  className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer"
->
-              {isProcessing ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Authorizing Digital Payment...</span>
-                </>
-              ) : (
-                <>
-                  <Lock className="w-4 h-4" />
-                  <span>Authorize & Place Order ({formatPrice(displayGrandTotal)})</span>
-                </>
-              )}
-            </button>
+            {currentStep === 2 && transactionId.trim().length > 0 && selectedAddress ? (
+              <button
+                type="button"
+                onClick={handleFinalOrderPlacement}
+                disabled={isProcessing}
+                className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Placing Order & Recording Payment...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>Place Order ({formatPrice(displayGrandTotal)})</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-center text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                {currentStep === 1
+                  ? 'Select a delivery address and continue to Step 2 to pay.'
+                  : 'Scan the QR code and enter your Transaction ID to place your order.'}
+              </div>
+            )}
 
             <div className="flex items-center justify-center gap-2 text-[10px] text-slate-400 pt-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Simulated Payment Gateway · Instant Demo Confirmation</span>
+              <span>Manual Store Payment Verification · UPI QR Checkout</span>
             </div>
           </div>
         </div>

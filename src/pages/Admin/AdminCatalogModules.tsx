@@ -33,6 +33,7 @@ import {
   fetchInventoryItemStockApi,
   InventoryStockItem,
 } from '../../services/inventoryService';
+import { searchProductsAdmin } from '../../services/productService';
 
 const PRODUCTS_PER_PAGE = 10;
 
@@ -286,30 +287,78 @@ export const AdminProductsModule: React.FC = () => {
     e.target.value = '';
   };
 
-  const [searchedProducts, setSearchedProducts] = useState<Product[]>(allProducts);
+  const [searchedProducts, setSearchedProducts] = useState<Product[]>([]);
+  const [isSearchingProducts, setIsSearchingProducts] = useState<boolean>(false);
+
+  const runLiveProductSearch = useCallback(
+    async (searchText: string, categoryVal: string) => {
+      setIsSearchingProducts(true);
+      try {
+        const results = await searchProductsAdmin({
+          searchText: searchText.trim(),
+          category: categoryVal === 'All' ? '' : categoryVal,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        });
+        setSearchedProducts(
+          results.map((p) => ({
+            ...p,
+            image: resolveProductImageLocation(p.image),
+          }))
+        );
+      } catch (err) {
+        console.error('Error in live product search:', err);
+        setSearchedProducts([]);
+      } finally {
+        setIsSearchingProducts(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    setSearchedProducts(
-      allProducts.map((p) => ({
-        ...p,
-        image: resolveProductImageLocation(p.image),
-      }))
-    );
-  }, [allProducts]);
+    if (activeTab !== 'product') return;
+    let cancelled = false;
+    const delay = search.trim() ? 250 : 0;
+
+    const timer = setTimeout(async () => {
+      setIsSearchingProducts(true);
+      try {
+        const results = await searchProductsAdmin({
+          searchText: search.trim(),
+          category: catFilter === 'All' ? '' : catFilter,
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        });
+        if (!cancelled) {
+          setSearchedProducts(
+            results.map((p) => ({
+              ...p,
+              image: resolveProductImageLocation(p.image),
+            }))
+          );
+        }
+      } catch (err) {
+        console.error('Error in live product search:', err);
+        if (!cancelled) setSearchedProducts([]);
+      } finally {
+        if (!cancelled) setIsSearchingProducts(false);
+      }
+    }, delay);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeTab, search, catFilter]);
 
   const filtered = searchedProducts.filter((p) => {
-    if (catFilter !== 'All' && p.category !== catFilter && p.categoryName !== catFilter) return false;
+    if (catFilter !== 'All' && p.category !== catFilter && p.categoryName !== catFilter) {
+      return false;
+    }
     if (stockFilter === 'in' && p.stockCount <= 0) return false;
     if (stockFilter === 'low' && (p.stockCount <= 0 || p.stockCount >= 10)) return false;
     if (stockFilter === 'out' && p.stockCount > 0) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        String(p.id).toLowerCase().includes(q)
-      );
-    }
     return true;
   });
 
@@ -375,11 +424,14 @@ export const AdminProductsModule: React.FC = () => {
       });
 
       if (res.success) {
-        setIsAddOpen(false);
-        setNewProd(INITIAL_PRODUCT_FORM);
-        setPage(1);
-        await refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
-      }
+   setIsAddOpen(false);
+   setNewProd(INITIAL_PRODUCT_FORM);
+   setPage(1);
+   await Promise.all([
+     refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
+     runLiveProductSearch(search, catFilter),
+   ]);
+ }
     } finally {
       setIsCreating(false);
     }
@@ -459,10 +511,13 @@ export const AdminProductsModule: React.FC = () => {
       });
 
       if (res.success) {
-        setEditingProduct(null);
-        setOriginalEditProductImage('');
-        await refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
-      }
+   setEditingProduct(null);
+   setOriginalEditProductImage('');
+   await Promise.all([
+     refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
+     runLiveProductSearch(search, catFilter),
+   ]);
+ }
     } finally {
       setIsUpdating(false);
     }
@@ -481,8 +536,11 @@ export const AdminProductsModule: React.FC = () => {
       });
 
       if (res.success) {
-        await refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code);
-      }
+   await Promise.all([
+     refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
+     runLiveProductSearch(search, catFilter),
+   ]);
+ }
     } finally {
       setDeletingProductId(null);
     }
@@ -587,6 +645,15 @@ export const AdminProductsModule: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                disabled={isSearchingProducts}
+                onClick={() => runLiveProductSearch(search, catFilter)}
+                title="Refresh Products & Stock"
+                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${isSearchingProducts ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                type="button"
                 onClick={exportProductsCsv}
                 className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer"
               >
@@ -618,7 +685,13 @@ export const AdminProductsModule: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                  {paginated.length === 0 ? (
+                  {isSearchingProducts && paginated.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-slate-500">
+                        Searching products & closing stock...
+                      </td>
+                    </tr>
+                  ) : paginated.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-12 text-center text-slate-500">
                         No matching products found in catalog.
@@ -634,7 +707,7 @@ export const AdminProductsModule: React.FC = () => {
                         >
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-11 h-11 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
+                              <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
                                 <ProductImage
                                   src={displayImage}
                                   alt={p.title}
@@ -667,9 +740,9 @@ export const AdminProductsModule: React.FC = () => {
                             )}
                           </td>
                           <td className="py-3 px-4 tabular-nums">
-                            {p.stockCount === 0 ? (
+                            {p.stockCount <= 0 ? (
                               <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 font-bold text-[11px]">
-                                Out of Stock
+                                Out of Stock ({p.stockCount})
                               </span>
                             ) : p.stockCount < 10 ? (
                               <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 font-bold text-[11px]">
@@ -721,7 +794,7 @@ export const AdminProductsModule: React.FC = () => {
             {/* Pagination */}
             <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
               <span>
-                Showing {(safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                Showing {filtered.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
                 {Math.min(safePage * PRODUCTS_PER_PAGE, filtered.length)} of {filtered.length} SKUs
               </span>
               <div className="flex items-center gap-1.5">

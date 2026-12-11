@@ -326,6 +326,7 @@ export interface ProductRatingMapItem {
 }
 
 export async function fetchProductRatingsSummaryAllApi(params: {
+  min_rating?: number;
   company_code: string;
   location_code: string;
 }): Promise<Record<string, ProductRatingMapItem>> {
@@ -337,18 +338,15 @@ export async function fetchProductRatingsSummaryAllApi(params: {
       method: 'POST',
       requiresAuth: false,
       body: JSON.stringify({
+        min_rating: Number(params.min_rating) || 0,
         company_code: String(params.company_code || '').trim(),
         location_code: String(params.location_code || '').trim(),
       }),
     });
 
-    const rows = Array.isArray(res)
-      ? res
-      : Array.isArray(res?.data)
-        ? res.data
-        : [];
-
+    const rows = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
     const ratingMap: Record<string, ProductRatingMapItem> = {};
+
     for (const row of rows) {
       const productId = String(row.product_id ?? '').trim().toLowerCase();
       if (!productId) continue;
@@ -360,7 +358,7 @@ export async function fetchProductRatingsSummaryAllApi(params: {
 
     return ratingMap;
   } catch (err) {
-    console.error('Error fetching all product ratings summary:', err);
+    console.error('Error fetching product ratings filter:', err);
     return {};
   }
 }

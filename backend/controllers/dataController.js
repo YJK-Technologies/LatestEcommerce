@@ -7175,6 +7175,27 @@ const product_reviewsGetByProduct = async (req, res) => {
   }
 };
 //Code ended By SakthiGanesh J on 10-12-2026
+//Code Added By SakthiGanesh J on 11-12-2026
+const product_reviewsGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_product_reviews @mode, '', '', '', '', '', 0, NULL, '', '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during product_reviewsGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By SakthiGanesh J on 11-12-2026
 
 module.exports = {
   getCategoriesMaster,
@@ -7433,5 +7454,6 @@ module.exports = {
   order_tracking_stepsGetAll,
   getOrderStatus,
   ordersSearch,
-  return_requestsGetAll
+  return_requestsGetAll,
+  product_reviewsGetAll
 };

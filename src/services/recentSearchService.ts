@@ -55,3 +55,45 @@ export async function deleteUserRecentSearch(params: {
     body: JSON.stringify(params),
   });
 }
+
+export interface TrendingSearchItem {
+  search_query: string;
+  search_count?: number;
+}
+
+export async function fetchTrendingSearchesApi(params: {
+  company_code: string;
+  location_code: string;
+}): Promise<TrendingSearchItem[]> {
+  try {
+    const res = await apiRequest<
+      | Array<Record<string, unknown>>
+      | { success?: boolean; data?: Array<Record<string, unknown>> }
+    >('/getUserTrendingSearches', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: String(params.company_code || '').trim(),
+        location_code: String(params.location_code || '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+    return rows
+      .map((row) => ({
+        search_query: String(
+          row.search_query ?? row.query ?? row.search_term ?? ''
+        ).trim(),
+        search_count: Number(row.search_count ?? row.total_searches ?? 0) || 0,
+      }))
+      .filter((item) => item.search_query.length > 0);
+  } catch (err) {
+    console.error('Error fetching trending searches:', err);
+    return [];
+  }
+}

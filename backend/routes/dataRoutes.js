@@ -271,6 +271,11 @@ router.post("/getProductsByBrand", dataController.  getProductsByBrand);
 router.post("/product_reviewsRatingFilter", dataController.  product_reviewsRatingFilter);
 router.post("/getInventoryToggleFilter", dataController.  getInventoryToggleFilter);
 router.post("/getProductPriceFilter", dataController.  getProductPriceFilter);
+router.post("/getProductsByCategory", dataController.  getProductsByCategory);
+router.post("/EcommerceCustomer", dataController.  EcommerceCustomer);
+router.post("/updateECMembershipTier", dataController.  updateECMembershipTier);
+router.post("/searchEcommerceCustomer", dataController.  searchEcommerceCustomer);
+router.post("/getUserTrendingSearches", dataController.  getUserTrendingSearches);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

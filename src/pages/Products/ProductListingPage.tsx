@@ -2,12 +2,35 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductCard } from '../../components/Product/ProductCard';
-import {fetchBrandNameListApi,fetchProductsByBrandApi,BrandNameOption,} from '../../services/brandService';
+import {
+  fetchBrandNameListApi,
+  fetchProductsByBrandApi,
+  BrandNameOption,
+} from '../../services/brandService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import {Grid,List,SlidersHorizontal,X,Star,RotateCcw,Search,Check,} from 'lucide-react';
-import {fetchProductListingCategoriesApi,ProductListingCategoryOption,} from '../../services/categoryService';
-import {fetchProductRatingsSummaryAllApi,ProductRatingMapItem,} from '../../services/productReviewService';
-import {fetchInventoryToggleFilterApi,fetchProductPriceFilterApi,InventoryToggleItem,} from '../../services/inventoryService';
+import {
+  Grid,
+  List,
+  SlidersHorizontal,
+  X,
+  Star,
+  RotateCcw,
+  Search,
+  Check,
+} from 'lucide-react';
+import {
+  fetchProductListingCategoriesApi,
+  ProductListingCategoryOption,
+  fetchProductsByCategoryApi,
+} from '../../services/categoryService';
+import {
+  fetchProductRatingsSummaryAllApi,
+  ProductRatingMapItem,
+} from '../../services/productReviewService';
+import {
+  fetchInventoryToggleFilterApi,
+  fetchProductPriceFilterApi,
+} from '../../services/inventoryService';
 
 export const ProductListingPage: React.FC = () => {
   const {
@@ -25,129 +48,6 @@ export const ProductListingPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
-  // Brand options from /getBrandName (brand_id + brand_name)
-  const [brandOptions, setBrandOptions] = useState<BrandNameOption[]>([]);
-
-  // Backend Category Filter options (code, name, slug, productCount)
-  const [filterCategories, setFilterCategories] = useState<ProductListingCategoryOption[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(false);
-
-  useEffect(() => {
-    let active = true;
-    const loadFilterCategories = async () => {
-      setCategoriesLoading(true);
-      try {
-        const list = await fetchProductListingCategoriesApi(
-          INSERT_CONFIG.company_code,
-          INSERT_CONFIG.location_code
-        );
-        if (active) {
-          setFilterCategories(list);
-        }
-      } finally {
-        if (active) {
-          setCategoriesLoading(false);
-        }
-      }
-    };
-
-    loadFilterCategories();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const totalCategoryProductsCount = useMemo(
-    () =>
-      filterCategories.length > 0
-        ? filterCategories.reduce((sum, c) => sum + c.productCount, 0)
-        : allProducts.length,
-    [filterCategories, allProducts.length]
-  );
-
-  // Backend average ratings per product from /product_reviewsRatingFilter
-  const [productRatingsMap, setProductRatingsMap] = useState<
-    Record<string, ProductRatingMapItem>
-  >({});
-
-  useEffect(() => {
-    let active = true;
-    const loadProductRatings = async () => {
-      const map = await fetchProductRatingsSummaryAllApi({
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
-      });
-      if (active) {
-        setProductRatingsMap(map);
-      }
-    };
-
-    loadProductRatings();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const getProductSqlRating = (productId: string): number => {
-    const key = String(productId || '').trim().toLowerCase();
-    return productRatingsMap[key]?.average_rating ?? 0;
-  };
-
-  // Backend In Stock & Free Express Delivery map (/getInventoryToggleFilter)
-  const [inventoryToggleMap, setInventoryToggleMap] = useState<
-    Record<string, InventoryToggleItem>
-  >({});
-
-  useEffect(() => {
-    let active = true;
-    const loadInventoryToggles = async () => {
-      const map = await fetchInventoryToggleFilterApi({
-        company_code: INSERT_CONFIG.company_code,
-        location_code: INSERT_CONFIG.location_code,
-      });
-      if (active) {
-        setInventoryToggleMap(map);
-      }
-    };
-
-    loadInventoryToggles();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const [brandsLoading, setBrandsLoading] = useState<boolean>(false);
-
-  useEffect(() => {
-    let active = true;
-    const loadBrandNames = async () => {
-      setBrandsLoading(true);
-      try {
-        const list = await fetchBrandNameListApi({
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        });
-        if (active) {
-          setBrandOptions(list);
-        }
-      } catch (err) {
-        console.error('Error fetching brand names:', err);
-        if (active) {
-          setBrandOptions([]);
-        }
-      } finally {
-        if (active) {
-          setBrandsLoading(false);
-        }
-      }
-    };
-
-    loadBrandNames();
-    return () => {
-      active = false;
-    };
-  }, []);
-
   // Sorting
   const [sortBy, setSortBy] = useState<
     'recommended' | 'price-asc' | 'price-desc' | 'rating' | 'discount' | 'newest'
@@ -162,13 +62,132 @@ export const ProductListingPage: React.FC = () => {
     }
     return 'All';
   });
-
-  // Stores brand_id values
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [dbMaxMrp, setDbMaxMrp] = useState<number>(1000);
+  const [maxPrice, setMaxPrice] = useState<number>(1000);
+  const [priceInput, setPriceInput] = useState<string>('');
+  const [minRating, setMinRating] = useState<number>(0);
+  const [minDiscount, setMinDiscount] = useState<number>(0);
+  const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
+  const [onlyFreeDelivery, setOnlyFreeDelivery] = useState<boolean>(false);
 
+  // Backend Sidebar Options
+  const [brandOptions, setBrandOptions] = useState<BrandNameOption[]>([]);
+  const [brandsLoading, setBrandsLoading] = useState<boolean>(false);
+  const [filterCategories, setFilterCategories] = useState<ProductListingCategoryOption[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(false);
+
+  // Backend Matched Item Codes (live per-filter SQL results)
+  const [categoryMatchedItemCodes, setCategoryMatchedItemCodes] = useState<string[] | null>(null);
+  const [categoryFilterLoading, setCategoryFilterLoading] = useState<boolean>(false);
   const [brandMatchedItemCodes, setBrandMatchedItemCodes] = useState<string[] | null>(null);
   const [brandFilterLoading, setBrandFilterLoading] = useState<boolean>(false);
+  const [priceMatchedItemCodes, setPriceMatchedItemCodes] = useState<string[] | null>(null);
+  const [productRatingsMap, setProductRatingsMap] = useState<Record<string, ProductRatingMapItem>>({});
+  const [ratingMatchedItemCodes, setRatingMatchedItemCodes] = useState<string[] | null>(null);
+  const [toggleMatchedItemCodes, setToggleMatchedItemCodes] = useState<string[] | null>(null);
 
+  // Load Category Options
+  useEffect(() => {
+    let active = true;
+    const loadFilterCategories = async () => {
+      setCategoriesLoading(true);
+      try {
+        const list = await fetchProductListingCategoriesApi(
+          INSERT_CONFIG.company_code,
+          INSERT_CONFIG.location_code
+        );
+        if (active) setFilterCategories(list);
+      } finally {
+        if (active) setCategoriesLoading(false);
+      }
+    };
+    loadFilterCategories();
+    return () => { active = false; };
+  }, []);
+
+  const totalCategoryProductsCount = useMemo(
+    () =>
+      filterCategories.length > 0
+        ? filterCategories.reduce((sum, c) => sum + c.productCount, 0)
+        : allProducts.length,
+    [filterCategories, allProducts.length]
+  );
+
+  // Load Brand Options
+  useEffect(() => {
+    let active = true;
+    const loadBrandNames = async () => {
+      setBrandsLoading(true);
+      try {
+        const list = await fetchBrandNameListApi({
+          company_code: INSERT_CONFIG.company_code,
+          location_code: INSERT_CONFIG.location_code,
+        });
+        if (active) setBrandOptions(list);
+      } catch (err) {
+        console.error('Error fetching brand names:', err);
+        if (active) setBrandOptions([]);
+      } finally {
+        if (active) setBrandsLoading(false);
+      }
+    };
+    loadBrandNames();
+    return () => { active = false; };
+  }, []);
+
+  // Load Initial Max MRP Ceiling
+  useEffect(() => {
+    let active = true;
+    fetchProductPriceFilterApi({
+      max_price: 0,
+      company_code: INSERT_CONFIG.company_code,
+      location_code: INSERT_CONFIG.location_code,
+    }).then(({ maxMrp }) => {
+      if (active) {
+        setDbMaxMrp(maxMrp);
+        setMaxPrice(maxMrp);
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  // 1. Live Category Filter (/getProductsByCategory)
+  const loadProductsByCategoryCode = async (categoryCode: string) => {
+    if (!categoryCode) {
+      setCategoryMatchedItemCodes(null);
+      return;
+    }
+    setCategoryFilterLoading(true);
+    try {
+      const codes = await fetchProductsByCategoryApi({
+        category_code: categoryCode,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      setCategoryMatchedItemCodes(codes);
+    } finally {
+      setCategoryFilterLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedCategory === 'All') {
+      setCategoryMatchedItemCodes(null);
+      return;
+    }
+    const matched = filterCategories.find(
+      (c) =>
+        c.name.toLowerCase() === selectedCategory.toLowerCase() ||
+        c.code.toLowerCase() === selectedCategory.toLowerCase() ||
+        c.slug.toLowerCase() === selectedCategory.toLowerCase()
+    );
+    if (matched?.code) {
+      loadProductsByCategoryCode(matched.code);
+    }
+  }, [selectedCategory, filterCategories]);
+
+  // 2. Live Brand Filter (/getProductsByBrand)
   useEffect(() => {
     if (selectedBrands.length === 0) {
       setBrandMatchedItemCodes(null);
@@ -189,51 +208,83 @@ export const ProductListingPage: React.FC = () => {
           )
         );
         if (active) {
-          const uniqueCodes = Array.from(new Set(results.flat()));
-          setBrandMatchedItemCodes(uniqueCodes);
+          setBrandMatchedItemCodes(Array.from(new Set(results.flat())));
         }
       } finally {
-        if (active) {
-          setBrandFilterLoading(false);
-        }
+        if (active) setBrandFilterLoading(false);
       }
     };
 
     loadBrandProducts();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [selectedBrands]);
 
-  const [productMrpMap, setProductMrpMap] = useState<Record<string, number>>({});
-  const [dbMaxMrp, setDbMaxMrp] = useState<number>(1000);
-  const [maxPrice, setMaxPrice] = useState<number>(1000);
-  const [priceInput, setPriceInput] = useState<string>('');
+  // 3. Live Price Range Filter (/getProductPriceFilter with 250ms debounce)
+  useEffect(() => {
+    if (maxPrice >= dbMaxMrp) {
+      setPriceMatchedItemCodes(null);
+      return;
+    }
 
+    let active = true;
+    const timer = setTimeout(async () => {
+      const { matchedCodes } = await fetchProductPriceFilterApi({
+        max_price: maxPrice,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (active) setPriceMatchedItemCodes(matchedCodes);
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [maxPrice, dbMaxMrp]);
+
+  // 4. Live Customer Rating Filter (/product_reviewsRatingFilter)
   useEffect(() => {
     let active = true;
-    const loadPriceFilter = async () => {
-      const { mrpMap, maxMrp } = await fetchProductPriceFilterApi({
+    const loadRatingFilter = async () => {
+      const map = await fetchProductRatingsSummaryAllApi({
+        min_rating: minRating,
         company_code: INSERT_CONFIG.company_code,
         location_code: INSERT_CONFIG.location_code,
       });
       if (active) {
-        setProductMrpMap(mrpMap);
-        setDbMaxMrp(maxMrp);
-        setMaxPrice(maxMrp);
+        setProductRatingsMap(map);
+        setRatingMatchedItemCodes(minRating > 0 ? Object.keys(map) : null);
       }
     };
+    loadRatingFilter();
+    return () => { active = false; };
+  }, [minRating]);
 
-    loadPriceFilter();
-    return () => {
-      active = false;
+  const getProductSqlRating = (productId: string): number => {
+    const key = String(productId || '').trim().toLowerCase();
+    return productRatingsMap[key]?.average_rating ?? 0;
+  };
+
+  // 5. Live In Stock & Free Delivery Filter (/getInventoryToggleFilter)
+  useEffect(() => {
+    if (!onlyInStock && !onlyFreeDelivery) {
+      setToggleMatchedItemCodes(null);
+      return;
+    }
+
+    let active = true;
+    const loadToggleFilter = async () => {
+      const codes = await fetchInventoryToggleFilterApi({
+        only_in_stock: onlyInStock,
+        only_free_delivery: onlyFreeDelivery,
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (active) setToggleMatchedItemCodes(codes);
     };
-  }, []);
-
-  const [minRating, setMinRating] = useState<number>(0);
-  const [minDiscount, setMinDiscount] = useState<number>(0);
-  const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
-  const [onlyFreeDelivery, setOnlyFreeDelivery] = useState<boolean>(false);
+    loadToggleFilter();
+    return () => { active = false; };
+  }, [onlyInStock, onlyFreeDelivery]);
 
   // Update selectedCategory if routeParams changed
   useEffect(() => {
@@ -241,15 +292,6 @@ export const ProductListingPage: React.FC = () => {
       setSelectedCategory(routeParams.cat);
     }
   }, [routeParams.cat]);
-
-  const getProductBrandId = (product: unknown): string => {
-    const p = product as {
-      brand_id?: string | number;
-      brandId?: string | number;
-      brand?: string;
-    };
-    return String(p.brand_id ?? p.brandId ?? p.brand ?? '').trim();
-  };
 
   const handleBrandToggle = (brandId: string) => {
     const normalizedId = String(brandId).trim();
@@ -264,7 +306,6 @@ export const ProductListingPage: React.FC = () => {
     setSelectedCategory('All');
     setSelectedCategorySlug(null);
     setSelectedBrands([]);
-    setMaxPrice(350000);
     setMinRating(0);
     setMinDiscount(0);
     setOnlyInStock(false);
@@ -272,36 +313,24 @@ export const ProductListingPage: React.FC = () => {
     setSearchQuery('');
     setMaxPrice(dbMaxMrp);
     setPriceInput('');
+    setCategoryMatchedItemCodes(null);
+    setBrandMatchedItemCodes(null);
+    setPriceMatchedItemCodes(null);
+    setRatingMatchedItemCodes(null);
+    setToggleMatchedItemCodes(null);
   };
 
-  // Filter and Sort Pipeline
+  // Filter Pipeline (intersects live SQL results)
   const filteredProducts = useMemo(() => {
     return allProducts.filter((product) => {
-      // Category filter (matches category name, code, or slug)
-      if (selectedCategory !== 'All') {
-        const matchedCat = filterCategories.find(
-          (c) =>
-            c.name.toLowerCase() === selectedCategory.toLowerCase() ||
-            c.code.toLowerCase() === selectedCategory.toLowerCase() ||
-            c.slug.toLowerCase() === selectedCategory.toLowerCase()
-        );
-        const prodCat = String(product.category || '').trim().toLowerCase();
-        const prodCatName = String(product.categoryName || '').trim().toLowerCase();
-        const targetName = (matchedCat?.name || selectedCategory).toLowerCase();
-        const targetCode = (matchedCat?.code || '').toLowerCase();
-        const targetSlug = (matchedCat?.slug || '').toLowerCase();
+      const prodCode = String(product.id || '').trim().toLowerCase();
 
-        const isMatch =
-          prodCat === targetName ||
-          prodCatName === targetName ||
-          (targetCode && prodCat === targetCode) ||
-          (targetSlug && prodCat === targetSlug);
-
-        if (!isMatch) {
+      // Category filter backed by SQL (/getProductsByCategory)
+      if (selectedCategory !== 'All' && categoryMatchedItemCodes !== null) {
+        if (!categoryMatchedItemCodes.includes(prodCode)) {
           return false;
         }
       }
-      
 
       // Search query filter
       const q = (routeParams.q || searchQuery).trim().toLowerCase();
@@ -322,25 +351,19 @@ export const ProductListingPage: React.FC = () => {
 
       // Brand filter backed by SQL (/getProductsByBrand)
       if (selectedBrands.length > 0 && brandMatchedItemCodes !== null) {
-        const prodCode = String(product.id || '').trim().toLowerCase();
         if (!brandMatchedItemCodes.includes(prodCode)) {
           return false;
         }
       }
 
-      // Price filter backed by SQL (tbl_item_brand_info.MRP_Price)
-      const prodKey = String(product.id || '').trim().toLowerCase();
-      const itemMrp = productMrpMap[prodKey] ?? product.originalPrice ?? product.price;
-      if (itemMrp > maxPrice) {
+      // Price filter backed by SQL (/getProductPriceFilter)
+      if (priceMatchedItemCodes !== null && !priceMatchedItemCodes.includes(prodCode)) {
         return false;
       }
 
       // Rating filter backed by SQL (/product_reviewsRatingFilter)
-      if (minRating > 0) {
-        const sqlAvgRating = getProductSqlRating(product.id);
-        if (sqlAvgRating < minRating) {
-          return false;
-        }
+      if (ratingMatchedItemCodes !== null && !ratingMatchedItemCodes.includes(prodCode)) {
+        return false;
       }
 
       // Discount filter
@@ -348,22 +371,9 @@ export const ProductListingPage: React.FC = () => {
         return false;
       }
 
-      // In Stock filter backed by SQL (tbl_inventory_summary closing_qty > 0)
-      if (onlyInStock) {
-        const key = String(product.id || '').trim().toLowerCase();
-        const inv = inventoryToggleMap[key];
-        if (!inv?.in_stock) {
-          return false;
-        }
-      }
-
-      // Free Delivery filter backed by SQL (tbl_item_add_info free_delivery = 1)
-      if (onlyFreeDelivery) {
-        const key = String(product.id || '').trim().toLowerCase();
-        const inv = inventoryToggleMap[key];
-        if (!inv?.free_delivery) {
-          return false;
-        }
+      // In Stock & Free Delivery backed by SQL (/getInventoryToggleFilter)
+      if (toggleMatchedItemCodes !== null && !toggleMatchedItemCodes.includes(prodCode)) {
+        return false;
       }
 
       return true;
@@ -371,19 +381,16 @@ export const ProductListingPage: React.FC = () => {
   }, [
     allProducts,
     selectedCategory,
-    filterCategories,
+    categoryMatchedItemCodes,
     routeParams.q,
     routeParams.sub,
     searchQuery,
     selectedBrands,
     brandMatchedItemCodes,
-    productRatingsMap,
-    productMrpMap,
-    maxPrice,
-    minRating,
+    priceMatchedItemCodes,
+    ratingMatchedItemCodes,
+    toggleMatchedItemCodes,
     minDiscount,
-    onlyInStock,
-    onlyFreeDelivery,
   ]);
 
   // Sorting
@@ -451,6 +458,7 @@ export const ProductListingPage: React.FC = () => {
             onClick={() => {
               setSelectedCategory('All');
               setSelectedCategorySlug(null);
+              setCategoryMatchedItemCodes(null);
             }}
             className={`w-full text-left px-2 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between ${
               selectedCategory === 'All'
@@ -606,29 +614,6 @@ export const ProductListingPage: React.FC = () => {
           ))}
         </div>
       </div>
-
-      {/* Discount Percentage */}
-      {/* <div>
-        <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] mb-2">
-          Discount Percentage
-        </h4>
-        <div className="space-y-1">
-          {[10, 15, 20].map((disc) => (
-            <button
-              key={disc}
-              onClick={() => setMinDiscount(minDiscount === disc ? 0 : disc)}
-              className={`w-full flex items-center justify-between px-2 py-1 rounded-lg transition-colors cursor-pointer ${
-                minDiscount === disc
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 font-bold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <span>{disc}% or more</span>
-              {minDiscount === disc && <Check className="w-3.5 h-3.5 text-emerald-600" />}
-            </button>
-          ))}
-        </div>
-      </div> */}
 
       {/* Toggles: In Stock & Free Delivery */}
       <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">

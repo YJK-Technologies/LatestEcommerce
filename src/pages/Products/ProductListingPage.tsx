@@ -2,18 +2,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductCard } from '../../components/Product/ProductCard';
-import { fetchBrandNameListApi, BrandNameOption } from '../../services/brandService';
+import {fetchBrandNameListApi,fetchProductsByBrandApi,BrandNameOption,} from '../../services/brandService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import {
-  Grid,
-  List,
-  SlidersHorizontal,
-  X,
-  Star,
-  RotateCcw,
-  Search,
-  Check,
-} from 'lucide-react';
+import {Grid,List,SlidersHorizontal,X,Star,RotateCcw,Search,Check,} from 'lucide-react';
+import {fetchProductListingCategoriesApi,ProductListingCategoryOption,} from '../../services/categoryService';
+import {fetchProductRatingsSummaryAllApi,ProductRatingMapItem,} from '../../services/productReviewService';
+import {fetchInventoryToggleFilterApi,fetchProductPriceFilterApi,InventoryToggleItem,} from '../../services/inventoryService';
 
 export const ProductListingPage: React.FC = () => {
   const {
@@ -33,6 +27,95 @@ export const ProductListingPage: React.FC = () => {
 
   // Brand options from /getBrandName (brand_id + brand_name)
   const [brandOptions, setBrandOptions] = useState<BrandNameOption[]>([]);
+
+  // Backend Category Filter options (code, name, slug, productCount)
+  const [filterCategories, setFilterCategories] = useState<ProductListingCategoryOption[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadFilterCategories = async () => {
+      setCategoriesLoading(true);
+      try {
+        const list = await fetchProductListingCategoriesApi(
+          INSERT_CONFIG.company_code,
+          INSERT_CONFIG.location_code
+        );
+        if (active) {
+          setFilterCategories(list);
+        }
+      } finally {
+        if (active) {
+          setCategoriesLoading(false);
+        }
+      }
+    };
+
+    loadFilterCategories();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const totalCategoryProductsCount = useMemo(
+    () =>
+      filterCategories.length > 0
+        ? filterCategories.reduce((sum, c) => sum + c.productCount, 0)
+        : allProducts.length,
+    [filterCategories, allProducts.length]
+  );
+
+  // Backend average ratings per product from /product_reviewsRatingFilter
+  const [productRatingsMap, setProductRatingsMap] = useState<
+    Record<string, ProductRatingMapItem>
+  >({});
+
+  useEffect(() => {
+    let active = true;
+    const loadProductRatings = async () => {
+      const map = await fetchProductRatingsSummaryAllApi({
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (active) {
+        setProductRatingsMap(map);
+      }
+    };
+
+    loadProductRatings();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const getProductSqlRating = (productId: string): number => {
+    const key = String(productId || '').trim().toLowerCase();
+    return productRatingsMap[key]?.average_rating ?? 0;
+  };
+
+  // Backend In Stock & Free Express Delivery map (/getInventoryToggleFilter)
+  const [inventoryToggleMap, setInventoryToggleMap] = useState<
+    Record<string, InventoryToggleItem>
+  >({});
+
+  useEffect(() => {
+    let active = true;
+    const loadInventoryToggles = async () => {
+      const map = await fetchInventoryToggleFilterApi({
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (active) {
+        setInventoryToggleMap(map);
+      }
+    };
+
+    loadInventoryToggles();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [brandsLoading, setBrandsLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -82,8 +165,71 @@ export const ProductListingPage: React.FC = () => {
 
   // Stores brand_id values
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
-  const [minPrice, setMinPrice] = useState<number>(0);
-  const [maxPrice, setMaxPrice] = useState<number>(350000);
+
+  const [brandMatchedItemCodes, setBrandMatchedItemCodes] = useState<string[] | null>(null);
+  const [brandFilterLoading, setBrandFilterLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (selectedBrands.length === 0) {
+      setBrandMatchedItemCodes(null);
+      return;
+    }
+
+    let active = true;
+    const loadBrandProducts = async () => {
+      setBrandFilterLoading(true);
+      try {
+        const results = await Promise.all(
+          selectedBrands.map((brandId) =>
+            fetchProductsByBrandApi({
+              brand_id: brandId,
+              company_code: INSERT_CONFIG.company_code,
+              location_code: INSERT_CONFIG.location_code,
+            })
+          )
+        );
+        if (active) {
+          const uniqueCodes = Array.from(new Set(results.flat()));
+          setBrandMatchedItemCodes(uniqueCodes);
+        }
+      } finally {
+        if (active) {
+          setBrandFilterLoading(false);
+        }
+      }
+    };
+
+    loadBrandProducts();
+    return () => {
+      active = false;
+    };
+  }, [selectedBrands]);
+
+  const [productMrpMap, setProductMrpMap] = useState<Record<string, number>>({});
+  const [dbMaxMrp, setDbMaxMrp] = useState<number>(1000);
+  const [maxPrice, setMaxPrice] = useState<number>(1000);
+  const [priceInput, setPriceInput] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    const loadPriceFilter = async () => {
+      const { mrpMap, maxMrp } = await fetchProductPriceFilterApi({
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+      if (active) {
+        setProductMrpMap(mrpMap);
+        setDbMaxMrp(maxMrp);
+        setMaxPrice(maxMrp);
+      }
+    };
+
+    loadPriceFilter();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [minRating, setMinRating] = useState<number>(0);
   const [minDiscount, setMinDiscount] = useState<number>(0);
   const [onlyInStock, setOnlyInStock] = useState<boolean>(false);
@@ -118,22 +264,44 @@ export const ProductListingPage: React.FC = () => {
     setSelectedCategory('All');
     setSelectedCategorySlug(null);
     setSelectedBrands([]);
-    setMinPrice(0);
     setMaxPrice(350000);
     setMinRating(0);
     setMinDiscount(0);
     setOnlyInStock(false);
     setOnlyFreeDelivery(false);
     setSearchQuery('');
+    setMaxPrice(dbMaxMrp);
+    setPriceInput('');
   };
 
   // Filter and Sort Pipeline
   const filteredProducts = useMemo(() => {
     return allProducts.filter((product) => {
-      // Category filter
-      if (selectedCategory !== 'All' && product.category !== selectedCategory) {
-        return false;
+      // Category filter (matches category name, code, or slug)
+      if (selectedCategory !== 'All') {
+        const matchedCat = filterCategories.find(
+          (c) =>
+            c.name.toLowerCase() === selectedCategory.toLowerCase() ||
+            c.code.toLowerCase() === selectedCategory.toLowerCase() ||
+            c.slug.toLowerCase() === selectedCategory.toLowerCase()
+        );
+        const prodCat = String(product.category || '').trim().toLowerCase();
+        const prodCatName = String(product.categoryName || '').trim().toLowerCase();
+        const targetName = (matchedCat?.name || selectedCategory).toLowerCase();
+        const targetCode = (matchedCat?.code || '').toLowerCase();
+        const targetSlug = (matchedCat?.slug || '').toLowerCase();
+
+        const isMatch =
+          prodCat === targetName ||
+          prodCatName === targetName ||
+          (targetCode && prodCat === targetCode) ||
+          (targetSlug && prodCat === targetSlug);
+
+        if (!isMatch) {
+          return false;
+        }
       }
+      
 
       // Search query filter
       const q = (routeParams.q || searchQuery).trim().toLowerCase();
@@ -152,22 +320,27 @@ export const ProductListingPage: React.FC = () => {
         return false;
       }
 
-      // Brand filter by brand_id
-      if (selectedBrands.length > 0) {
-        const productBrandId = getProductBrandId(product);
-        if (!selectedBrands.includes(productBrandId)) {
+      // Brand filter backed by SQL (/getProductsByBrand)
+      if (selectedBrands.length > 0 && brandMatchedItemCodes !== null) {
+        const prodCode = String(product.id || '').trim().toLowerCase();
+        if (!brandMatchedItemCodes.includes(prodCode)) {
           return false;
         }
       }
 
-      // Price filter
-      if (product.price < minPrice || product.price > maxPrice) {
+      // Price filter backed by SQL (tbl_item_brand_info.MRP_Price)
+      const prodKey = String(product.id || '').trim().toLowerCase();
+      const itemMrp = productMrpMap[prodKey] ?? product.originalPrice ?? product.price;
+      if (itemMrp > maxPrice) {
         return false;
       }
 
-      // Rating filter
-      if (minRating > 0 && product.rating < minRating) {
-        return false;
+      // Rating filter backed by SQL (/product_reviewsRatingFilter)
+      if (minRating > 0) {
+        const sqlAvgRating = getProductSqlRating(product.id);
+        if (sqlAvgRating < minRating) {
+          return false;
+        }
       }
 
       // Discount filter
@@ -175,14 +348,22 @@ export const ProductListingPage: React.FC = () => {
         return false;
       }
 
-      // In Stock filter
-      if (onlyInStock && !product.inStock) {
-        return false;
+      // In Stock filter backed by SQL (tbl_inventory_summary closing_qty > 0)
+      if (onlyInStock) {
+        const key = String(product.id || '').trim().toLowerCase();
+        const inv = inventoryToggleMap[key];
+        if (!inv?.in_stock) {
+          return false;
+        }
       }
 
-      // Free Delivery filter
-      if (onlyFreeDelivery && !product.freeDelivery) {
-        return false;
+      // Free Delivery filter backed by SQL (tbl_item_add_info free_delivery = 1)
+      if (onlyFreeDelivery) {
+        const key = String(product.id || '').trim().toLowerCase();
+        const inv = inventoryToggleMap[key];
+        if (!inv?.free_delivery) {
+          return false;
+        }
       }
 
       return true;
@@ -190,11 +371,14 @@ export const ProductListingPage: React.FC = () => {
   }, [
     allProducts,
     selectedCategory,
+    filterCategories,
     routeParams.q,
     routeParams.sub,
     searchQuery,
     selectedBrands,
-    minPrice,
+    brandMatchedItemCodes,
+    productRatingsMap,
+    productMrpMap,
     maxPrice,
     minRating,
     minDiscount,
@@ -211,7 +395,9 @@ export const ProductListingPage: React.FC = () => {
       case 'price-desc':
         return list.sort((a, b) => b.price - a.price);
       case 'rating':
-        return list.sort((a, b) => b.rating - a.rating);
+        return list.sort(
+          (a, b) => getProductSqlRating(b.id) - getProductSqlRating(a.id)
+        );
       case 'discount':
         return list.sort((a, b) => b.discount - a.discount);
       case 'newest':
@@ -220,12 +406,12 @@ export const ProductListingPage: React.FC = () => {
       default:
         return list.sort((a, b) => (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0));
     }
-  }, [filteredProducts, sortBy]);
+  }, [filteredProducts, sortBy, productRatingsMap]);
 
   const activeFiltersCount =
     (selectedCategory !== 'All' ? 1 : 0) +
     selectedBrands.length +
-    (minPrice > 0 || maxPrice < 350000 ? 1 : 0) +
+    (maxPrice < dbMaxMrp ? 1 : 0) +
     (minRating > 0 ? 1 : 0) +
     (minDiscount > 0 ? 1 : 0) +
     (onlyInStock ? 1 : 0) +
@@ -273,72 +459,91 @@ export const ProductListingPage: React.FC = () => {
             }`}
           >
             <span>All Categories</span>
-            <span className="text-slate-400 text-[10px]">{allProducts.length}</span>
+            <span className="text-slate-400 text-[10px]">{totalCategoryProductsCount}</span>
           </button>
-          {categoriesList.filter((c) => c.status !== 'Hidden').map((c) => (
-            <button
-              key={c.id}
-              onClick={() => {
-                setSelectedCategory(c.name);
-                setSelectedCategorySlug(c.slug);
-              }}
-              className={`w-full text-left px-2 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between ${
-                selectedCategory === c.name
-                  ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-bold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <span className="truncate pr-1">{c.name}</span>
-              <span className="text-slate-400 text-[10px] shrink-0">{c.productCount}</span>
-            </button>
-          ))}
+
+          {categoriesLoading ? (
+            <p className="text-[11px] text-slate-400 px-2 py-1">Loading categories...</p>
+          ) : (
+            filterCategories.map((c) => (
+              <button
+                key={c.code}
+                onClick={() => {
+                  setSelectedCategory(c.name);
+                  setSelectedCategorySlug(c.slug);
+                }}
+                className={`w-full text-left px-2 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between ${
+                  selectedCategory.toLowerCase() === c.name.toLowerCase() ||
+                  selectedCategory.toLowerCase() === c.code.toLowerCase()
+                    ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-bold'
+                    : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <span className="truncate pr-1">{c.name}</span>
+                <span className="text-slate-400 text-[10px] shrink-0">{c.productCount}</span>
+              </button>
+            ))
+          )}
         </div>
       </div>
 
-      {/* Interactive Price Range Slider */}
+      {/* Interactive Price Range Slider (MRP_Price) */}
       <div>
         <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] mb-2">
-          Price Range
+          Price Range (MRP)
         </h4>
         <div className="space-y-3">
           <div className="flex items-center justify-between text-[11px] font-semibold tabular-nums text-slate-600 dark:text-slate-400">
-            <span>{formatPrice(minPrice)}</span>
-            <span>{formatPrice(maxPrice)}</span>
+            <span>{formatPrice(0)}</span>
+            <span className="text-indigo-600 dark:text-indigo-400 font-bold">
+              Up to {formatPrice(maxPrice)}
+            </span>
           </div>
 
           <input
             type="range"
-            min="0"
-            max="350000"
-            step="5000"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(Number(e.target.value))}
+            min={0}
+            max={dbMaxMrp}
+            step={10}
+            value={Math.min(maxPrice, dbMaxMrp)}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              setMaxPrice(val);
+              setPriceInput(String(val));
+            }}
             className="w-full accent-indigo-600 cursor-pointer"
           />
 
-          {/* Quick Price Range Presets */}
-          <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-            {[
-              { label: 'Under ₹25,000', min: 0, max: 25000 },
-              { label: '₹25K - ₹75K', min: 25000, max: 75000 },
-              { label: '₹75K - ₹1.5L', min: 75000, max: 150000 },
-              { label: 'Above ₹1.5L', min: 150000, max: 350000 },
-            ].map((preset, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  setMinPrice(preset.min);
-                  setMaxPrice(preset.max);
+          {/* Custom Max Price Input */}
+          <div>
+            <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              Enter Max Price
+            </label>
+            <div className="relative">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs">
+                ₹
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={dbMaxMrp}
+                value={priceInput}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setPriceInput(raw);
+                  if (raw.trim() === '') {
+                    setMaxPrice(dbMaxMrp);
+                    return;
+                  }
+                  const parsed = Number(raw);
+                  if (!Number.isNaN(parsed) && parsed >= 0) {
+                    setMaxPrice(parsed);
+                  }
                 }}
-                className={`py-1 px-2 rounded-md border text-center transition-colors cursor-pointer ${
-                  minPrice === preset.min && maxPrice === preset.max
-                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 font-bold'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                }`}
-              >
-                {preset.label}
-              </button>
-            ))}
+                placeholder={`Up to ${dbMaxMrp}`}
+                className="w-full pl-6 pr-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 tabular-nums"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -403,7 +608,7 @@ export const ProductListingPage: React.FC = () => {
       </div>
 
       {/* Discount Percentage */}
-      <div>
+      {/* <div>
         <h4 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] mb-2">
           Discount Percentage
         </h4>
@@ -423,7 +628,7 @@ export const ProductListingPage: React.FC = () => {
             </button>
           ))}
         </div>
-      </div>
+      </div> */}
 
       {/* Toggles: In Stock & Free Delivery */}
       <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">

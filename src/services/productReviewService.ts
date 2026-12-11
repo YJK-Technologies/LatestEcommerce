@@ -258,3 +258,64 @@ export async function deleteProductReviewApi(params: {
     };
   }
 }
+
+export interface RatingBreakdownItem {
+  stars: number;
+  count: number;
+  pct: number;
+}
+
+export interface RatingSummary {
+  total_reviews: number;
+  average_rating: number;
+  breakdown: RatingBreakdownItem[];
+}
+
+export const EMPTY_RATING_SUMMARY: RatingSummary = {
+  total_reviews: 0,
+  average_rating: 0,
+  breakdown: [
+    { stars: 5, count: 0, pct: 0 },
+    { stars: 4, count: 0, pct: 0 },
+    { stars: 3, count: 0, pct: 0 },
+    { stars: 2, count: 0, pct: 0 },
+    { stars: 1, count: 0, pct: 0 },
+  ],
+};
+
+export async function fetchProductRatingSummaryApi(params: {
+  product_id: string;
+  company_code: string;
+  location_code: string;
+}): Promise<RatingSummary> {
+  try {
+    const res = await apiRequest<{
+      success?: boolean;
+      data?: Record<string, unknown> | null;
+    }>('/product_reviewsRatingSummary', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        product_id: params.product_id,
+        company_code: params.company_code,
+        location_code: params.location_code,
+      }),
+    });
+
+    const raw = res?.data;
+    if (!raw) return EMPTY_RATING_SUMMARY;
+
+    return {
+      total_reviews: Number(raw.total_reviews) || 0,
+      average_rating: Number(raw.average_rating) || 0,
+      breakdown: [5, 4, 3, 2, 1].map((stars) => ({
+        stars,
+        count: Number(raw[`star_${stars}_count`]) || 0,
+        pct: Number(raw[`star_${stars}_pct`]) || 0,
+      })),
+    };
+  } catch (err) {
+    console.error('Error fetching product rating summary:', err);
+    return EMPTY_RATING_SUMMARY;
+  }
+}

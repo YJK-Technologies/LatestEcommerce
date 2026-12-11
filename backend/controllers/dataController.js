@@ -7195,6 +7195,30 @@ const product_reviewsGetAll = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const product_reviewsRatingSummary = async (req, res) => {
+  const { product_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "R")
+      .input("product_id", sql.NVarChar, product_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_product_reviews @mode, '', @product_id, '', '', '', 0, NULL, '', '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    res.status(200).json({
+      success: true,
+      data: result.recordset?.[0] || null,
+    });
+  } catch (err) {
+    console.error("Error during product_reviewsRatingSummary:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By SakthiGanesh J on 11-12-2026
 
 module.exports = {
@@ -7455,5 +7479,6 @@ module.exports = {
   getOrderStatus,
   ordersSearch,
   return_requestsGetAll,
-  product_reviewsGetAll
+  product_reviewsGetAll,
+  product_reviewsRatingSummary
 };

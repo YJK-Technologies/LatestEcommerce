@@ -7,8 +7,7 @@ import { ProductImage } from '../../components/Common/ProductImage';
 import { ProductCard } from '../../components/Product/ProductCard';
 import {Star,ShieldCheck,Truck,RotateCcw,Heart,ShoppingBag,Zap,SlidersHorizontal,Check,Copy,ChevronRight,MapPin,MessageSquare,ThumbsUp,HelpCircle,Plus,} from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
-import {ProductReviewItem,ReviewEligibility,fetchProductReviewsByProductApi,insertProductReviewApi,} from '../../services/productReviewService';
-
+import {ProductReviewItem,ReviewEligibility,RatingSummary,EMPTY_RATING_SUMMARY,fetchProductReviewsByProductApi,insertProductReviewApi,fetchProductRatingSummaryApi,} from '../../services/productReviewService';
 export const ProductDetailsPage: React.FC = () => {
   const {
     allProducts,
@@ -121,6 +120,8 @@ export const ProductDetailsPage: React.FC = () => {
     can_review: false,
   });
 
+  const [ratingSummary, setRatingSummary] = useState<RatingSummary>(EMPTY_RATING_SUMMARY);
+
   // Write Review Modal
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
@@ -128,18 +129,26 @@ export const ProductDetailsPage: React.FC = () => {
   const [newReviewTitle, setNewReviewTitle] = useState('');
   const [newReviewComment, setNewReviewComment] = useState('');
 
-  const loadProductReviews = async () => {
+const loadProductReviews = async () => {
     if (!productId || !companyCode || !locationCode) return;
     setReviewsLoading(true);
     try {
-      const { reviews, eligibility } = await fetchProductReviewsByProductApi({
-        product_id: productId,
-        user_id: isAuthenticated && authUser?.id ? authUser.id : '',
-        company_code: companyCode,
-        location_code: locationCode,
-      });
+      const [{ reviews, eligibility }, summary] = await Promise.all([
+        fetchProductReviewsByProductApi({
+          product_id: productId,
+          user_id: isAuthenticated && authUser?.id ? authUser.id : '',
+          company_code: companyCode,
+          location_code: locationCode,
+        }),
+        fetchProductRatingSummaryApi({
+          product_id: productId,
+          company_code: companyCode,
+          location_code: locationCode,
+        }),
+      ]);
       setReviewsList(reviews);
       setReviewEligibility(eligibility);
+      setRatingSummary(summary);
     } finally {
       setReviewsLoading(false);
     }
@@ -192,23 +201,10 @@ export const ProductDetailsPage: React.FC = () => {
     }
   };
 
-  // Dynamic rating summary from SQL reviews
-  const totalReviewsCount = reviewsList.length;
-  const averageRating =
-    totalReviewsCount > 0
-      ? Number(
-          (
-            reviewsList.reduce((sum, r) => sum + r.rating_score, 0) /
-            totalReviewsCount
-          ).toFixed(1)
-        )
-      : product?.rating || 0;
-
-  const ratingBars = [5, 4, 3, 2, 1].map((stars) => {
-    const count = reviewsList.filter((r) => Math.round(r.rating_score) === stars).length;
-    const pct = totalReviewsCount > 0 ? Math.round((count / totalReviewsCount) * 100) : 0;
-    return { stars, pct };
-  });
+// Backend rating summary from SQL (@mode = 'R')
+  const totalReviewsCount = ratingSummary.total_reviews;
+  const averageRating = ratingSummary.average_rating;
+  const ratingBars = ratingSummary.breakdown;
 
   const isFavorited = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
@@ -625,7 +621,7 @@ export const ProductDetailsPage: React.FC = () => {
       </div>
 
       {/* Frequently Bought Together Bundle */}
-      {bundleAddon && (
+      {/* {bundleAddon && (
         <div className="mt-16 p-6 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/40">
           <h3 className="text-base font-bold text-slate-900 dark:text-white font-display mb-3">
             Frequently Bought Together
@@ -667,9 +663,8 @@ export const ProductDetailsPage: React.FC = () => {
             </button>
           </div>
         </div>
-      )}
+      )} */}
 
-      {/* Customer Reviews & Ratings */}
       {/* Customer Reviews & Ratings */}
       <section id="reviews" className="mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">

@@ -265,6 +265,7 @@ router.post("/return_requestsSearch", dataController.return_requestsSearch);
 router.post("/product_reviewsGetByProduct", dataController.product_reviewsGetByProduct);
 router.post("/inventoryItemStock", dataController.inventoryItemStock);
 router.post("/product_reviewsGetAll", dataController.  product_reviewsGetAll);
+router.post("/product_reviewsRatingSummary", dataController.  product_reviewsRatingSummary);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

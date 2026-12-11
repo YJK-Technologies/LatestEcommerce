@@ -266,6 +266,11 @@ router.post("/product_reviewsGetByProduct", dataController.product_reviewsGetByP
 router.post("/inventoryItemStock", dataController.inventoryItemStock);
 router.post("/product_reviewsGetAll", dataController.  product_reviewsGetAll);
 router.post("/product_reviewsRatingSummary", dataController.  product_reviewsRatingSummary);
+router.post("/getProductListingCategories", dataController.  getProductListingCategories);
+router.post("/getProductsByBrand", dataController.  getProductsByBrand);
+router.post("/product_reviewsRatingFilter", dataController.  product_reviewsRatingFilter);
+router.post("/getInventoryToggleFilter", dataController.  getInventoryToggleFilter);
+router.post("/getProductPriceFilter", dataController.  getProductPriceFilter);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

@@ -90,3 +90,93 @@ export async function fetchInventoryItemStockApi(
     return [];
   }
 }
+
+export interface InventoryToggleItem {
+  current_stock: number;
+  in_stock: boolean;
+  free_delivery: boolean;
+}
+
+export async function fetchInventoryToggleFilterApi(params: {
+  company_code: string;
+  location_code: string;
+}): Promise<Record<string, InventoryToggleItem>> {
+  try {
+    const res = await apiRequest<
+      | Array<Record<string, unknown>>
+      | { success?: boolean; data?: Array<Record<string, unknown>> }
+    >('/getInventoryToggleFilter', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: String(params.company_code || '').trim(),
+        location_code: String(params.location_code || '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+    const map: Record<string, InventoryToggleItem> = {};
+    for (const row of rows) {
+      const code = String(row.Item_code ?? '').trim().toLowerCase();
+      if (!code) continue;
+      map[code] = {
+        current_stock: Number(row.current_stock) || 0,
+        in_stock: row.in_stock === true || Number(row.in_stock) === 1,
+        free_delivery: row.free_delivery === true || Number(row.free_delivery) === 1,
+      };
+    }
+
+    return map;
+  } catch (err) {
+    console.error('Error fetching inventory toggle filter:', err);
+    return {};
+  }
+}
+
+export async function fetchProductPriceFilterApi(params: {
+  company_code: string;
+  location_code: string;
+}): Promise<{ mrpMap: Record<string, number>; maxMrp: number }> {
+  try {
+    const res = await apiRequest<
+      | Array<Record<string, unknown>>
+      | { success?: boolean; data?: Array<Record<string, unknown>> }
+    >('/getProductPriceFilter', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: String(params.company_code || '').trim(),
+        location_code: String(params.location_code || '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+    const mrpMap: Record<string, number> = {};
+    let highest = 0;
+
+    for (const row of rows) {
+      const code = String(row.Item_code ?? '').trim().toLowerCase();
+      const mrp = Number(row.MRP_Price) || 0;
+      if (!code) continue;
+      mrpMap[code] = mrp;
+      if (mrp > highest) highest = mrp;
+    }
+
+    // Round up slightly for a clean slider ceiling (minimum 100)
+    const maxMrp = highest > 0 ? Math.ceil(highest / 50) * 50 : 1000;
+    return { mrpMap, maxMrp };
+  } catch (err) {
+    console.error('Error fetching product price filter:', err);
+    return { mrpMap: {}, maxMrp: 1000 };
+  }
+}

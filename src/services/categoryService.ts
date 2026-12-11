@@ -782,3 +782,48 @@ export async function searchSubcategoriesApi(
     return [];
   }
 }
+
+export interface ProductListingCategoryOption {
+  code: string;
+  name: string;
+  slug: string;
+  productCount: number;
+}
+
+export async function fetchProductListingCategoriesApi(
+  companyCode: string,
+  locationCode: string
+): Promise<ProductListingCategoryOption[]> {
+  try {
+    const res = await apiRequest<
+      | Record<string, unknown>[]
+      | { success?: boolean; data?: Record<string, unknown>[] }
+    >('/getProductListingCategories', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: String(companyCode ?? '').trim(),
+        location_code: String(locationCode ?? '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+    return rows
+      .filter(Boolean)
+      .map((row) => ({
+        code: String(row.Item_Category_Code ?? '').trim(),
+        name: String(row.Item_Category_Name ?? '').trim(),
+        slug: String(row.category_slug ?? '').trim(),
+        productCount: Number(row.product_count) || 0,
+      }))
+      .filter((c) => c.code.length > 0 && c.name.length > 0);
+  } catch (err) {
+    console.error('Error in fetchProductListingCategoriesApi:', err);
+    return [];
+  }
+}

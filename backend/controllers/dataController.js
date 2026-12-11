@@ -7133,6 +7133,127 @@ const product_reviewsRatingSummary = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const getProductListingCategories = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "PLF")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_Item_Category_Master_test @mode,'','','','','','','',0,0,0,0,'','','','','',@company_code,@location_code,0,'','','','',''`
+      );
+
+    return res.status(200).json({
+      success: true,
+      data: result.recordset || [],
+    });
+  } catch (err) {
+    console.error("getProductListingCategories Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getProductsByBrand = async (req, res) => {
+  const { brand_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "BP")
+      .input("brand_id", sql.Int, Number(brand_id) || 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_brands @mode, @brand_id, '', '', '', 0, '', '', @company_code, @location_code, '', '', '', ''`
+      );
+
+    return res.status(200).json({
+      success: true,
+      data: result.recordset || [],
+    });
+  } catch (err) {
+    console.error("getProductsByBrand Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const product_reviewsRatingFilter = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "RF")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_product_reviews @mode, '', '', '', '', '', 0, NULL, '', '', 0, 0, '', '', @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    return res.status(200).json({
+      success: true,
+      data: result.recordset || [],
+    });
+  } catch (err) {
+    console.error("product_reviewsRatingFilter Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getInventoryToggleFilter = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "TF")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    return res.status(200).json({
+      success: true,
+      data: result.recordset || [],
+    });
+  } catch (err) {
+    console.error("getInventoryToggleFilter Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getProductPriceFilter = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "PF")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    return res.status(200).json({
+      success: true,
+      data: result.recordset || [],
+    });
+  } catch (err) {
+    console.error("getProductPriceFilter Error:", err);
+    return res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By SakthiGanesh J on 11-12-2026
 
 //Code added By Dinesh Gokul on 11-12-2026
@@ -7474,6 +7595,11 @@ module.exports = {
   return_requestsGetAll,
   product_reviewsGetAll,
   product_reviewsRatingSummary,
+  getProductListingCategories,
+  getProductsByBrand,
+  product_reviewsRatingFilter,
+  getInventoryToggleFilter,
+  getProductPriceFilter,
   getReturnStatus,
   payment_transactionsGetAll,
   payment_transactionsSearch,

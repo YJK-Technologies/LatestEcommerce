@@ -319,3 +319,48 @@ export async function fetchProductRatingSummaryApi(params: {
     return EMPTY_RATING_SUMMARY;
   }
 }
+
+export interface ProductRatingMapItem {
+  average_rating: number;
+  total_reviews: number;
+}
+
+export async function fetchProductRatingsSummaryAllApi(params: {
+  company_code: string;
+  location_code: string;
+}): Promise<Record<string, ProductRatingMapItem>> {
+  try {
+    const res = await apiRequest<
+      | Array<Record<string, unknown>>
+      | { success?: boolean; data?: Array<Record<string, unknown>> }
+    >('/product_reviewsRatingFilter', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: String(params.company_code || '').trim(),
+        location_code: String(params.location_code || '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : [];
+
+    const ratingMap: Record<string, ProductRatingMapItem> = {};
+    for (const row of rows) {
+      const productId = String(row.product_id ?? '').trim().toLowerCase();
+      if (!productId) continue;
+      ratingMap[productId] = {
+        average_rating: Number(row.average_rating) || 0,
+        total_reviews: Number(row.total_reviews) || 0,
+      };
+    }
+
+    return ratingMap;
+  } catch (err) {
+    console.error('Error fetching all product ratings summary:', err);
+    return {};
+  }
+}

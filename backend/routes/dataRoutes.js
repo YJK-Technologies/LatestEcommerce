@@ -263,6 +263,11 @@ router.post("/product_reviewsGetByProduct", dataController.product_reviewsGetByP
 router.post("/inventoryItemStock", dataController.inventoryItemStock);
 router.post("/product_reviewsGetAll", dataController.  product_reviewsGetAll);
 router.post("/product_reviewsRatingSummary", dataController.  product_reviewsRatingSummary);
+router.post("/getProductListingCategories", dataController.  getProductListingCategories);
+router.post("/getProductsByBrand", dataController.  getProductsByBrand);
+router.post("/product_reviewsRatingFilter", dataController.  product_reviewsRatingFilter);
+router.post("/getInventoryToggleFilter", dataController.  getInventoryToggleFilter);
+router.post("/getProductPriceFilter", dataController.  getProductPriceFilter);
 router.post("/getReturnStatus", dataController.  getReturnStatus);
 router.post("/payment_transactionsGetAll", dataController.payment_transactionsGetAll);
 router.post("/payment_transactionsSearch", dataController.payment_transactionsSearch);

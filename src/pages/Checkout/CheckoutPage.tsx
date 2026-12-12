@@ -262,21 +262,28 @@ export const CheckoutPage: React.FC = () => {
     locationCode,
   ]);
 
-  const resolvedAddressId =
-    (addresses.find((a) => a.id === selectedAddressId) || addresses[0])?.id || '';
+const resolvedAddressId = (addresses.find((a) => a.id === selectedAddressId) || addresses[0])?.id || '';
 
   const fetchBackendSummary = async (
     codeToApply: string,
     showFeedback = false,
     overrideAddressId?: string
   ) => {
-    if (isDirectBuyNow || !authUser?.id) return;
+    if (!authUser?.id) return;
+    if (isDirectBuyNow && !buyNowItem?.product?.id) return;
+
     setSummaryLoading(true);
     try {
       const res = await calculateOrderSummaryApi({
         user_id: authUser.id,
         coupon_code: codeToApply.trim().toUpperCase(),
         delivery_address_id: overrideAddressId ?? resolvedAddressId,
+        ...(isDirectBuyNow && buyNowItem
+          ? {
+              direct_product_id: buyNowItem.product.id,
+              direct_quantity: buyNowItem.quantity,
+            }
+          : {}),
         company_code: companyCode,
         location_code: locationCode,
       });
@@ -304,16 +311,19 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-useEffect(() => {
-    if (isDirectBuyNow) {
-      setBackendSummary(null);
+  useEffect(() => {
+    if (!isAuthenticated || !authUser?.id) return;
+    if (isDirectBuyNow && buyNowItem?.product?.id) {
+      fetchBackendSummary(activeCouponCode, false, resolvedAddressId);
       return;
     }
-    if (isAuthenticated && authUser?.id && cart.length > 0) {
+    if (!isDirectBuyNow && cart.length > 0) {
       fetchBackendSummary(activeCouponCode, false, resolvedAddressId);
     }
   }, [
     isDirectBuyNow,
+    buyNowItem?.product?.id,
+    buyNowItem?.quantity,
     isAuthenticated,
     authUser?.id,
     cart.length,
@@ -325,63 +335,51 @@ useEffect(() => {
   const handleApplyCheckoutCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponInput.trim()) return;
-    if (isDirectBuyNow) {
-      applyDirectCoupon(couponInput.trim(), true);
-      return;
-    }
     await fetchBackendSummary(couponInput.trim(), true);
   };
 
   const handleRemoveCheckoutCoupon = async () => {
     setCouponInput('');
     setActiveCouponCode('');
-    if (isDirectBuyNow) {
-      setDirectAppliedCoupon(null);
-      showToast('Coupon Removed', 'Coupon discount removed', 'info');
-      return;
-    }
+    setDirectAppliedCoupon(null);
     await fetchBackendSummary('', false);
     showToast('Coupon Removed', 'Coupon discount removed', 'info');
   };
 
-  const displaySubtotal = isDirectBuyNow
-    ? directSubtotal
-    : backendSummary
-      ? backendSummary.subtotal_amount
+  const displaySubtotal = backendSummary
+    ? backendSummary.subtotal_amount
+    : isDirectBuyNow
+      ? directSubtotal
       : cartSubtotal;
-  const displayProductDiscount = isDirectBuyNow
-    ? directProductDiscount
-    : backendSummary
-      ? backendSummary.product_discount
+  const displayProductDiscount = backendSummary
+    ? backendSummary.product_discount
+    : isDirectBuyNow
+      ? directProductDiscount
       : cartDiscount;
-  const displayCouponDiscount = isDirectBuyNow
-    ? directCouponDiscount
-    : backendSummary
-      ? backendSummary.coupon_discount
+  const displayCouponDiscount = backendSummary
+    ? backendSummary.coupon_discount
+    : isDirectBuyNow
+      ? directCouponDiscount
       : cartCouponDiscount;
-  const displayTax = isDirectBuyNow
-    ? directTax
-    : backendSummary
-      ? backendSummary.tax_amount
+  const displayTax = backendSummary
+    ? backendSummary.tax_amount
+    : isDirectBuyNow
+      ? directTax
       : cartTax;
-  const displayShipping = isDirectBuyNow
-    ? directShipping
-    : backendSummary
-      ? backendSummary.shipping_fee
+  const displayShipping = backendSummary
+    ? backendSummary.shipping_fee
+    : isDirectBuyNow
+      ? directShipping
       : cartShipping;
-  const displayGrandTotal = isDirectBuyNow
-    ? directGrandTotal
-    : backendSummary
-      ? backendSummary.total_amount
+  const displayGrandTotal = backendSummary
+    ? backendSummary.total_amount
+    : isDirectBuyNow
+      ? directGrandTotal
       : cartGrandTotal;
-  const displayGstRate = isDirectBuyNow
-    ? storeSettings.gstRate
-    : backendSummary
-      ? backendSummary.gst_rate
-      : storeSettings.gstRate;
-    const displayGstLabel = isDirectBuyNow
-    ? `${displayGstRate}%`
-    : backendSummary?.gst_rate_label || `${displayGstRate}%`;
+  const displayGstRate = backendSummary
+    ? backendSummary.gst_rate
+    : storeSettings.gstRate;
+  const displayGstLabel = backendSummary?.gst_rate_label || `${displayGstRate}%`;
 
   // New Address Form Modal
   const [isNewAddressOpen, setIsNewAddressOpen] = useState(false);
@@ -933,11 +931,7 @@ useEffect(() => {
                           disabled={summaryLoading}
                           onClick={() => {
                             setCouponInput(cp.code);
-                            if (isDirectBuyNow) {
-                              applyDirectCoupon(cp.code, true);
-                            } else {
-                              fetchBackendSummary(cp.code, true);
-                            }
+                            fetchBackendSummary(cp.code, true);
                           }}
                           className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-dashed border-indigo-300 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-50 cursor-pointer"
                         >
@@ -974,7 +968,7 @@ useEffect(() => {
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
                 <span>
                   Taxes & GST ({displayGstLabel})
-                  {!isDirectBuyNow && backendSummary?.tax_scope && (
+                  {backendSummary?.tax_scope && (
                     <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">
                       {backendSummary.tax_scope === 'INTERSTATE'
                         ? 'Inter-State · IGST'

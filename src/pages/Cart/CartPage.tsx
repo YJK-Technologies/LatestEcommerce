@@ -188,7 +188,7 @@ export const CartPage: React.FC = () => {
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display">
           Shopping Bag ({cartTotalCount} items)
         </h1>
-        <div className="mt-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/50 flex items-center gap-2.5 text-xs text-indigo-900 dark:text-indigo-200">
+        {/* <div className="mt-3 p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/50 flex items-center gap-2.5 text-xs text-indigo-900 dark:text-indigo-200">
           <Truck className="w-4 h-4 text-indigo-600 shrink-0" />
           <span>
             {displayShipping === 0 ? (
@@ -199,7 +199,7 @@ export const CartPage: React.FC = () => {
               'Add ₹1,000 more to your bag to unlock complimentary insured shipping.'
             )}
           </span>
-        </div>
+        </div> */}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

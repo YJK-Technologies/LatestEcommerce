@@ -5,6 +5,7 @@ const connection = require("../connection/connection");
 const { getRefreshCookieOptions } = require("../config/securityConfig");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const dbConfig = require("../config/dbConfig.js");
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
@@ -5720,18 +5721,31 @@ const ordersCreate = async (req, res) => {
 
 //Code added By Dinesh Gokul on 08-12-2026
 const ordersCalculateSummary = async (req, res) => {
-  const { user_id, coupon_code, delivery_address_id, company_code, location_code } = req.body;
+  const {
+    user_id,
+    coupon_code,
+    delivery_address_id,
+    direct_product_id,
+    direct_quantity,
+    company_code,
+    location_code,
+  } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
-    const result = await pool.request()
+    const result = await pool
+      .request()
       .input("mode", sql.NVarChar, "CALC")
+      .input("order_id", sql.NVarChar, direct_product_id || "")
       .input("user_id", sql.NVarChar, user_id || "")
+      .input("subtotal_amount", sql.Decimal(18, 2), Number(direct_quantity) || 0)
       .input("coupon_code", sql.NVarChar, coupon_code || "")
       .input("delivery_address_id", sql.NVarChar, delivery_address_id || "")
       .input("company_code", sql.NVarChar, company_code || "")
       .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC sp_orders_hdr @mode, '', '', @user_id, NULL, 0, 0, @coupon_code, 0, 0, 0, 0, @delivery_address_id, '', '', '', '', '', '', '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(
+        `EXEC sp_orders_hdr @mode, @order_id, '', @user_id, NULL, @subtotal_amount, 0, @coupon_code, 0, 0, 0, 0, @delivery_address_id, '', '', '', '', '', '', '', @company_code, @location_code, '', NULL, '', NULL`
+      );
 
     const summary = result.recordset?.[0] || null;
     res.status(200).json({ success: true, data: summary });
@@ -7368,6 +7382,223 @@ const notification_transactionMarkAllRead = async (req, res) => {
 };
 //Code ended By Dinesh Gokul on 11-12-2026
 
+//Code Added By Pavun On 12-12-2026 
+// In-memory OTP store (no SQL table needed)
+const otpStore = new Map();
+
+const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const COOLDOWN_MS = 30 * 1000; // 30 seconds
+const MAX_ATTEMPTS = 5;
+
+function normalizePhone(rawPhone) {
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  if (digits.length === 10) return `91${digits}`;
+  return digits;
+}
+
+// Generate 4-digit OTP (1000 - 9999)
+function generate4DigitOtp() {
+  return String(crypto.randomInt(1000, 10000));
+}
+
+function hashOtp(phone, otp) {
+  const salt = process.env.OTP_SECRET_SALT || "yjk_otp_secret_key";
+  return crypto.createHmac("sha256", salt).update(`${phone}:${otp}`).digest("hex");
+}
+
+// Verify phone via SP [dbo].[sp_user_add_info] @mode = 'VP' (without company_code)
+async function findUserByVerifyPhone(phoneInput) {
+  const pool = await sql.connect(dbConfig);
+  const result = await pool
+    .request()
+    .input("mode", sql.NVarChar, "VP")
+    .input("phone_number", sql.NVarChar, phoneInput)
+    .query(
+      `EXEC [dbo].[sp_user_add_info] @mode,'','',@phone_number,'',0,0,'','','','','','','','','',''`
+    );
+  return result.recordset?.[0] || null;
+}
+
+// Send plain WhatsApp text message (no template)
+async function sendWhatsAppPlainOtp(toPhone, otpCode) {
+  const version = process.env.WHATSAPP_API_VERSION || "v21.0";
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+
+  const url = `https://graph.facebook.com/${version}/${phoneNumberId}/messages`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: toPhone,
+      type: "text",
+      text: {
+        preview_url: false,
+        body: `Your login OTP is *${otpCode}*. Valid for 5 minutes. Do not share this code with anyone.`,
+      },
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || "Failed to send WhatsApp message");
+  }
+  return data;
+}
+
+// Controller 1: Verify phone number & send 4-digit WhatsApp OTP
+const sendWhatsappOtp = async (req, res) => {
+  const rawPhone = String(req.body.phone || req.body.phone_number || "").trim();
+  const normalizedPhone = normalizePhone(rawPhone);
+
+  if (!normalizedPhone || normalizedPhone.length < 10) {
+    return res.status(400).json({
+      success: false,
+      message: "Please enter a valid mobile number.",
+    });
+  }
+
+  try {
+    const now = Date.now();
+    const existing = otpStore.get(normalizedPhone);
+
+    if (existing && existing.cooldownUntil && now < existing.cooldownUntil) {
+      const waitSec = Math.ceil((existing.cooldownUntil - now) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSec}s before requesting another OTP.`,
+      });
+    }
+
+    // 1. Verify phone number in DB via SP @mode = 'VP'
+    const dbUser = await findUserByVerifyPhone(rawPhone);
+    if (!dbUser) {
+      return res.status(404).json({
+        success: false,
+        message: "Mobile number is not registered.",
+      });
+    }
+
+    // 2. Generate 4-digit OTP & send plain WhatsApp message (no template)
+    const otpCode = generate4DigitOtp();
+    const otpHash = hashOtp(normalizedPhone, otpCode);
+
+    await sendWhatsAppPlainOtp(normalizedPhone, otpCode);
+
+    // 3. Store in Node memory
+    otpStore.set(normalizedPhone, {
+      otpHash,
+      expiresAt: now + OTP_TTL_MS,
+      cooldownUntil: now + COOLDOWN_MS,
+      attempts: 0,
+      dbUser,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "4-digit OTP sent to your WhatsApp.",
+    });
+  } catch (err) {
+    console.error("Error in sendWhatsappOtp:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+
+// Controller 2: Verify 4-digit OTP & return user
+const verifyWhatsappOtp = async (req, res) => {
+  const rawPhone = String(req.body.phone || req.body.phone_number || "").trim();
+  const normalizedPhone = normalizePhone(rawPhone);
+  const cleanOtp = String(req.body.otp || "").trim();
+
+  if (!normalizedPhone || !cleanOtp) {
+    return res.status(400).json({
+      success: false,
+      message: "Mobile number and OTP are required.",
+    });
+  }
+
+  try {
+    const now = Date.now();
+    const entry = otpStore.get(normalizedPhone);
+
+    if (!entry) {
+      return res.status(400).json({
+        success: false,
+        message: "OTP not found or expired. Please request a new OTP.",
+      });
+    }
+
+    if (now > entry.expiresAt) {
+      otpStore.delete(normalizedPhone);
+      return res.status(400).json({
+        success: false,
+        message: "OTP has expired. Please request a new OTP.",
+      });
+    }
+
+    if (entry.attempts >= MAX_ATTEMPTS) {
+      otpStore.delete(normalizedPhone);
+      return res.status(429).json({
+        success: false,
+        message: "Too many invalid attempts. Please request a new OTP.",
+      });
+    }
+
+    const expectedHash = hashOtp(normalizedPhone, cleanOtp);
+    const isMatch = crypto.timingSafeEqual(
+      Buffer.from(entry.otpHash, "hex"),
+      Buffer.from(expectedHash, "hex")
+    );
+
+    if (!isMatch) {
+      entry.attempts += 1;
+      otpStore.set(normalizedPhone, entry);
+      return res.status(400).json({
+        success: false,
+        message: "Invalid OTP. Please try again.",
+      });
+    }
+
+    otpStore.delete(normalizedPhone);
+
+    const row = (await findUserByVerifyPhone(rawPhone)) || entry.dbUser;
+
+    return res.status(200).json({
+      success: true,
+      message: "OTP verified successfully.",
+      user: {
+        id: row.user_code,
+        name: row.full_name || "Customer",
+        email: "",
+        phone: row.phone_number || rawPhone,
+        avatar: "",
+        memberSince: row.user_code,
+        tier: row.membership_tier || "Standard",
+        role: "customer",
+        totalOrders: Number(row.total_orders) || 0,
+        totalSpent: Number(row.total_spent) || 0,
+        status: "Active",
+      },
+    });
+  } catch (err) {
+    console.error("Error in verifyWhatsappOtp:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error",
+    });
+  }
+};
+//Code Added By Pavun On 12-12-2026 
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
@@ -7633,6 +7864,8 @@ module.exports = {
   payment_transactionsGetAll,
   payment_transactionsSearch,
   getNotificationTypes,
+  sendWhatsappOtp,
+  verifyWhatsappOtp,
   notification_transactionGetAll,
   notification_transactionMarkRead,
   notification_transactionMarkAllRead,

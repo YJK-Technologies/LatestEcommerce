@@ -26,6 +26,7 @@ export const ProductDetailsPage: React.FC = () => {
     authUser,
     isAuthenticated,
     userProfile,
+    startBuyNow,
   } = useShop();
 
   const companyCode =
@@ -217,10 +218,16 @@ const loadProductReviews = async () => {
   // Bundle: Frequently Bought Together
   const bundleAddon = allProducts.find((p) => p.id !== product.id && p.price < 35000);
 
-  const handleBuyNow = async () => {
-    await addToCart(product, quantity, selectedColor, selectedSize, selectedStorage);
-    navigate('checkout');
-  };
+  const handleBuyNow = () => {
+  if (!product) return;
+  startBuyNow({
+    product,
+    quantity,
+    selectedColor,
+    selectedSize,
+    selectedStorage,
+  });
+};
 
   if (!product) {
     return (

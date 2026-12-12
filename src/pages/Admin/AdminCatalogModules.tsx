@@ -34,6 +34,7 @@ import {
   InventoryStockItem,
 } from '../../services/inventoryService';
 import { searchProductsAdmin } from '../../services/productService';
+import { createPortal } from 'react-dom';
 
 const PRODUCTS_PER_PAGE = 10;
 

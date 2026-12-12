@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { getStoreSettingsApi } from '../../services/storeSettingsService';
-import {Mail,Lock,User,Phone,ArrowRight,KeyRound,Eye,EyeOff,} from 'lucide-react';
+import { sendPhoneOtpApi, verifyPhoneOtpApi } from '../../services/authService';
+import { Mail, Lock, User, Phone, ArrowRight, KeyRound, Eye, EyeOff } from 'lucide-react';
 
 const REGISTER_DEFAULTS = {
   user_status: 'Active',
@@ -76,6 +77,8 @@ export const AuthPage: React.FC = () => {
   const [otpPhone, setOtpPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
 
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,24 +145,82 @@ export const AuthPage: React.FC = () => {
     }
   };
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setOtpSent(true);
-    showToast('OTP Sent (Demo)', 'Use verification code 1234 to sign in', 'info');
+    setErrorMsg('');
+    const cleanPhone = otpPhone.trim();
+    if (!cleanPhone) {
+      setErrorMsg('Please enter your registered mobile number.');
+      return;
+    }
+
+    setIsSendingOtp(true);
+    try {
+      const res = await sendPhoneOtpApi({
+        phone: cleanPhone,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+
+      if (!res.success) {
+        setErrorMsg(res.message || 'Unable to send WhatsApp OTP.');
+        return;
+      }
+
+      setOtpSent(true);
+      setOtpCode('');
+      showToast(
+        'WhatsApp OTP Sent',
+        res.message || '4-digit verification code sent to your WhatsApp.',
+        'info'
+      );
+    } finally {
+      setIsSendingOtp(false);
+    }
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (otpCode !== '1234') {
-      setErrorMsg('Invalid OTP. For demo verification please enter 1234.');
+    const cleanPhone = otpPhone.trim();
+    const cleanOtp = otpCode.trim();
+
+    if (cleanOtp.length !== 4) {
+      setErrorMsg('Please enter the 4-digit OTP sent to your WhatsApp.');
       return;
     }
-    const res = await signIn(otpPhone);
-    if (res.success) {
-      navigate(routeParams.redirect || 'home');
-    } else {
-      setErrorMsg(res.message);
+
+    setIsVerifyingOtp(true);
+    try {
+      const res = await verifyPhoneOtpApi({
+        phone: cleanPhone,
+        otp: cleanOtp,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+
+      if (!res.success || !res.user) {
+        setErrorMsg(res.message || 'Invalid or expired OTP.');
+        return;
+      }
+
+      localStorage.setItem('yjk_auth_session', JSON.stringify(res.user));
+      showToast(
+        'Welcome Back!',
+        `Signed in as ${res.user.name} (${
+          res.user.role === 'admin' ? 'Admin Executive' : res.user.tier
+        })`,
+        'success'
+      );
+
+      if (res.user.role === 'admin') {
+        navigate('admin');
+      } else {
+        navigate(routeParams.redirect || 'home');
+      }
+      window.location.reload();
+    } finally {
+      setIsVerifyingOtp(false);
     }
   };
 
@@ -446,23 +507,39 @@ export const AuthPage: React.FC = () => {
                   Passwordless Mobile OTP Login
                 </h2>
                 <p className="text-slate-500 mt-0.5">
-                  Instant SMS OTP verification for registered mobile numbers.
+                  Instant WhatsApp OTP verification for registered mobile numbers.
                 </p>
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-                  Registered Mobile Number
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                    Registered Mobile Number
+                  </label>
+                  {otpSent && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpSent(false);
+                        setOtpCode('');
+                        setErrorMsg('');
+                      }}
+                      className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
+                    >
+                      Change Number
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
                     required
+                    disabled={otpSent || isSendingOtp}
                     placeholder="+91 98765 43210"
                     value={otpPhone}
                     onChange={(e) => setOtpPhone(e.target.value)}
-                    className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white"
+                    className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -470,16 +547,18 @@ export const AuthPage: React.FC = () => {
               {otpSent && (
                 <div>
                   <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-                    Enter 4-Digit Verification Code (Demo: 1234)
+                    Enter 4-Digit Verification Code
                   </label>
                   <div className="relative">
                     <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
+                      inputMode="numeric"
                       required
                       maxLength={4}
+                      disabled={isVerifyingOtp}
                       value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value)}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="1234"
                       className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white font-mono tracking-widest text-sm"
                     />
@@ -489,9 +568,16 @@ export const AuthPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-3 sm:py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer"
+                disabled={isSendingOtp || isVerifyingOtp}
+                className="w-full py-3 sm:py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer"
               >
-                {otpSent ? 'Verify OTP & Sign In' : 'Send Verification OTP'}
+                {otpSent
+                  ? isVerifyingOtp
+                    ? 'Verifying OTP...'
+                    : 'Verify OTP & Sign In'
+                  : isSendingOtp
+                    ? 'Sending OTP...'
+                    : 'Send Verification OTP'}
               </button>
             </form>
           )}

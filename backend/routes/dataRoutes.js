@@ -277,6 +277,8 @@ router.post("/getReturnStatus", dataController.  getReturnStatus);
 router.post("/payment_transactionsGetAll", dataController.payment_transactionsGetAll);
 router.post("/payment_transactionsSearch", dataController.payment_transactionsSearch);
 router.post("/getNotificationTypes", dataController.getNotificationTypes);
+router.post("/sendWhatsappOtp", dataController.sendWhatsappOtp);
+router.post("/verifyWhatsappOtp", dataController.verifyWhatsappOtp);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

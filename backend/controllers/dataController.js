@@ -7727,5 +7727,5 @@ module.exports = {
   getReturnStatus,
   payment_transactionsGetAll,
   payment_transactionsSearch,
-
+  getNotificationTypes
 };

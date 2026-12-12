@@ -19,6 +19,7 @@ import {
   AttributeOption,
   fetchIconNameMaster,
   fetchNotificationTypeMaster,
+  fetchNotificationCodesByType
 } from '../../services/attributeMasterService';
 import {fetchFooterMenuSectionDropdownApi,FooterSectionOption,} from '../../services/footerMenuService';
 import {fetchValidCouponDropdownApi,ValidCouponOption,} from '../../services/couponService';
@@ -329,7 +330,14 @@ export const AdminReviewsModule: React.FC = () => {
 };
 
 export const AdminReturnsModule: React.FC = () => {
-  const { storeSettings, authUser, formatPrice, showToast, refreshOrders } = useShop();
+  const {
+    storeSettings,
+    authUser,
+    formatPrice,
+    showToast,
+    refreshOrders,
+    refreshNotifications,
+  } = useShop();
 
   const companyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
@@ -440,9 +448,10 @@ export const AdminReturnsModule: React.FC = () => {
         'success'
       );
       await Promise.all([
-        runReturnSearch(searchTerm, statusFilter, typeFilter),
-        refreshOrders(),
-      ]);
+   runReturnSearch(searchTerm, statusFilter, typeFilter),
+   refreshOrders(),
+   refreshNotifications(),
+ ]);
     } catch (err) {
       console.error('Error updating return status:', err);
       showToast(
@@ -2255,6 +2264,9 @@ export const AdminNotificationsModule: React.FC = () => {
   const [notificationTypeOptions, setNotificationTypeOptions] = useState<AttributeOption[]>([]);
   const [typesLoading, setTypesLoading] = useState(false);
 
+  const [notificationCodeOptions, setNotificationCodeOptions] = useState<AttributeOption[]>([]);
+  const [codesLoading, setCodesLoading] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -2292,6 +2304,43 @@ export const AdminNotificationsModule: React.FC = () => {
     };
   }, [companyCode]);
 
+  // Reload Notification Code options whenever selected Type changes
+  useEffect(() => {
+    if (!companyCode || !type) {
+      setNotificationCodeOptions([]);
+      return;
+    }
+
+    let isMounted = true;
+    setCodesLoading(true);
+
+    fetchNotificationCodesByType(companyCode, type)
+      .then((list) => {
+        if (!isMounted) return;
+        setNotificationCodeOptions(list);
+        setCode((prev) => {
+          const matched = list.find(
+            (opt) => opt.value.toUpperCase() === prev.trim().toUpperCase()
+          );
+          if (matched) return matched.value;
+          return list[0]?.value || '';
+        });
+      })
+      .catch((err) => {
+        console.error('Failed to load notification codes:', err);
+        if (isMounted) {
+          setNotificationCodeOptions([]);
+        }
+      })
+      .finally(() => {
+        if (isMounted) setCodesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode, type]);
+
   const loadNotifications = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -2309,11 +2358,12 @@ export const AdminNotificationsModule: React.FC = () => {
   }, [loadNotifications]);
 
   const openCreateModal = () => {
+    const defaultType = notificationTypeOptions[0]?.value || '';
     setEditingId(null);
-    setCode('');
+    setType(defaultType);
+    setCode(defaultType === type ? notificationCodeOptions[0]?.value || '' : '');
     setTitle('');
     setMessage('');
-    setType(notificationTypeOptions[0]?.value || '');
     setTargetRouteLink('');
     setStatus('Active');
     setIsModalOpen(true);
@@ -2536,24 +2586,15 @@ export const AdminNotificationsModule: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Notification Code *</label>
-                  <input
-                    type="text"
-                    required
-                    disabled={isSaving}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    placeholder="e.g. ORDER_PLACED"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
-                  />
-                </div>
-                <div>
                   <label className="font-semibold block mb-1">Type *</label>
                   <select
                     required
                     disabled={isSaving || typesLoading}
                     value={type}
-                    onChange={(e) => setType(e.target.value)}
+                    onChange={(e) => {
+                      setType(e.target.value);
+                      setCode('');
+                    }}
                     className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                   >
                     {typesLoading && notificationTypeOptions.length === 0 ? (
@@ -2567,6 +2608,36 @@ export const AdminNotificationsModule: React.FC = () => {
                             <option value={type}>{type}</option>
                           )}
                         {notificationTypeOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </>
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Notification Code *</label>
+                  <select
+                    required
+                    disabled={isSaving || codesLoading || !type}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                  >
+                    {codesLoading ? (
+                      <option value="">Loading codes...</option>
+                    ) : notificationCodeOptions.length === 0 ? (
+                      <option value="">No codes configured</option>
+                    ) : (
+                      <>
+                        {editingId &&
+                          code &&
+                          !notificationCodeOptions.some(
+                            (opt) => opt.value.toUpperCase() === code.toUpperCase()
+                          ) && <option value={code}>{code}</option>}
+                        {notificationCodeOptions.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>

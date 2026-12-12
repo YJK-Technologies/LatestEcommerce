@@ -276,6 +276,13 @@ router.post("/notification_transactionMarkRead", dataController.notification_tra
 router.post("/notification_transactionMarkAllRead", dataController.notification_transactionMarkAllRead);
 router.post("/sendWhatsappOtp", dataController.sendWhatsappOtp);
 router.post("/verifyWhatsappOtp", dataController.verifyWhatsappOtp);
+router.post("/getNotifyOrderCodes", dataController.getNotifyOrderCodes);
+router.post("/getNotifyShippingCodes", dataController.getNotifyShippingCodes);
+router.post("/getNotifyPaymentCodes", dataController.getNotifyPaymentCodes);
+router.post("/getNotifyReturnCodes", dataController.getNotifyReturnCodes);
+router.post("/getNotifyOfferCodes", dataController.getNotifyOfferCodes);
+router.post("/getNotifyPriceDropCodes", dataController.getNotifyPriceDropCodes);
+router.post("/getNotifyStockCodes", dataController.getNotifyStockCodes);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

@@ -1,3 +1,4 @@
+// CartPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Coupon } from '../../types';
@@ -41,6 +42,8 @@ export const CartPage: React.FC = () => {
     applyCoupon,
     removeCoupon,
     couponsList,
+    addresses,
+    selectedAddressId,
     formatPrice,
     navigate,
     showToast,
@@ -64,13 +67,23 @@ export const CartPage: React.FC = () => {
   const [backendSummary, setBackendSummary] = useState<OrderSummaryCalculation | null>(null);
   const [suggestedCoupons, setSuggestedCoupons] = useState<Coupon[]>([]);
 
-  const fetchBackendSummary = async (codeToApply: string, showFeedback = false) => {
+  const resolvedAddressId =
+    (addresses.find((a) => a.id === selectedAddressId) ||
+      addresses.find((a) => a.isDefault) ||
+      addresses[0])?.id || '';
+
+  const fetchBackendSummary = async (
+    codeToApply: string,
+    showFeedback = false,
+    overrideAddressId?: string
+  ) => {
     if (!authUser?.id) return;
     setSummaryLoading(true);
     try {
       const res = await calculateOrderSummaryApi({
         user_id: authUser.id,
         coupon_code: codeToApply.trim().toUpperCase(),
+        delivery_address_id: overrideAddressId ?? resolvedAddressId,
         company_code: companyCode,
         location_code: locationCode,
       });
@@ -79,7 +92,9 @@ export const CartPage: React.FC = () => {
         setBackendSummary(res.data);
         if (codeToApply.trim()) {
           if (res.data.coupon_valid) {
-            setActiveCouponCode(res.data.applied_coupon_code || codeToApply.trim().toUpperCase());
+            setActiveCouponCode(
+              res.data.applied_coupon_code || codeToApply.trim().toUpperCase()
+            );
             if (showFeedback) showToast('Coupon Applied', res.data.coupon_message, 'success');
           } else {
             setActiveCouponCode('');
@@ -116,13 +131,12 @@ export const CartPage: React.FC = () => {
     };
 
     loadSuggestedCoupons();
-    fetchBackendSummary(activeCouponCode, false);
+    fetchBackendSummary(activeCouponCode, false, resolvedAddressId);
 
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, authUser?.id, cartTotalCount, companyCode, locationCode]);
-
+  }, [isAuthenticated, authUser?.id, cartTotalCount, companyCode, locationCode, resolvedAddressId]);
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponInput.trim()) return;
@@ -143,6 +157,7 @@ export const CartPage: React.FC = () => {
   const displayShipping = backendSummary ? backendSummary.shipping_fee : cartShipping;
   const displayGrandTotal = backendSummary ? backendSummary.total_amount : cartGrandTotal;
   const displayGstRate = backendSummary ? backendSummary.gst_rate : storeSettings.gstRate;
+  const displayGstLabel = backendSummary?.gst_rate_label || `${displayGstRate}%`;
 
   if (cart.length === 0 && savedForLater.length === 0) {
     return (
@@ -430,7 +445,16 @@ export const CartPage: React.FC = () => {
               )}
 
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
-                <span>Taxes & GST ({displayGstRate}%)</span>
+                <span>
+                  Taxes & GST ({displayGstLabel})
+                  {backendSummary?.tax_scope && (
+                    <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">
+                      {backendSummary.tax_scope === 'INTERSTATE'
+                        ? 'Inter-State · IGST'
+                        : 'Local · CGST+SGST'}
+                    </span>
+                  )}
+                </span>
                 <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
                   {formatPrice(displayTax)}
                 </span>

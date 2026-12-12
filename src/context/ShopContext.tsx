@@ -59,6 +59,12 @@ import {
 } from '../services/attributeMasterService';
 import { resolveImageLocation } from "../services/imageLocationService";
 import { insertPaymentTransactionApi } from '../services/paymentTransactionService';
+import {
+  fetchUserNotificationsApi,
+  markNotificationReadApi,
+  markAllNotificationsReadApi,
+  NotificationTransactionItem,
+} from '../services/notificationTransactionService';
 
 export function normalizeGalleryImage(rawImage: unknown): string {
   return resolveImageLocation(rawImage, "product_gallery");
@@ -215,8 +221,9 @@ interface ShopContextType {
   // Notifications
   notifications: NotificationItem[];
   unreadNotificationsCount: number;
-  markNotificationAsRead: (id: string) => void;
-  markAllNotificationsAsRead: () => void;
+  refreshNotifications: () => Promise<void>;
+  markNotificationAsRead: (id: string) => Promise<void>;
+  markAllNotificationsAsRead: () => Promise<void>;
 
   // User & Profile
   userProfile: UserProfile;
@@ -1900,13 +1907,13 @@ const placeOrder = async (
       };
 
       setOrders((prev) => [newOrder, ...prev]);
-      if (isDirectBuyNow) {
-        setBuyNowItem(null);
-      } else {
-        clearCart();
-      }
-      await refreshOrders();
-      return newOrder;
+ if (isDirectBuyNow) {
+   setBuyNowItem(null);
+ } else {
+   clearCart();
+ }
+ await Promise.all([refreshOrders(), refreshNotifications()]);
+ return newOrder;
     } catch (err) {
       console.error('Error placing order:', err);
       showToast('Order Error', (err as Error).message || 'Failed to save order', 'error');
@@ -1934,9 +1941,9 @@ const placeOrder = async (
         return;
       }
 
-      await refreshOrders();
-      showToast(
-        'Order Cancelled',
+      await Promise.all([refreshOrders(), refreshNotifications()]);
+ showToast(
+   'Order Cancelled',
         nextPaymentStatus === 'Refunded'
           ? 'Order cancelled and refund initiated to your payment source'
           : 'Your order has been cancelled',
@@ -2016,32 +2023,101 @@ const placeOrder = async (
         return;
       }
 
-      await refreshOrders();
-      showToast('Order Status Updated', `Order marked as ${status}`, 'success');
+      await Promise.all([refreshOrders(), refreshNotifications()]);
+ showToast('Order Status Updated', `Order marked as ${status}`, 'success');
     } catch (err) {
       console.error('Error updating order status:', err);
       showToast('Update Error', (err as Error).message || 'Failed to update order status', 'error');
     }
   };
 
-  // Notifications
-  const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_notifications');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+  // Notifications (Backend-driven via tbl_notification_transaction)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  const mapBackendNotificationType = (rawType: string): NotificationItem['type'] => {
+    const normalized = String(rawType || '').trim().toLowerCase().replace(/\s+/g, '_');
+    if (normalized === 'shipping') return 'shipping';
+    if (normalized === 'offer') return 'offer';
+    if (normalized === 'price_drop') return 'price_drop';
+    if (normalized === 'stock') return 'stock';
+    return 'order';
+  };
+
+  const mapTransactionToNotificationItem = (
+    row: NotificationTransactionItem
+  ): NotificationItem => ({
+    id: row.notification_transaction_id,
+    title: row.notification_title,
+    message: row.notification_message,
+    time: row.created_date || 'Just now',
+    type: mapBackendNotificationType(row.notification_type),
+    read: row.is_read,
+    link: row.target_route_link || 'orders',
   });
+
+  const refreshNotifications = async () => {
+    if (!isAuthenticated || !authUser?.id || !activeCompanyCode || !activeLocationCode) {
+      setNotifications([]);
+      return;
+    }
+
+    try {
+      const rows = await fetchUserNotificationsApi({
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      setNotifications(rows.map(mapTransactionToNotificationItem));
+    } catch (err) {
+      console.error('Failed to fetch user notifications:', err);
+    }
+  };
+
+  // Load notifications on sign-in, route change, or browser tab focus
+  useEffect(() => {
+    refreshNotifications();
+
+    const handleFocus = () => {
+      refreshNotifications();
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode, activeRoute]);
 
   const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 
-  const markNotificationAsRead = (id: string) => {
+  const markNotificationAsRead = async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+
+    if (!isAuthenticated || !authUser?.id) return;
+    try {
+      await markNotificationReadApi({
+        notification_transaction_id: id,
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+    } catch (err) {
+      console.error('Failed to mark notification as read:', err);
+    }
   };
 
-  const markAllNotificationsAsRead = () => {
+  const markAllNotificationsAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+
+    if (isAuthenticated && authUser?.id) {
+      try {
+        await markAllNotificationsReadApi({
+          user_id: authUser.id,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
+      } catch (err) {
+        console.error('Failed to mark all notifications as read:', err);
+      }
+    }
     showToast('Notifications Marked', 'All messages cleared as read', 'info');
   };
 
@@ -2131,6 +2207,7 @@ const placeOrder = async (
       setSavedForLater([]);
       setAddresses([]);
       setSelectedAddressId('');
+      setNotifications([]);
       showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
       if (activeRoute === 'admin' || activeRoute === 'account') {
         navigate('auth');
@@ -3295,6 +3372,7 @@ const placeOrder = async (
         adminUpdateOrderStatus,
         notifications,
         unreadNotificationsCount,
+        refreshNotifications,
         markNotificationAsRead,
         markAllNotificationsAsRead,
         userProfile,

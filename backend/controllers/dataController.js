@@ -4321,7 +4321,7 @@ const getProductWishlist = async (req, res) => {
 //Code added By Ramya  on 05-12-2026
 
 const notification_masterInsert = async (req, res) => {
-  const { notification_master_id, notification_code, notification_title, notification_message, notification_type, target_route_link, status } = req.body;
+  const { notification_master_id, notification_code, notification_title, notification_message, notification_type, target_route_link, status, company_code, location_code, created_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -4334,7 +4334,10 @@ const notification_masterInsert = async (req, res) => {
       .input("notification_type", sql.NVarChar, notification_type)
       .input("target_route_link", sql.NVarChar, target_route_link)
       .input("status", sql.NVarChar, status)
-      .query(`EXEC sp_notification_master @mode, @notification_master_id, @notification_code, @notification_title, @notification_message, @notification_type, @target_route_link, @status`);
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("created_by", sql.NVarChar, created_by)
+      .query(`EXEC sp_notification_master @mode, @notification_master_id, @notification_code, @notification_title, @notification_message, @notification_type, @target_route_link, @status, @company_code, @location_code, @created_by, '', '', ''`);
 
     res.status(200).json({ success: true, message: "notification master inserted successfully" });
   } catch (err) {
@@ -4344,7 +4347,7 @@ const notification_masterInsert = async (req, res) => {
 };
 
 const notification_masterUpdate = async (req, res) => {
-  const { notification_master_id, notification_code, notification_title, notification_message, notification_type, target_route_link, status } = req.body;
+  const { notification_master_id, notification_code, notification_title, notification_message, notification_type, target_route_link, status, company_code, location_code, modified_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -4357,7 +4360,10 @@ const notification_masterUpdate = async (req, res) => {
       .input("notification_type", sql.NVarChar, notification_type)
       .input("target_route_link", sql.NVarChar, target_route_link)
       .input("status", sql.NVarChar, status)
-      .query(`EXEC sp_notification_master @mode, @notification_master_id, @notification_code, @notification_title, @notification_message, @notification_type, @target_route_link, @status`);
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .input("modified_by", sql.NVarChar, modified_by)
+      .query(`EXEC sp_notification_master @mode, @notification_master_id, @notification_code, @notification_title, @notification_message, @notification_type, @target_route_link, @status, @company_code, @location_code, '', '', @modified_by, ''`);
 
     res.status(200).json({ success: true, message: "notification master updated successfully" });
   } catch (err) {
@@ -4367,93 +4373,20 @@ const notification_masterUpdate = async (req, res) => {
 };
 
 const notification_masterDelete = async (req, res) => {
-  const { notification_master_id } = req.body;
+  const { notification_master_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     await pool.request()
       .input("mode", sql.NVarChar, "D")
       .input("notification_master_id", sql.NVarChar, notification_master_id)
-      .query(`EXEC sp_notification_master @mode, @notification_master_id, '', '', '', '', '', ''`);
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_notification_master @mode, @notification_master_id, '', '', '', '', '', '', @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, message: "notification master deleted successfully" });
   } catch (err) {
     console.error("Error during notification master delete:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const notification_masterLoopInsert = async (req, res) => {
-  const notification_masterData = req.body.notification_masterData;
-  if (!notification_masterData || !notification_masterData.length) {
-    return res.status(400).json("Invalid or empty notification_masterData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of notification_masterData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "I")
-        .input("notification_master_id", sql.NVarChar, item.notification_master_id)
-        .input("notification_code", sql.NVarChar, item.notification_code)
-        .input("notification_title", sql.NVarChar, item.notification_title)
-        .input("notification_message", sql.NVarChar, item.notification_message)
-        .input("notification_type", sql.NVarChar, item.notification_type)
-        .input("target_route_link", sql.NVarChar, item.target_route_link)
-        .input("status", sql.NVarChar, item.status)
-        .query(`EXEC sp_notification_master @mode, @notification_master_id, @notification_code, @notification_title, @notification_message, @notification_type, @target_route_link, @status`);
-    }
-    res.status(200).json("notification_master data inserted successfully");
-  } catch (err) {
-    console.error("Error in notification_masterLoopInsert:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const notification_masterLoopUpdate = async (req, res) => {
-  const notification_masterData = req.body.notification_masterData;
-  if (!notification_masterData || !notification_masterData.length) {
-    return res.status(400).json("Invalid or empty notification_masterData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of notification_masterData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "U")
-        .input("notification_master_id", sql.NVarChar, item.notification_master_id)
-        .input("notification_code", sql.NVarChar, item.notification_code)
-        .input("notification_title", sql.NVarChar, item.notification_title)
-        .input("notification_message", sql.NVarChar, item.notification_message)
-        .input("notification_type", sql.NVarChar, item.notification_type)
-        .input("target_route_link", sql.NVarChar, item.target_route_link)
-        .input("status", sql.NVarChar, item.status)
-        .query(`EXEC sp_notification_master @mode, @notification_master_id, @notification_code, @notification_title, @notification_message, @notification_type, @target_route_link, @status`);
-    }
-    res.status(200).json("notification_master data updated successfully");
-  } catch (err) {
-    console.error("Error in notification_masterLoopUpdate:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const notification_masterLoopDelete = async (req, res) => {
-  const notification_masterData = req.body.notification_masterData;
-  if (!notification_masterData || !notification_masterData.length) {
-    return res.status(400).json("Invalid or empty notification_masterData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of notification_masterData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "D")
-        .input("notification_master_id", sql.NVarChar, item.notification_master_id)
-        .query(`EXEC sp_notification_master @mode, @notification_master_id, '', '', '', '', '', ''`);
-    }
-    res.status(200).json("notification_master data deleted successfully");
-  } catch (err) {
-    console.error("Error in notification_masterLoopDelete:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
@@ -4537,101 +4470,6 @@ const notification_transactionDelete = async (req, res) => {
     res.status(200).json({ success: true, message: "notification transaction deleted successfully" });
   } catch (err) {
     console.error("Error during notification transaction delete:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const notification_transactionLoopInsert = async (req, res) => {
-  const notification_transactionData = req.body.notification_transactionData;
-  if (!notification_transactionData || !notification_transactionData.length) {
-    return res.status(400).json("Invalid or empty notification_transactionData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of notification_transactionData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "I")
-        .input("notification_transaction_id", sql.NVarChar, item.notification_transaction_id)
-        .input("notification_master_id", sql.NVarChar, item.notification_master_id)
-        .input("user_id", sql.NVarChar, item.user_id)
-        .input("notification_title", sql.NVarChar, item.notification_title)
-        .input("notification_message", sql.NVarChar, item.notification_message)
-        .input("notification_type", sql.NVarChar, item.notification_type)
-        .input("target_route_link", sql.NVarChar, item.target_route_link)
-        .input("reference_type", sql.NVarChar, item.reference_type)
-        .input("reference_id", sql.NVarChar, item.reference_id)
-        .input("is_read", sql.Bit, item.is_read)
-        .input("read_date", sql.DateTime, item.read_date)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("created_by", sql.NVarChar, item.created_by)
-        .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_notification_transaction @mode, @notification_transaction_id, @notification_master_id, @user_id, @notification_title, @notification_message, @notification_type, @target_route_link, @reference_type, @reference_id, @is_read, @read_date, @company_code, @location_code, @created_by, @created_date, '', ''`);
-    }
-    res.status(200).json("notification_transaction data inserted successfully");
-  } catch (err) {
-    console.error("Error in notification_transactionLoopInsert:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const notification_transactionLoopUpdate = async (req, res) => {
-  const notification_transactionData = req.body.notification_transactionData;
-  if (!notification_transactionData || !notification_transactionData.length) {
-    return res.status(400).json("Invalid or empty notification_transactionData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of notification_transactionData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "U")
-        .input("notification_transaction_id", sql.NVarChar, item.notification_transaction_id)
-        .input("notification_master_id", sql.NVarChar, item.notification_master_id)
-        .input("user_id", sql.NVarChar, item.user_id)
-        .input("notification_title", sql.NVarChar, item.notification_title)
-        .input("notification_message", sql.NVarChar, item.notification_message)
-        .input("notification_type", sql.NVarChar, item.notification_type)
-        .input("target_route_link", sql.NVarChar, item.target_route_link)
-        .input("reference_type", sql.NVarChar, item.reference_type)
-        .input("reference_id", sql.NVarChar, item.reference_id)
-        .input("is_read", sql.Bit, item.is_read)
-        .input("read_date", sql.DateTime, item.read_date)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("modified_by", sql.NVarChar, item.modified_by)
-        .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_notification_transaction @mode, @notification_transaction_id, @notification_master_id, @user_id, @notification_title, @notification_message, @notification_type, @target_route_link, @reference_type, @reference_id, @is_read, @read_date, @company_code, @location_code, '', '', @modified_by, @modified_date`);
-    }
-    res.status(200).json("notification_transaction data updated successfully");
-  } catch (err) {
-    console.error("Error in notification_transactionLoopUpdate:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const notification_transactionLoopDelete = async (req, res) => {
-  const notification_transactionData = req.body.notification_transactionData;
-  if (!notification_transactionData || !notification_transactionData.length) {
-    return res.status(400).json("Invalid or empty notification_transactionData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of notification_transactionData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "D")
-        .input("notification_transaction_id", sql.NVarChar, item.notification_transaction_id)
-        .input("notification_master_id", sql.NVarChar, item.notification_master_id)
-        .input("user_id", sql.NVarChar, item.user_id)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_notification_transaction @mode, @notification_transaction_id, @notification_master_id, @user_id, '', '', '', '', '', '', '', '', @company_code, @location_code, '', '', '', ''`);
-    }
-    res.status(200).json("notification_transaction data deleted successfully");
-  } catch (err) {
-    console.error("Error in notification_transactionLoopDelete:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
@@ -5599,11 +5437,14 @@ const delivery_carriersGetAll = async (req, res) => {
 };
 
 const notification_masterGetAll = async (req, res) => {
+  const { company_code, location_code } = req.body;
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "A")
-      .query(`EXEC sp_notification_master @mode, '', '', '', '', '', '', ''`);
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_notification_master @mode, '', '', '', '', '', '', '', @company_code, @location_code, '', '', '', ''`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
@@ -7455,6 +7296,75 @@ const getNotificationTypes = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const notification_transactionGetAll = async (req, res) => {
+  const { user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "A")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        `EXEC [dbo].[sp_notification_transaction] @mode, '', '', @user_id, '', '', '', '', '', '', 0, NULL, @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error in notification_transactionGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const notification_transactionMarkRead = async (req, res) => {
+  const { notification_transaction_id, user_id, company_code, location_code, modified_by } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "MR")
+      .input("notification_transaction_id", sql.NVarChar, notification_transaction_id || "")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || user_id || "")
+      .query(
+        `EXEC [dbo].[sp_notification_transaction] @mode, @notification_transaction_id, '', @user_id, '', '', '', '', '', '', 1, NULL, @company_code, @location_code, '', NULL, @modified_by, NULL`
+      );
+
+    res.status(200).json({ success: true, message: "Notification marked as read" });
+  } catch (err) {
+    console.error("Error in notification_transactionMarkRead:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const notification_transactionMarkAllRead = async (req, res) => {
+  const { user_id, company_code, location_code, modified_by } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "MRA")
+      .input("user_id", sql.NVarChar, user_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || user_id || "")
+      .query(
+        `EXEC [dbo].[sp_notification_transaction] @mode, '', '', @user_id, '', '', '', '', '', '', 1, NULL, @company_code, @location_code, '', NULL, @modified_by, NULL`
+      );
+
+    res.status(200).json({ success: true, message: "All notifications marked as read" });
+  } catch (err) {
+    console.error("Error in notification_transactionMarkAllRead:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul on 11-12-2026
 
 module.exports = {
@@ -7607,15 +7517,9 @@ module.exports = {
   notification_masterInsert, 
   notification_masterUpdate, 
   notification_masterDelete,
-  notification_masterLoopInsert, 
-  notification_masterLoopUpdate, 
-  notification_masterLoopDelete,
   notification_transactionInsert, 
   notification_transactionUpdate, 
   notification_transactionDelete,
-  notification_transactionLoopInsert, 
-  notification_transactionLoopUpdate, 
-  notification_transactionLoopDelete,
   faqsInsert, 
   faqsUpdate, 
   faqsDelete,
@@ -7727,5 +7631,8 @@ module.exports = {
   getReturnStatus,
   payment_transactionsGetAll,
   payment_transactionsSearch,
-  getNotificationTypes
+  getNotificationTypes,
+  notification_transactionGetAll,
+  notification_transactionMarkRead,
+  notification_transactionMarkAllRead,
 };

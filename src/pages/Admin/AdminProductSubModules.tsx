@@ -381,7 +381,7 @@ export const AdminProductGalleryTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editIndex !== null ? 'Edit Gallery Image' : 'Add Gallery Image'}
+                {editIndex !== null ? 'Update Gallery Image' : 'Add Gallery Image'}
               </h3>
               <button
                 type="button"
@@ -488,7 +488,9 @@ export const AdminProductGalleryTab: React.FC = () => {
                   disabled={!imageData || isSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : 'Save Image'}
+                  {isSaving
+                    ? (editIndex !== null ? 'Updating...' : 'Saving...')
+                    : (editIndex !== null ? 'Update Image' : 'Save Image')}
                 </button>
               </div>
             </form>
@@ -815,7 +817,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editingHighlightId !== null ? 'Edit Highlight' : 'Add Product Highlight'}
+                {editingHighlightId !== null ? 'Update Highlight' : 'Add Product Highlight'}
               </h3>
               <button
                 type="button"
@@ -911,7 +913,9 @@ export const AdminProductHighlightsTab: React.FC = () => {
                   disabled={isSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : 'Save Highlight'}
+                  {isSaving
+                    ? (editingHighlightId !== null ? 'Updating...' : 'Saving...')
+                    : (editingHighlightId !== null ? 'Update Highlight' : 'Save Highlight')}
                 </button>
               </div>
             </form>
@@ -1210,7 +1214,7 @@ export const AdminProductSpecsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {specId !== null ? 'Edit Specification' : 'Add Specification'}
+                {specId !== null ? 'Update Specification' : 'Add Specification'}
               </h3>
               <button
                 type="button"
@@ -1303,7 +1307,9 @@ export const AdminProductSpecsTab: React.FC = () => {
                   disabled={isSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : 'Save Specification'}
+                  {isSaving
+                    ? (specId !== null ? 'Updating...' : 'Saving...')
+                    : (specId !== null ? 'Update Specification' : 'Save Specification')}
                 </button>
               </div>
             </form>
@@ -1610,7 +1616,7 @@ export const AdminProductColorsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editingColorId !== null ? 'Edit Color Variant' : 'Add Color Variant'}
+                {editingColorId !== null ? 'Update Color Variant' : 'Add Color Variant'}
               </h3>
               <button
                 type="button"
@@ -1715,7 +1721,9 @@ export const AdminProductColorsTab: React.FC = () => {
                   disabled={isSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : 'Save Color'}
+                  {isSaving
+                    ? (editingColorId !== null ? 'Updating...' : 'Saving...')
+                    : (editingColorId !== null ? 'Update Color' : 'Save Color')}
                 </button>
               </div>
             </form>
@@ -2054,7 +2062,7 @@ export const AdminProductMeasurementsTab: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {editingVariantId !== null ? 'Edit Measurement' : 'Add Product Measurement'}
+                {editingVariantId !== null ? 'Update Measurement' : 'Add Product Measurement'}
               </h3>
               <button
                 type="button"
@@ -2167,7 +2175,9 @@ export const AdminProductMeasurementsTab: React.FC = () => {
                   disabled={isSaving || !measureType}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : 'Save Measurement'}
+                  {isSaving
+                    ? (editingVariantId !== null ? 'Updating...' : 'Saving...')
+                    : (editingVariantId !== null ? 'Update Measurement' : 'Save Measurement')}
                 </button>
               </div>
             </form>

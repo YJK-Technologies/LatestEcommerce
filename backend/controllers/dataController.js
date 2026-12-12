@@ -5879,7 +5879,7 @@ const ordersCreate = async (req, res) => {
 
 //Code added By Dinesh Gokul on 08-12-2026
 const ordersCalculateSummary = async (req, res) => {
-  const { user_id, coupon_code, company_code, location_code } = req.body;
+  const { user_id, coupon_code, delivery_address_id, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -5887,9 +5887,10 @@ const ordersCalculateSummary = async (req, res) => {
       .input("mode", sql.NVarChar, "CALC")
       .input("user_id", sql.NVarChar, user_id || "")
       .input("coupon_code", sql.NVarChar, coupon_code || "")
+      .input("delivery_address_id", sql.NVarChar, delivery_address_id || "")
       .input("company_code", sql.NVarChar, company_code || "")
       .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC sp_orders_hdr @mode, '', '', @user_id, NULL, 0, 0, @coupon_code, 0, 0, 0, 0, '', '', '', '', '', '', '', '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC sp_orders_hdr @mode, '', '', @user_id, NULL, 0, 0, @coupon_code, 0, 0, 0, 0, @delivery_address_id, '', '', '', '', '', '', '', @company_code, @location_code, '', NULL, '', NULL`);
 
     const summary = result.recordset?.[0] || null;
     res.status(200).json({ success: true, data: summary });

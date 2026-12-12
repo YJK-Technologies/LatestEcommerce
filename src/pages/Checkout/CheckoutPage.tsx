@@ -1,3 +1,4 @@
+// CheckoutPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Address, Coupon } from '../../types';
@@ -261,13 +262,21 @@ export const CheckoutPage: React.FC = () => {
     locationCode,
   ]);
 
-  const fetchBackendSummary = async (codeToApply: string, showFeedback = false) => {
+  const resolvedAddressId =
+    (addresses.find((a) => a.id === selectedAddressId) || addresses[0])?.id || '';
+
+  const fetchBackendSummary = async (
+    codeToApply: string,
+    showFeedback = false,
+    overrideAddressId?: string
+  ) => {
     if (isDirectBuyNow || !authUser?.id) return;
     setSummaryLoading(true);
     try {
       const res = await calculateOrderSummaryApi({
         user_id: authUser.id,
         coupon_code: codeToApply.trim().toUpperCase(),
+        delivery_address_id: overrideAddressId ?? resolvedAddressId,
         company_code: companyCode,
         location_code: locationCode,
       });
@@ -276,7 +285,9 @@ export const CheckoutPage: React.FC = () => {
         setBackendSummary(res.data);
         if (codeToApply.trim()) {
           if (res.data.coupon_valid) {
-            setActiveCouponCode(res.data.applied_coupon_code || codeToApply.trim().toUpperCase());
+            setActiveCouponCode(
+              res.data.applied_coupon_code || codeToApply.trim().toUpperCase()
+            );
             if (showFeedback) showToast('Coupon Applied', res.data.coupon_message, 'success');
           } else {
             setActiveCouponCode('');
@@ -293,15 +304,23 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
+useEffect(() => {
     if (isDirectBuyNow) {
       setBackendSummary(null);
       return;
     }
     if (isAuthenticated && authUser?.id && cart.length > 0) {
-      fetchBackendSummary(activeCouponCode, false);
+      fetchBackendSummary(activeCouponCode, false, resolvedAddressId);
     }
-  }, [isDirectBuyNow, isAuthenticated, authUser?.id, cart.length, companyCode, locationCode]);
+  }, [
+    isDirectBuyNow,
+    isAuthenticated,
+    authUser?.id,
+    cart.length,
+    companyCode,
+    locationCode,
+    resolvedAddressId,
+  ]);
 
   const handleApplyCheckoutCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -360,6 +379,9 @@ export const CheckoutPage: React.FC = () => {
     : backendSummary
       ? backendSummary.gst_rate
       : storeSettings.gstRate;
+    const displayGstLabel = isDirectBuyNow
+    ? `${displayGstRate}%`
+    : backendSummary?.gst_rate_label || `${displayGstRate}%`;
 
   // New Address Form Modal
   const [isNewAddressOpen, setIsNewAddressOpen] = useState(false);
@@ -950,7 +972,16 @@ export const CheckoutPage: React.FC = () => {
               )}
 
               <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
-                <span>Taxes & GST ({displayGstRate}%)</span>
+                <span>
+                  Taxes & GST ({displayGstLabel})
+                  {!isDirectBuyNow && backendSummary?.tax_scope && (
+                    <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">
+                      {backendSummary.tax_scope === 'INTERSTATE'
+                        ? 'Inter-State · IGST'
+                        : 'Local · CGST+SGST'}
+                    </span>
+                  )}
+                </span>
                 <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
                   {formatPrice(displayTax)}
                 </span>

@@ -274,6 +274,8 @@ router.post("/getNotificationTypes", dataController.getNotificationTypes);
 router.post("/notification_transactionGetAll", dataController.notification_transactionGetAll);
 router.post("/notification_transactionMarkRead", dataController.notification_transactionMarkRead);
 router.post("/notification_transactionMarkAllRead", dataController.notification_transactionMarkAllRead);
+router.post("/sendWhatsappOtp", dataController.sendWhatsappOtp);
+router.post("/verifyWhatsappOtp", dataController.verifyWhatsappOtp);
 router.post("/getNotifyOrderCodes", dataController.getNotifyOrderCodes);
 router.post("/getNotifyShippingCodes", dataController.getNotifyShippingCodes);
 router.post("/getNotifyPaymentCodes", dataController.getNotifyPaymentCodes);

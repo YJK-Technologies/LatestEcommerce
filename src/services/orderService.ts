@@ -130,6 +130,8 @@ export async function calculateOrderSummaryApi(payload: {
   user_id: string;
   coupon_code: string;
   delivery_address_id?: string;
+  direct_product_id?: string;
+  direct_quantity?: number;
   company_code: string;
   location_code: string;
 }): Promise<{ success: boolean; data: OrderSummaryCalculation | null; message?: string }> {

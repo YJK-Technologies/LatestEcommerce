@@ -919,7 +919,14 @@ const PAYMENT_STATUS_OPTIONS = [
 ] as const;
 
 export const AdminPaymentsModule: React.FC = () => {
-  const { storeSettings, authUser, formatPrice, showToast, refreshOrders } = useShop();
+  const {
+    storeSettings,
+    authUser,
+    formatPrice,
+    showToast,
+    refreshOrders,
+    refreshNotifications,
+  } = useShop();
 
   const companyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
@@ -1008,7 +1015,11 @@ export const AdminPaymentsModule: React.FC = () => {
         `${item.payment_id} marked as "${nextStatus}"`,
         'success'
       );
-      await Promise.all([runPaymentSearch(searchTerm, statusFilter), refreshOrders()]);
+      await Promise.all([
+        runPaymentSearch(searchTerm, statusFilter),
+        refreshOrders(),
+        refreshNotifications(),
+      ]);
     } catch (err) {
       console.error('Error updating payment transaction:', err);
       showToast(

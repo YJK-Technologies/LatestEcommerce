@@ -286,6 +286,17 @@ export const Header: React.FC = () => {
     }
   };
 
+  const handleCloseToHome = () => {
+    setIsAccountOpen(false);
+    setIsNotifOpen(false);
+    setIsSearchFocused(false);
+    setIsMegaMenuOpen(false);
+    setIsLocationModalOpen(false);
+    setSelectedCategorySlug(null);
+    setSearchQuery('');
+    navigate('home');
+  };
+
   const currentAddress =
     backendAddresses.find((a) => a.id === selectedAddressId) ||
     backendAddresses.find((a) => a.isDefault) ||
@@ -865,6 +876,19 @@ export const Header: React.FC = () => {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Close / Return to Home Button */}
+            {activeRoute !== 'home' && (
+              <button
+                type="button"
+                onClick={handleCloseToHome}
+                title="Close & Return to Home"
+                aria-label="Close and return to Home"
+                className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 dark:hover:border-rose-900/60 transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
             )}
           </div>
         </div>

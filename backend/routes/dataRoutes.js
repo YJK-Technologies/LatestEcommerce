@@ -274,6 +274,13 @@ router.post("/getNotificationTypes", dataController.getNotificationTypes);
 router.post("/notification_transactionGetAll", dataController.notification_transactionGetAll);
 router.post("/notification_transactionMarkRead", dataController.notification_transactionMarkRead);
 router.post("/notification_transactionMarkAllRead", dataController.notification_transactionMarkAllRead);
+router.post("/getNotifyOrderCodes", dataController.getNotifyOrderCodes);
+router.post("/getNotifyShippingCodes", dataController.getNotifyShippingCodes);
+router.post("/getNotifyPaymentCodes", dataController.getNotifyPaymentCodes);
+router.post("/getNotifyReturnCodes", dataController.getNotifyReturnCodes);
+router.post("/getNotifyOfferCodes", dataController.getNotifyOfferCodes);
+router.post("/getNotifyPriceDropCodes", dataController.getNotifyPriceDropCodes);
+router.post("/getNotifyStockCodes", dataController.getNotifyStockCodes);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

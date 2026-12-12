@@ -156,15 +156,9 @@ router.post("/getHeroBanners", dataController.getHeroBanners);
 router.post("/notification_masterInsert", dataController.notification_masterInsert);
 router.post("/notification_masterUpdate", dataController.notification_masterUpdate);
 router.post("/notification_masterDelete", dataController.notification_masterDelete);
-router.post("/notification_masterLoopInsert", dataController.notification_masterLoopInsert);
-router.post("/notification_masterLoopUpdate", dataController.notification_masterLoopUpdate);
-router.post("/notification_masterLoopDelete", dataController.notification_masterLoopDelete);
 router.post("/notification_transactionInsert", dataController.notification_transactionInsert);
 router.post("/notification_transactionUpdate", dataController.notification_transactionUpdate);
 router.post("/notification_transactionDelete", dataController.notification_transactionDelete);
-router.post("/notification_transactionLoopInsert", dataController.notification_transactionLoopInsert);
-router.post("/notification_transactionLoopUpdate", dataController.notification_transactionLoopUpdate);
-router.post("/notification_transactionLoopDelete", dataController.notification_transactionLoopDelete);
 router.post("/faqsInsert", dataController.faqsInsert);
 router.post("/faqsUpdate", dataController.faqsUpdate);
 router.post("/faqsDelete", dataController.faqsDelete);
@@ -277,6 +271,9 @@ router.post("/getReturnStatus", dataController.  getReturnStatus);
 router.post("/payment_transactionsGetAll", dataController.payment_transactionsGetAll);
 router.post("/payment_transactionsSearch", dataController.payment_transactionsSearch);
 router.post("/getNotificationTypes", dataController.getNotificationTypes);
+router.post("/notification_transactionGetAll", dataController.notification_transactionGetAll);
+router.post("/notification_transactionMarkRead", dataController.notification_transactionMarkRead);
+router.post("/notification_transactionMarkAllRead", dataController.notification_transactionMarkAllRead);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

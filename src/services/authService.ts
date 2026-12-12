@@ -48,6 +48,20 @@ interface LoginApiResponse {
   user?: SpUserSelectRow;
 }
 
+export interface SendOtpResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface VerifyOtpResponse {
+  success: boolean;
+  message?: string;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresIn?: number;
+  user?: SpUserSelectRow | RegisteredUser;
+}
+
 export function mapSpUserRow(row: SpUserSelectRow): RegisteredUser {
   const roleVal = String(row.role_id).trim().toLowerCase();
   const isAdmin =
@@ -166,6 +180,91 @@ export async function loginUserByEmail(
     return {
       success: false,
       message: apiErr.message,
+    };
+  }
+}
+
+export async function sendPhoneOtpApi(payload: {
+  phone: string;
+  company_code?: string;
+  location_code?: string;
+}): Promise<SendOtpResponse> {
+  try {
+    const data = await apiRequest<SendOtpResponse>("/sendWhatsappOtp", {
+      method: "POST",
+      requiresAuth: false,
+      skipRefreshOn401: true,
+      body: JSON.stringify({
+        phone: payload.phone,
+        phone_number: payload.phone,
+        company_code: payload.company_code || "",
+        location_code: payload.location_code || "",
+      }),
+    });
+
+    return {
+      success: Boolean(data.success),
+      message: data.message || (data.success ? "4-digit OTP sent to WhatsApp" : "Failed to send OTP"),
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr.message || "Could not send WhatsApp OTP",
+    };
+  }
+}
+
+export async function verifyPhoneOtpApi(payload: {
+  phone: string;
+  otp: string;
+  company_code?: string;
+  location_code?: string;
+}): Promise<{ success: boolean; message: string; user?: RegisteredUser }> {
+  try {
+    const data = await apiRequest<VerifyOtpResponse>("/verifyWhatsappOtp", {
+      method: "POST",
+      requiresAuth: false,
+      skipRefreshOn401: true,
+      body: JSON.stringify({
+        phone: payload.phone,
+        phone_number: payload.phone,
+        otp: payload.otp,
+        company_code: payload.company_code || "",
+        location_code: payload.location_code || "",
+      }),
+    });
+
+    if (!data.success || !data.user) {
+      return {
+        success: false,
+        message: data.message || "Invalid or expired OTP",
+      };
+    }
+
+    if (data.accessToken) {
+      setSessionTokens({
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        expiresAt: data.expiresIn ? Date.now() + Number(data.expiresIn) * 1000 : undefined,
+      });
+    }
+
+    const mappedUser: RegisteredUser =
+      "user_code" in data.user
+        ? mapSpUserRow(data.user)
+        : (data.user as RegisteredUser);
+
+    return {
+      success: true,
+      message: data.message || "Signed in successfully",
+      user: mappedUser,
+    };
+  } catch (err) {
+    const apiErr = err as ApiError;
+    return {
+      success: false,
+      message: apiErr.message || "OTP verification failed",
     };
   }
 }

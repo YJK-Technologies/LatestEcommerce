@@ -1,3 +1,4 @@
+// orderService.ts
 import { apiRequest } from "./apiClient";
 
 export interface OrderHeaderPayload {
@@ -115,6 +116,10 @@ export interface OrderSummaryCalculation {
   tax_amount: number;
   total_amount: number;
   gst_rate: number;
+  gst_rate_label?: string;
+  company_state?: string;
+  user_state?: string;
+  tax_scope?: 'LOCAL' | 'INTERSTATE' | string;
   coupon_valid: boolean;
   coupon_message: string;
   applied_coupon_code: string | null;
@@ -124,6 +129,7 @@ export interface OrderSummaryCalculation {
 export async function calculateOrderSummaryApi(payload: {
   user_id: string;
   coupon_code: string;
+  delivery_address_id?: string;
   company_code: string;
   location_code: string;
 }): Promise<{ success: boolean; data: OrderSummaryCalculation | null; message?: string }> {

@@ -525,14 +525,42 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [storeSettings]);
 
 // Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
+  // useEffect(() => {
+  //   let active = true;
+  //   getStoreSettingsApi()
+  //     .then((saved) => {
+  //       if (!active || !saved) return;
+  //       setStoreSettings((prev) => ({
+  //         ...prev,
+  //         ...saved,
+  //       }));
+  //     })
+  //     .catch((err) => {
+  //       console.error('Failed to hydrate store settings on startup:', err);
+  //     });
+  //   return () => {
+  //     active = false;
+  //   };
+  // }, []);
+
+  // Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
   useEffect(() => {
     let active = true;
-    getStoreSettingsApi()
+    const initCompany = INSERT_CONFIG.company_code || 'YJKT';
+    const initLocation = INSERT_CONFIG.location_code || 'PON001';
+
+    getStoreSettingsApi(initCompany, initLocation)
       .then((saved) => {
         if (!active || !saved) return;
         setStoreSettings((prev) => ({
           ...prev,
           ...saved,
+          storeName: saved.storeName || prev.storeName,
+          companyLogo: saved.companyLogo || (prev as { companyLogo?: string }).companyLogo || '',
+          companyDescription:
+            saved.companyDescription ||
+            (prev as { companyDescription?: string }).companyDescription ||
+            '',
         }));
       })
       .catch((err) => {
@@ -542,6 +570,93 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       active = false;
     };
   }, []);
+
+  // Sync document title, favicon, and meta tags from backend storeSettings
+  useEffect(() => {
+    const branding = storeSettings as StoreSettings & {
+      companyLogo?: string;
+      companyDescription?: string;
+    };
+
+    const resolvedStoreName = (storeSettings?.storeName || '').trim() || 'YJK';
+    const resolvedTitle = `${resolvedStoreName} | Grand Premium E-Commerce Platform`;
+    const resolvedLogo = String(branding.companyLogo || '').trim();
+    const resolvedDesc = String(branding.companyDescription || '').trim();
+
+    // 1. Update browser tab title
+    document.title = resolvedTitle;
+
+    // 2. Update OG & description meta tags if available from backend
+    const ogTitleEl = document.getElementById('og-title') as HTMLMetaElement | null;
+    if (ogTitleEl) ogTitleEl.content = resolvedTitle;
+
+    if (resolvedDesc) {
+      const descEl = document.getElementById('meta-description') as HTMLMetaElement | null;
+      const ogDescEl = document.getElementById('og-description') as HTMLMetaElement | null;
+      if (descEl) descEl.content = resolvedDesc;
+      if (ogDescEl) ogDescEl.content = resolvedDesc;
+    }
+
+    // 3. Update Favicon & Apple Touch Icon
+    let iconLink = document.getElementById('app-favicon') as HTMLLinkElement | null;
+    if (!iconLink) {
+      iconLink = document.createElement('link');
+      iconLink.id = 'app-favicon';
+      iconLink.rel = 'icon';
+      document.head.appendChild(iconLink);
+    }
+
+    let appleLink = document.getElementById('apple-touch-icon') as HTMLLinkElement | null;
+    if (!appleLink) {
+      appleLink = document.createElement('link');
+      appleLink.id = 'apple-touch-icon';
+      appleLink.rel = 'apple-touch-icon';
+      document.head.appendChild(appleLink);
+    }
+
+    if (resolvedLogo) {
+      const isJpeg =
+        resolvedLogo.startsWith('data:image/jpeg') ||
+        resolvedLogo.startsWith('data:image/jpg') ||
+        /\.jpe?g(\?|$)/i.test(resolvedLogo);
+      const isSvg =
+        resolvedLogo.startsWith('data:image/svg+xml') || /\.svg(\?|$)/i.test(resolvedLogo);
+
+      iconLink.type = isSvg ? 'image/svg+xml' : isJpeg ? 'image/jpeg' : 'image/png';
+      iconLink.href = resolvedLogo;
+      appleLink.href = resolvedLogo;
+    } else {
+      // Fallback letter icon when backend has no company_logo
+      const initial = resolvedStoreName.charAt(0).toUpperCase() || 'Y';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#4338ca"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="32" font-weight="800">${initial}</text></svg>`;
+      const svgUrl = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      iconLink.type = 'image/svg+xml';
+      iconLink.href = svgUrl;
+      appleLink.href = svgUrl;
+    }
+  }, [
+    storeSettings?.storeName,
+    (storeSettings as { companyLogo?: string })?.companyLogo,
+    (storeSettings as { companyDescription?: string })?.companyDescription,
+  ]);
+
+  useEffect(() => {
+  let active = true;
+  getStoreSettingsApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code)
+    .then((saved) => {
+      if (!active || !saved) return;
+      setStoreSettings((prev) => ({
+        ...prev,
+        ...saved,
+      }));
+    })
+    .catch((err) => {
+      console.error('Failed to hydrate store settings on startup:', err);
+    });
+  return () => {
+    active = false;
+  };
+}, []);
 
   const activeCompanyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })

@@ -307,6 +307,7 @@ export async function insertProductApi(
 export async function searchProductsAdmin(params: {
   searchText: string;
   category?: string;
+  stockLevel?: string;
   company_code: string;
   location_code: string;
 }): Promise<Product[]> {
@@ -317,6 +318,7 @@ export async function searchProductsAdmin(params: {
       body: JSON.stringify({
         Item_name: String(params.searchText ?? "").trim(),
         Item_variant: String(params.category ?? "").trim(),
+        stock_level: params.stockLevel?.trim() || '',
         company_code: String(params.company_code ?? "").trim(),
         location_code: String(params.location_code ?? "").trim(),
       }),

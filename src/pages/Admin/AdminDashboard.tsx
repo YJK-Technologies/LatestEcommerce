@@ -1,6 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import {
+  fetchDashboardKpiCardsApi,
+  fetchDashboardMonthlyRevenueApi,
+  fetchDashboardPaymentDistributionApi,
+  fetchDashboardTopSellingProductsApi,
+  fetchDashboardRecentOrdersApi,
+  DashboardKpiCardsData,
+  DashboardMonthlyRevenueItem,
+  DashboardPaymentDistributionItem,
+  DashboardTopProductItem,
+  DashboardRecentOrderItem,
+} from '../../services/dashboardService';
 import {
   AdminProductsModule,
   AdminCategoriesModule,
@@ -28,6 +41,7 @@ import {
   AdminFooterMenuSectionsModule,
   AdminFooterMenuItemsModule,
   AdminFooterTrustPillarsModule,
+  AdminFaqsModule,
 } from './AdminOperationsModules';
 import {
   LayoutDashboard,
@@ -64,6 +78,8 @@ import {
   Megaphone,
   PanelBottom,
   Link2,
+  RefreshCw,
+  HelpCircle,
 } from 'lucide-react';
 
 type AdminModuleId =
@@ -89,7 +105,8 @@ type AdminModuleId =
   | 'announcements'
   | 'footer-sections'
   | 'footer-items'
-  | 'footer-trust-pillars';
+  | 'footer-trust-pillars'
+  | 'faqs';
 
 interface SidebarGroup {
   label: string;
@@ -128,7 +145,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'returns', label: 'Returns & Refunds', icon: RotateCcw },
       { id: 'payments', label: 'Payments', icon: CreditCard },
       { id: 'delivery', label: 'Delivery Partners', icon: Truck },
-      { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
+      // { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
       { id: 'settings', label: 'Store Settings', icon: Settings },
       { id: 'notifications', label: 'Notifications', icon: Bell },
       { id: 'pincodes', label: 'Serviceable Pincodes', icon: MapPin },
@@ -136,6 +153,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'footer-sections', label: 'Footer Sections', icon: PanelBottom },
       { id: 'footer-items', label: 'Footer Menu Items', icon: Link2 },
       { id: 'footer-trust-pillars', label: 'Footer Trust Pillars', icon: ShieldCheck },
+      { id: 'faqs', label: 'FAQs', icon: HelpCircle },
     ],
   },
 ];
@@ -233,8 +251,11 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
     title: 'Footer Trust Pillars',
     subtitle: 'Configure storefront trust badges, icons, titles, and assurance descriptions.',
   },
+  faqs: {
+    title: 'FAQ Knowledge Base',
+    subtitle: 'Create, organize, and publish frequently asked questions by category.',
+  },
 };
-
 export const AdminDashboard: React.FC = () => {
   const {
     isAdmin,
@@ -244,16 +265,68 @@ export const AdminDashboard: React.FC = () => {
     signOut,
     navigate,
     allProducts,
-    orders,
-    registeredUsers,
-    transactions,
     categoriesList,
+    storeSettings,
     formatPrice,
   } = useShop();
+
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      ?.userCompanyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string })?.companyCode ||
+    (storeSettings as { company_code?: string })?.company_code ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
+      ?.userLocationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string })?.locationCode ||
+    (storeSettings as { location_code?: string })?.location_code ||
+    INSERT_CONFIG.location_code;
 
   const [activeModule, setActiveModule] = useState<AdminModuleId>('dashboard');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [kpiData, setKpiData] = useState<DashboardKpiCardsData | null>(null);
+  const [monthlyRevenueData, setMonthlyRevenueData] = useState<DashboardMonthlyRevenueItem[]>([]);
+  const [paymentDistData, setPaymentDistData] = useState<DashboardPaymentDistributionItem[]>([]);
+  const [topProductsData, setTopProductsData] = useState<DashboardTopProductItem[]>([]);
+  const [recentOrdersData, setRecentOrdersData] = useState<DashboardRecentOrderItem[]>([]);
+
+  const loadDashboardData = useCallback(async () => {
+    if (!isAdmin || !companyCode || !locationCode) return;
+    setDashboardLoading(true);
+    try {
+      const payload = {
+        company_code: companyCode,
+        location_code: locationCode,
+      };
+      const [kpi, monthly, paymentDist, topProducts, recentOrders] = await Promise.all([
+        fetchDashboardKpiCardsApi(payload),
+        fetchDashboardMonthlyRevenueApi(payload),
+        fetchDashboardPaymentDistributionApi(payload),
+        fetchDashboardTopSellingProductsApi(payload),
+        fetchDashboardRecentOrdersApi(payload),
+      ]);
+      setKpiData(kpi);
+      setMonthlyRevenueData(monthly);
+      setPaymentDistData(paymentDist);
+      setTopProductsData(topProducts);
+      setRecentOrdersData(recentOrders);
+    } catch (err) {
+      console.error('Failed to load dashboard backend metrics:', err);
+    } finally {
+      setDashboardLoading(false);
+    }
+  }, [isAdmin, companyCode, locationCode]);
+
+  useEffect(() => {
+    if (isAdmin && activeModule === 'dashboard') {
+      loadDashboardData();
+    }
+  }, [isAdmin, activeModule, loadDashboardData]);
 
   // Admin Portal Login Gate State (User enters Email ID & Password)
   const [adminEmail, setAdminEmail] = useState('');
@@ -381,64 +454,78 @@ export const AdminDashboard: React.FC = () => {
     );
   }
 
-  // Computed KPI Metrics for Module 1: Dashboard
-  const totalRevenue = orders.reduce((acc, o) => acc + o.totalAmount, 0);
-  const pendingOrders = orders.filter(
-    (o) =>
-      !['Delivered', 'Cancelled', 'Returned', 'Refunded', 'Replaced'].includes(
-        o.status
-      )
-  ).length;
-  const deliveredOrders = orders.filter((o) => o.status === 'Delivered').length;
-  const cancelledOrders = orders.filter((o) => o.status === 'Cancelled').length;
-  const customerCount = registeredUsers.filter((u) => u.role === 'customer').length;
-  const avgOrderValue = orders.length > 0 ? Math.round(totalRevenue / orders.length) : 0;
+  // Backend-driven Dashboard Metrics (sp_orders_hdr: EDC, EMR, EPMD, ETSP, ERO)
+  const grossRevenue = kpiData?.Gross_Revenue ?? 0;
+  const totalOrders = kpiData?.Total_Orders ?? 0;
+  const avgOrderValue = kpiData?.Avg_Order_Value ?? 0;
+  const registeredCustomers = kpiData?.Registered_Customers ?? 0;
+  const activeCatalogSkus = kpiData?.Active_Catalog_SKUs ?? 0;
+  const pendingOrders = kpiData?.Pending_InTransit_Orders ?? 0;
+  const deliveredOrders = kpiData?.Delivered_Orders ?? 0;
+  const cancelledOrders = kpiData?.Cancelled_Orders ?? 0;
+  const netCapturedSales = kpiData?.Net_Captured_Sales ?? 0;
+  const revenueGrowth = kpiData?.Revenue_Growth ?? null;
 
-  const monthlyRevenue = [
-    { month: 'Jun', val: 62 },
-    { month: 'Jul', val: 74 },
-    { month: 'Aug', val: 68 },
-    { month: 'Sep', val: 85 },
-    { month: 'Oct', val: 92 },
-    { month: 'Nov', val: 100 },
-  ];
+  const deliveryCompletionPct =
+    totalOrders > 0 ? `${Math.round((deliveredOrders / totalOrders) * 100)}% of total orders` : 'No orders yet';
 
-  const paymentMethodCounts = {
-    UPI: transactions.filter((t) => t.method === 'UPI').length,
-    'Credit Card': transactions.filter((t) => t.method === 'Credit Card').length,
-    'Net Banking': transactions.filter((t) => t.method === 'Net Banking').length,
-    COD: transactions.filter((t) => t.method === 'COD').length,
-  };
+  const maxMonthlyRevenue = Math.max(
+    ...monthlyRevenueData.map((m) => m.Monthly_Revenue),
+    1
+  );
+
+  const totalPaymentTxns = paymentDistData.reduce(
+    (sum, item) => sum + item.Transaction_Count,
+    0
+  );
 
   const renderDashboardOverview = () => (
     <div className="space-y-6">
-      {/* 8 Enterprise KPI Cards */}
+      <div className="flex items-center justify-end">
+        <button
+          type="button"
+          disabled={dashboardLoading}
+          onClick={loadDashboardData}
+          className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${dashboardLoading ? 'animate-spin' : ''}`} />
+          <span>{dashboardLoading ? 'Refreshing...' : 'Refresh Metrics'}</span>
+        </button>
+      </div>
+
+      {/* 8 Enterprise KPI Cards (Mode: EDC) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {[
           {
             label: 'Total Gross Revenue',
-            value: formatPrice(totalRevenue),
-            delta: '+18.4% vs last month',
+            value: formatPrice(grossRevenue),
+            delta: `${(revenueGrowth ?? 0) > 0 ? '+' : ''}${revenueGrowth ?? 0}% vs last month`,
+            deltaTone:
+              (revenueGrowth ?? 0) > 0
+                ? 'text-emerald-500 font-semibold'
+                : (revenueGrowth ?? 0) < 0
+                  ? 'text-rose-500 font-semibold'
+                  : 'text-slate-400',
             icon: IndianRupee,
             tone: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50',
           },
           {
             label: 'Total Orders',
-            value: orders.length.toString(),
+            value: totalOrders.toString(),
             delta: `Avg Order: ${formatPrice(avgOrderValue)}`,
             icon: ShoppingBag,
             tone: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50',
           },
           {
             label: 'Registered Customers',
-            value: customerCount.toString(),
-            delta: `${registeredUsers.filter((u) => u.tier === 'Diamond VIP').length} Diamond VIPs`,
+            value: registeredCustomers.toString(),
+            delta: 'Linked customer accounts',
             icon: Users,
             tone: 'text-violet-600 bg-violet-50 dark:bg-violet-950/50',
           },
           {
             label: 'Active Catalog SKUs',
-            value: allProducts.length.toString(),
+            value: activeCatalogSkus.toString(),
             delta: `${categoriesList.length} Departments`,
             icon: Package,
             tone: 'text-sky-600 bg-sky-50 dark:bg-sky-950/50',
@@ -453,25 +540,21 @@ export const AdminDashboard: React.FC = () => {
           {
             label: 'Delivered Orders',
             value: deliveredOrders.toString(),
-            delta: '98.4% SLA adherence',
+            delta: deliveryCompletionPct,
             icon: CheckCircle2,
             tone: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50',
           },
           {
             label: 'Cancelled Orders',
             value: cancelledOrders.toString(),
-            delta: 'Auto-refunded to source',
+            delta: 'Cancelled order count',
             icon: XCircle,
             tone: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50',
           },
           {
             label: 'Net Captured Sales',
-            value: formatPrice(
-              transactions
-                .filter((t) => t.status === 'Captured')
-                .reduce((acc, t) => acc + t.amount, 0)
-            ),
-            delta: `${transactions.length} settled txns`,
+            value: formatPrice(netCapturedSales),
+            delta: `${totalPaymentTxns} paid orders`,
             icon: TrendingUp,
             tone: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50',
           },
@@ -489,7 +572,13 @@ export const AdminDashboard: React.FC = () => {
                 <div className="text-xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
                   {kpi.value}
                 </div>
-                <span className="text-[11px] text-slate-400 mt-1 block">{kpi.delta}</span>
+                <span
+                  className={`text-[11px] mt-1 block ${
+                    'deltaTone' in kpi && kpi.deltaTone ? kpi.deltaTone : 'text-slate-400'
+                  }`}
+                >
+                  {kpi.delta}
+                </span>
               </div>
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${kpi.tone}`}>
                 <Icon className="w-4 h-4" />
@@ -499,70 +588,107 @@ export const AdminDashboard: React.FC = () => {
         })}
       </div>
 
-      {/* Charts Row: Monthly Revenue & Payment Mix */}
+      {/* Charts Row: Monthly Revenue (EMR) & Payment Distribution (EPMD) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div className="lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Monthly Revenue Momentum (2026)
+                Monthly Revenue Momentum ({new Date().getFullYear()})
               </h3>
               <p className="text-[11px] text-slate-500">
-                Indexed GMV trajectory across flagship & couture launches
+                Paid order revenue across the last 12 months
               </p>
             </div>
-            <span className="text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-lg">
-              +24.8% YoY
-            </span>
+            {revenueGrowth !== null && (
+              <span
+                className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
+                  revenueGrowth >= 0
+                    ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50'
+                    : 'text-rose-600 bg-rose-50 dark:bg-rose-950/50'
+                }`}
+              >
+                {revenueGrowth >= 0 ? '+' : ''}
+                {revenueGrowth}% MoM
+              </span>
+            )}
           </div>
 
-          <div className="h-44 flex items-end gap-4 pt-4">
-            {monthlyRevenue.map((m) => (
-              <div key={m.month} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                <div className="w-full max-w-[44px] bg-slate-100 dark:bg-slate-800 rounded-t-xl h-full flex items-end overflow-hidden">
+          {monthlyRevenueData.length === 0 ? (
+            <div className="h-44 flex items-center justify-center text-xs text-slate-400">
+              {dashboardLoading ? 'Loading monthly revenue...' : 'No paid monthly revenue data yet.'}
+            </div>
+          ) : (
+            <div className="h-44 flex items-end gap-4 pt-4">
+              {monthlyRevenueData.map((m) => {
+                const heightPct = Math.max(
+                  8,
+                  Math.round((m.Monthly_Revenue / maxMonthlyRevenue) * 100)
+                );
+                const shortMonth = m.Month_Name ? m.Month_Name.slice(0, 3) : `M${m.Revenue_Month}`;
+                return (
                   <div
-                    className="w-full bg-indigo-600 rounded-t-xl transition-all"
-                    style={{ height: `${m.val}%` }}
-                  />
-                </div>
-                <span className="text-[11px] font-bold text-slate-500">{m.month}</span>
-              </div>
-            ))}
-          </div>
+                    key={`${m.Revenue_Year}-${m.Revenue_Month}`}
+                    title={`${m.Month_Name} ${m.Revenue_Year}: ${formatPrice(m.Monthly_Revenue)}`}
+                    className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end"
+                  >
+                    <span className="text-[10px] font-semibold text-slate-400 tabular-nums truncate max-w-full">
+                      {formatPrice(m.Monthly_Revenue)}
+                    </span>
+                    <div className="w-full max-w-[44px] bg-slate-100 dark:bg-slate-800 rounded-t-xl flex-1 flex items-end overflow-hidden">
+                      <div
+                        className="w-full bg-indigo-600 rounded-t-xl transition-all"
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-500">{shortMonth}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        {/* <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Payment Instrument Distribution
           </h3>
-          <div className="space-y-3 text-xs">
-            {Object.entries(paymentMethodCounts).map(([method, count]) => {
-              const pct =
-                transactions.length > 0 ? Math.round((count / transactions.length) * 100) : 0;
-              return (
-                <div key={method} className="space-y-1">
-                  <div className="flex justify-between">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
-                      {method}
-                    </span>
-                    <span className="tabular-nums text-slate-500">
-                      {count} txns ({pct}%)
-                    </span>
+          {paymentDistData.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-400">
+              {dashboardLoading ? 'Loading payment mix...' : 'No paid transactions recorded yet.'}
+            </div>
+          ) : (
+            <div className="space-y-3 text-xs">
+              {paymentDistData.map((item) => {
+                const pct =
+                  totalPaymentTxns > 0
+                    ? Math.round((item.Transaction_Count / totalPaymentTxns) * 100)
+                    : 0;
+                return (
+                  <div key={item.Payment_Method} className="space-y-1">
+                    <div className="flex justify-between gap-2">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">
+                        {item.Payment_Method}
+                      </span>
+                      <span className="tabular-nums text-slate-500 shrink-0">
+                        {item.Transaction_Count} txns ({pct}%) · {formatPrice(item.Payment_Amount)}
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-600 rounded-full transition-all"
+                        style={{ width: `${Math.max(pct, 4)}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-600 rounded-full"
-                      style={{ width: `${Math.max(pct, 6)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                );
+              })}
+            </div>
+          )}
+        </div> */}
       </div>
 
-      {/* Bottom Row: Top Selling Products & Recent Orders */}
+      {/* Bottom Row: Top Selling Products (ETSP) & Recent Orders (ERO) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -576,26 +702,54 @@ export const AdminDashboard: React.FC = () => {
               Manage Catalog →
             </button>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {allProducts.slice(0, 5).map((p) => (
-              <div key={p.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0">
-                    <ProductImage src={p.image} alt={p.title} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-900 dark:text-white truncate">
-                      {p.title}
+          {topProductsData.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-400">
+              {dashboardLoading ? 'Loading top products...' : 'No paid product sales yet.'}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {topProductsData.slice(0, 5).map((p) => {
+                const matchedProd = allProducts.find(
+                  (ap) => ap.id.toLowerCase() === p.product_id.toLowerCase()
+                );
+                const imgSrc = matchedProd?.image || p.item_images || '';
+                return (
+                  <div
+                    key={p.product_id}
+                    className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0">
+                        <ProductImage
+                          src={imgSrc}
+                          alt={p.product_title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 dark:text-white truncate">
+                          {p.product_title}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {p.brand_name || 'Standard'} · {p.units_sold} sold
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-500">
-                      {p.brand} · {p.stockCount} in stock
+                    <div className="text-right shrink-0">
+                      <span className="font-bold tabular-nums block">
+                        {formatPrice(p.sales_amount)}
+                      </span>
+                      {p.MRP_Price > 0 && (
+                        <span className="text-[10px] text-slate-400 tabular-nums">
+                          MRP {formatPrice(p.MRP_Price)}
+                        </span>
+                      )}
                     </div>
                   </div>
-                </div>
-                <span className="font-bold tabular-nums shrink-0">{formatPrice(p.price)}</span>
-              </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
@@ -610,24 +764,33 @@ export const AdminDashboard: React.FC = () => {
               Open Order Queue →
             </button>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {orders.slice(0, 5).map((ord) => (
-              <div key={ord.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                <div>
-                  <div className="font-mono font-bold text-indigo-600">{ord.id}</div>
-                  <div className="text-[11px] text-slate-500">
-                    {ord.deliveryAddress.name} · {ord.date}
+          {recentOrdersData.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-400">
+              {dashboardLoading ? 'Loading recent orders...' : 'No orders found.'}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {recentOrdersData.slice(0, 5).map((ord) => (
+                <div
+                  key={ord.order_id}
+                  className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div>
+                    <div className="font-mono font-bold text-indigo-600">{ord.order_id}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {ord.recipient_name || ord.user_id} · {ord.order_date}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold tabular-nums">{formatPrice(ord.total_amount)}</div>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      {ord.order_status}
+                    </span>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-bold tabular-nums">{formatPrice(ord.totalAmount)}</div>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    {ord.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -681,6 +844,8 @@ export const AdminDashboard: React.FC = () => {
         return <AdminFooterMenuItemsModule />;
       case 'footer-trust-pillars':
         return <AdminFooterTrustPillarsModule />;
+      case 'faqs':
+        return <AdminFaqsModule />;
       default:
         return renderDashboardOverview();
     }

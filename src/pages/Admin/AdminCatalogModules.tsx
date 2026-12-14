@@ -1,11 +1,6 @@
 //AdminCatalogModules.tsx
 import React, { useCallback, useState, useEffect } from 'react';
-import {
-  insertCategoryApi,
-  updateCategoryApi,
-  deleteCategoryApi,
-  getCategoriesCodeNameApi
-} from "../../services/categoryService";
+import {insertCategoryApi,updateCategoryApi,deleteCategoryApi,getCategoriesCodeNameApi} from "../../services/categoryService";
 import { apiRequest } from '../../services/apiClient';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
@@ -26,13 +21,11 @@ import {
   fetchItemGroupMaster,
   CountryOption,
   AttributeOption,
+  fetchStockLevelMaster,
 } from '../../services/attributeMasterService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { resolveImageLocation } from "../../services/imageLocationService";
-import {
-  fetchInventoryItemStockApi,
-  InventoryStockItem,
-} from '../../services/inventoryService';
+import {fetchInventoryItemStockApi,InventoryStockItem,} from '../../services/inventoryService';
 import { searchProductsAdmin } from '../../services/productService';
 import { createPortal } from 'react-dom';
 
@@ -70,7 +63,7 @@ export const AdminProductsModule: React.FC = () => {
   ] as const;
 
   const [catFilter, setCatFilter] = useState('All');
-  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'low' | 'out'>('all');
+  const [stockFilter, setStockFilter] = useState<string>('All');
   const [page, setPage] = useState(1);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -123,6 +116,7 @@ export const AdminProductsModule: React.FC = () => {
   const [uomOptions, setUomOptions] = useState<AttributeOption[]>([]);
   const [ourBrandOptions, setOurBrandOptions] = useState<AttributeOption[]>([]);
   const [itemGroupOptions, setItemGroupOptions] = useState<AttributeOption[]>([]);
+  const [stockLevelOptions, setStockLevelOptions] = useState<AttributeOption[]>([]);
   const [productAttrsLoading, setProductAttrsLoading] = useState(false);
   const [productAttrsLoaded, setProductAttrsLoaded] = useState(false);
 
@@ -227,6 +221,7 @@ export const AdminProductsModule: React.FC = () => {
           uoms,
           ourBrands,
           itemGroups,
+          stockLevels,
           categories,
           subcategories,
           brands,
@@ -239,6 +234,7 @@ export const AdminProductsModule: React.FC = () => {
           fetchUomMaster(INSERT_CONFIG.company_code),
           fetchOurBrandMaster(INSERT_CONFIG.company_code),
           fetchItemGroupMaster(INSERT_CONFIG.company_code),
+          fetchStockLevelMaster(INSERT_CONFIG.company_code),
           getCategoriesCodeNameApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
           fetchSubCategoriesCodeName(),
           fetchBrandNameOptions(),
@@ -252,6 +248,7 @@ export const AdminProductsModule: React.FC = () => {
         setUomOptions(uoms);
         setOurBrandOptions(ourBrands);
         setItemGroupOptions(itemGroups);
+        setStockLevelOptions(stockLevels);
         setProductCategoryOptions(categories);
         setProductSubcategoryOptions(subcategories);
         setProductBrandOptions(brands);
@@ -292,12 +289,13 @@ export const AdminProductsModule: React.FC = () => {
   const [isSearchingProducts, setIsSearchingProducts] = useState<boolean>(false);
 
   const runLiveProductSearch = useCallback(
-    async (searchText: string, categoryVal: string) => {
+    async (searchText: string, categoryVal: string, stockVal: string = 'All') => {
       setIsSearchingProducts(true);
       try {
         const results = await searchProductsAdmin({
           searchText: searchText.trim(),
           category: categoryVal === 'All' ? '' : categoryVal,
+          stockLevel: stockVal === 'All' ? '' : stockVal,
           company_code: INSERT_CONFIG.company_code,
           location_code: INSERT_CONFIG.location_code,
         });
@@ -328,6 +326,7 @@ export const AdminProductsModule: React.FC = () => {
         const results = await searchProductsAdmin({
           searchText: search.trim(),
           category: catFilter === 'All' ? '' : catFilter,
+          stockLevel: stockFilter === 'All' ? '' : stockFilter,
           company_code: INSERT_CONFIG.company_code,
           location_code: INSERT_CONFIG.location_code,
         });
@@ -351,17 +350,9 @@ export const AdminProductsModule: React.FC = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeTab, search, catFilter]);
+  }, [activeTab, search, catFilter, stockFilter]);
 
-  const filtered = searchedProducts.filter((p) => {
-    if (catFilter !== 'All' && p.category !== catFilter && p.categoryName !== catFilter) {
-      return false;
-    }
-    if (stockFilter === 'in' && p.stockCount <= 0) return false;
-    if (stockFilter === 'low' && (p.stockCount <= 0 || p.stockCount >= 10)) return false;
-    if (stockFilter === 'out' && p.stockCount > 0) return false;
-    return true;
-  });
+  const filtered = searchedProducts;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PRODUCTS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -430,7 +421,7 @@ export const AdminProductsModule: React.FC = () => {
    setPage(1);
    await Promise.all([
      refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
-     runLiveProductSearch(search, catFilter),
+     runLiveProductSearch(search, catFilter, stockFilter),
    ]);
  }
     } finally {
@@ -516,7 +507,7 @@ export const AdminProductsModule: React.FC = () => {
    setOriginalEditProductImage('');
    await Promise.all([
      refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
-     runLiveProductSearch(search, catFilter),
+     runLiveProductSearch(search, catFilter, stockFilter),
    ]);
  }
     } finally {
@@ -539,7 +530,7 @@ export const AdminProductsModule: React.FC = () => {
       if (res.success) {
    await Promise.all([
      refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
-     runLiveProductSearch(search, catFilter),
+     runLiveProductSearch(search, catFilter, stockFilter),
    ]);
  }
     } finally {
@@ -629,17 +620,20 @@ export const AdminProductsModule: React.FC = () => {
               </select>
 
               <select
+                disabled={productAttrsLoading && stockLevelOptions.length === 0}
                 value={stockFilter}
                 onChange={(e) => {
-                  setStockFilter(e.target.value as 'all' | 'in' | 'low' | 'out');
+                  setStockFilter(e.target.value);
                   setPage(1);
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium disabled:opacity-60"
               >
-                <option value="all">All Stock Levels</option>
-                <option value="in">In Stock</option>
-                <option value="low">Low Stock (&lt; 10)</option>
-                <option value="out">Out of Stock</option>
+                <option value="All">All Stock Levels</option>
+                {stockLevelOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -647,7 +641,7 @@ export const AdminProductsModule: React.FC = () => {
               <button
                 type="button"
                 disabled={isSearchingProducts}
-                onClick={() => runLiveProductSearch(search, catFilter)}
+                onClick={() => runLiveProductSearch(search, catFilter, stockFilter)}
                 title="Refresh Products & Stock"
                 className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 disabled:opacity-50 cursor-pointer"
               >
@@ -827,18 +821,18 @@ export const AdminProductsModule: React.FC = () => {
             <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Add New Catalog Product
-                  </h3>
-                  <button
-                    type="button"
-                    disabled={isCreating}
-                    onClick={() => setIsAddOpen(false)}
-                    className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+    Add Product
+  </h3>
+  <button
+    type="button"
+    disabled={isCreating}
+    onClick={() => setIsAddOpen(false)}
+    className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer disabled:opacity-50"
+  >
+    <X className="w-5 h-5" />
+  </button>
+</div>
 
                 <form onSubmit={handleCreateProduct} className="space-y-4 text-xs">
                   {/* Row 1: Name, Category, Subcategory, Brand */}
@@ -1370,22 +1364,22 @@ export const AdminProductsModule: React.FC = () => {
                   </div>
 
                   <div className="flex gap-3 pt-2">
-                    <button
-                      type="button"
-                      disabled={isCreating}
-                      onClick={() => setIsAddOpen(false)}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isCreating}
-                      className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold cursor-pointer"
-                    >
-                      {isCreating ? 'Publishing...' : 'Publish to Live Store'}
-                    </button>
-                  </div>
+  <button
+    type="button"
+    disabled={isCreating}
+    onClick={() => setIsAddOpen(false)}
+    className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+  >
+    Cancel
+  </button>
+  <button
+    type="submit"
+    disabled={isCreating}
+    className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
+  >
+    {isCreating ? 'Saving...' : 'Save Product'}
+  </button>
+</div>
                 </form>
               </div>
             </div>
@@ -1396,21 +1390,21 @@ export const AdminProductsModule: React.FC = () => {
             <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Edit Product: {editingProduct.id}
-                  </h3>
-                  <button
-                    type="button"
-                    disabled={isUpdating}
-                    onClick={() => {
-                      setEditingProduct(null);
-                      setOriginalEditProductImage('');
-                    }}
-                    className="p-1 text-slate-400 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+    Update Product
+  </h3>
+  <button
+    type="button"
+    disabled={isUpdating}
+    onClick={() => {
+      setEditingProduct(null);
+      setOriginalEditProductImage('');
+    }}
+    className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+  >
+    <X className="w-5 h-5" />
+  </button>
+</div>
 
                 <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
                   {/* Row 1: Name, Category, Subcategory, Brand */}
@@ -2006,25 +2000,25 @@ export const AdminProductsModule: React.FC = () => {
                   </div>
 
                   <div className="flex gap-3 pt-2">
-                    <button
-                      type="button"
-                      disabled={isUpdating}
-                      onClick={() => {
-                        setEditingProduct(null);
-                        setOriginalEditProductImage('');
-                      }}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isUpdating}
-                      className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold cursor-pointer"
-                    >
-                      {isUpdating ? 'Saving...' : 'Save Changes'}
-                    </button>
-                  </div>
+  <button
+    type="button"
+    disabled={isUpdating}
+    onClick={() => {
+      setEditingProduct(null);
+      setOriginalEditProductImage('');
+    }}
+    className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+  >
+    Cancel
+  </button>
+  <button
+    type="submit"
+    disabled={isUpdating}
+    className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
+  >
+    {isUpdating ? 'Updating...' : 'Update Product'}
+  </button>
+</div>
                 </form>
               </div>
             </div>
@@ -2425,10 +2419,20 @@ export const AdminCategoriesModule: React.FC = () => {
       {isAddOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-600" />
-              Create New Category
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Layers className="w-4 h-4 text-indigo-600" />
+                Add Category
+              </h3>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsAddOpen(false)}
+                className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
             <form onSubmit={handleAdd} className="space-y-3 text-xs">
               <div>
                 <label className="font-semibold block mb-1">Category Name</label>
@@ -2524,9 +2528,22 @@ export const AdminCategoriesModule: React.FC = () => {
       {editingCat && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">
-              Edit Category
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Update Category
+              </h3>
+              <button
+                type="button"
+                disabled={isEditingSaving}
+                onClick={() => {
+                  setEditingCat(null);
+                  setOriginalEditImage("");
+                }}
+                className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
             <form onSubmit={handleEditSave} className="space-y-3 text-xs">
               <div>
                 <label className="font-semibold block mb-1">Category Name</label>
@@ -2626,9 +2643,9 @@ export const AdminCategoriesModule: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isEditingSaving}
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isEditingSaving ? "Saving..." : "Save Changes"}
+                  {isEditingSaving ? "Updating..." : "Update Category"}
                 </button>
               </div>
             </form>
@@ -3056,9 +3073,9 @@ export const AdminSubcategoriesModule: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : 'Add Subcategory'}
+                  {isSaving ? 'Saving...' : 'Save Subcategory'}
                 </button>
               </div>
             </form>
@@ -3298,11 +3315,12 @@ export const AdminBrandsModule: React.FC = () => {
           />
         </div>
         <button
+          type="button"
           onClick={() => setIsAddOpen(true)}
           className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Onboard Brand</span>
+          <span>Add Brand</span>
         </button>
       </div>
 
@@ -3433,9 +3451,19 @@ export const AdminBrandsModule: React.FC = () => {
       {isAddOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">
-              Onboard Authorized Brand
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Add Brand
+              </h3>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setIsAddOpen(false)}
+                className="p-1 text-slate-400 cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
             <form onSubmit={handleAdd} className="space-y-3 text-xs">
               <div>
                 <label className="font-semibold block mb-1">Brand Name</label>
@@ -3495,15 +3523,16 @@ export const AdminBrandsModule: React.FC = () => {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsAddOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving || countriesLoading || !origin}
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
                   {isSaving ? 'Saving...' : 'Save Brand'}
                 </button>
@@ -3539,7 +3568,6 @@ interface InventoryRowView {
 export const AdminInventoryModule: React.FC = () => {
   const {
     allProducts,
-    adminUpdateProduct,
     formatPrice,
     storeSettings,
     showToast,
@@ -3558,6 +3586,11 @@ export const AdminInventoryModule: React.FC = () => {
     INSERT_CONFIG.location_code;
 
   const [inventoryRows, setInventoryRows] = useState<InventoryRowView[]>([]);
+  const [cardStats, setCardStats] = useState({
+    totalValuation: 0,
+    lowStockCount: 0,
+    outStockCount: 0,
+  });
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
   const [search, setSearch] = useState<string>('');
@@ -3594,26 +3627,62 @@ export const AdminInventoryModule: React.FC = () => {
 
     setLoading(true);
     try {
-      const apiItems = await fetchInventoryItemStockApi(companyCode, locationCode);
-      if (apiItems.length > 0) {
-        setInventoryRows(mapApiItemsToRows(apiItems));
+      const [stockResult, cardsResult] = await Promise.allSettled([
+        fetchInventoryItemStockApi(companyCode, locationCode),
+        apiRequest('/getEcommerceInventoryCards', {
+          method: 'POST',
+          body: JSON.stringify({
+            company_code: companyCode,
+            location_code: locationCode,
+          }),
+        }),
+      ]);
+
+      // 1. Update inventory table rows
+      if (stockResult.status === 'fulfilled') {
+        const apiItems = stockResult.value;
+        if (apiItems.length > 0) {
+          setInventoryRows(mapApiItemsToRows(apiItems));
+        } else {
+          setInventoryRows(
+            allProducts.map((p) => ({
+              id: p.id,
+              itemCode: String(p.id ?? ''),
+              title: String(p.title ?? ''),
+              brand: String(p.brand ?? '—'),
+              category: String(p.category ?? '—'),
+              warehouse: '—',
+              price: Number(p.price) || 0,
+              stockCount: Math.max(0, Number(p.stockCount) || 0),
+            }))
+          );
+        }
       } else {
-        setInventoryRows(
-          allProducts.map((p) => ({
-            id: p.id,
-            itemCode: String(p.id ?? ''),
-            title: String(p.title ?? ''),
-            brand: String(p.brand ?? '—'),
-            category: String(p.category ?? '—'),
-            warehouse: '—',
-            price: Number(p.price) || 0,
-            stockCount: Math.max(0, Number(p.stockCount) || 0),
-          }))
-        );
+        console.error('Failed to load inventory stock:', stockResult.reason);
+        showToast('Load Failed', 'Could not fetch inventory stock', 'error');
       }
-    } catch (err) {
-      console.error('Failed to load inventory stock:', err);
-      showToast('Load Failed', 'Could not fetch inventory stock', 'error');
+
+      // 2. Update KPI cards from backend
+      if (cardsResult.status === 'fulfilled') {
+        const raw = cardsResult.value as unknown;
+        const rows = Array.isArray(raw)
+          ? raw
+          : raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown[] }).data)
+            ? (raw as { data: Record<string, unknown>[] }).data
+            : raw && typeof raw === 'object' && Array.isArray((raw as { recordset?: unknown[] }).recordset)
+              ? (raw as { recordset: Record<string, unknown>[] }).recordset
+              : [];
+
+        const first = (rows[0] ?? {}) as Record<string, unknown>;
+        setCardStats({
+          totalValuation: Number(first.Total_Warehouse_Valuation) || 0,
+          lowStockCount: Number(first.Low_Stock_Alerts) || 0,
+          outStockCount: Number(first.Out_of_Stock_SKUs) || 0,
+        });
+      } else {
+        console.error('Failed to load inventory cards:', cardsResult.reason);
+        setCardStats({ totalValuation: 0, lowStockCount: 0, outStockCount: 0 });
+      }
     } finally {
       setLoading(false);
     }
@@ -3622,20 +3691,6 @@ export const AdminInventoryModule: React.FC = () => {
   useEffect(() => {
     loadInventoryStock();
   }, [loadInventoryStock]);
-
-  // const lowStockCount = inventoryRows.filter(
-  //   (p) => p.stockCount > 0 && p.stockCount < 10
-  // ).length;
-
-  const lowStockCount = inventoryRows.filter(
-    (p) => p.stockCount < 10
-  ).length;
-
-  const outStockCount = inventoryRows.filter((p) => p.stockCount === 0).length;
-  const totalValuation = inventoryRows.reduce(
-    (acc, p) => acc + p.price * p.stockCount,
-    0
-  );
 
   const visible = inventoryRows.filter((p) => {
     if (filter === 'low' && p.stockCount >= 10) return false;
@@ -3661,7 +3716,7 @@ export const AdminInventoryModule: React.FC = () => {
             <Boxes className="w-4 h-4 text-indigo-600" />
           </div>
           <div className="text-xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
-            {formatPrice(totalValuation)}
+            {formatPrice(cardStats.totalValuation)}
           </div>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
@@ -3670,7 +3725,7 @@ export const AdminInventoryModule: React.FC = () => {
             <AlertTriangle className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-xl font-black text-amber-600 mt-1 tabular-nums">
-            {lowStockCount} SKUs
+            {cardStats.lowStockCount} SKUs
           </div>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
@@ -3679,7 +3734,7 @@ export const AdminInventoryModule: React.FC = () => {
             <CheckCircle2 className="w-4 h-4 text-rose-500" />
           </div>
           <div className="text-xl font-black text-rose-600 mt-1 tabular-nums">
-            {outStockCount} SKUs
+            {cardStats.outStockCount} SKUs
           </div>
         </div>
       </div>
@@ -3695,10 +3750,11 @@ export const AdminInventoryModule: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${filter === tab.id
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                filter === tab.id
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
+              }`}
             >
               {tab.label}
             </button>

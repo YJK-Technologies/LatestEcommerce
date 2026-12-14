@@ -7,6 +7,9 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const dbConfig = require("../config/dbConfig.js");
+const transporter = require("../mailer");
+const otpStorage = {};
+const generateOTP = () => Math.floor(1000 + Math.random() * 9000).toString();
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
@@ -274,6 +277,118 @@ const logoutUser = async (req, res) => {
   }
 };
 
+// Code added by SakthiGanesh J on 14-12-2026
+const sendOTP = async (email, otp, storeName = "YJK Store") => {
+  const mailOptions = {
+    from: "alert@yjktechnologies.com",
+    to: email,
+    subject: `${storeName} - Password Reset OTP`,
+    text: `Your password reset verification code is: ${otp}. This code expires in 5 minutes.`,
+  };
+  await transporter.sendMail(mailOptions);
+};
+
+const forgetPassword = async (req, res) => {
+  const { email_id, company_code = "", store_name = "YJK Store" } = req.body;
+  const cleanEmail = String(email_id || "").trim().toLowerCase();
+
+  if (!cleanEmail) {
+    return res.status(400).json({ success: false, message: "Email address is required." });
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "VE")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("email_id", sql.NVarChar, cleanEmail)
+      .query(
+  `EXEC sp_user_info_hdr_test @mode, @company_code, '', '', '', '', '', '', '', '', @email_id, '', '', '', '', '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+);
+
+    if (result.recordset.length > 0) {
+      const otp = generateOTP();
+      await sendOTP(cleanEmail, otp, store_name);
+
+      otpStorage[cleanEmail] = {
+        otp,
+        expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
+        verified: false,
+      };
+
+      return res.status(200).json({
+        success: true,
+        message: "4-digit verification code sent to your email.",
+      });
+    }
+
+    return res.status(404).json({ success: false, message: "Email address not found." });
+  } catch (error) {
+    console.error("Error in forgetPassword:", error);
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Unable to send OTP.",
+    });
+  }
+};
+
+const verifyOtp = (req, res) => {
+  const { email_id, enteredOtp } = req.body;
+  const cleanEmail = String(email_id || "").trim().toLowerCase();
+  const record = otpStorage[cleanEmail];
+
+  if (!record) {
+    return res.status(401).json({ success: false, message: "OTP not requested or expired." });
+  }
+  if (Date.now() > record.expiresAt) {
+    delete otpStorage[cleanEmail];
+    return res.status(401).json({ success: false, message: "OTP has expired. Please request a new one." });
+  }
+  if (record.otp !== String(enteredOtp || "").trim()) {
+    return res.status(401).json({ success: false, message: "Invalid OTP." });
+  }
+
+  otpStorage[cleanEmail].verified = true;
+  return res.status(200).json({ success: true, message: "OTP verified successfully." });
+};
+
+const Passwords = async (req, res) => {
+  const { email_id, user_password, company_code = "" } = req.body;
+  const cleanEmail = String(email_id || "").trim().toLowerCase();
+  const record = otpStorage[cleanEmail];
+
+  if (!record || !record.verified) {
+    return res.status(403).json({
+      success: false,
+      message: "Please verify your OTP before resetting password.",
+    });
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "UP")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("email_id", sql.NVarChar, cleanEmail)
+      .input("user_password", sql.NVarChar, String(user_password || "").trim())
+      .query(
+  `EXEC sp_user_info_hdr_test @mode, @company_code, '', '', '', '', @user_password, '', '', '', @email_id, '', '', '', '', '', '', 'SELF_RESET', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+);
+
+    delete otpStorage[cleanEmail];
+    return res.status(200).json({ success: true, message: "Password updated successfully." });
+  } catch (err) {
+    console.error("Error in Passwords:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Error updating password.",
+    });
+  }
+};
+
+// Code ended by SakthiGanesh J on 14-12-2026
 // Code added by Dinesh Gokul on 02-12-2026
 const brandsInsert = async (req, res) => {
   const { brand_name, primary_category, origin_country, product_count, is_featured, brand_status, company_code, location_code, created_by } = req.body;
@@ -2466,17 +2581,18 @@ const getItemCode = async (req, res) => {
 
 
 const searchProductHighlights = async (req, res) => {
-  const { highlight_text, company_code, location_code } = req.body;
+  const { product_id, highlight_text, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool
       .request()
       .input("mode", sql.NVarChar, "SC")
-      .input("highlight_text", sql.NVarChar, highlight_text)
-      .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_product_highlights @mode, 0, '', '', @highlight_text, 0, @company_code, @location_code, '', '', '', ''`);
+      .input("product_id", sql.NVarChar, product_id || "")
+      .input("highlight_text", sql.NVarChar, highlight_text || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC sp_product_highlights @mode, 0, @product_id, '', @highlight_text, 0, @company_code, @location_code, '', '', '', ''`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); 
@@ -2484,7 +2600,7 @@ const searchProductHighlights = async (req, res) => {
       res.status(404).json("Data not found"); 
     }
   } catch (err) {
-    console.error("Error during product highlights insert:", err);
+    console.error("Error during searchProductHighlights:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
@@ -4200,17 +4316,18 @@ const store_settingsLoopDelete = async (req, res) => {
 //Code ended By SakthiGanesh J on 05-12-2026
 
 const productSearch = async (req, res) => {
-  const { Item_name, Item_variant, company_code, location_code } = req.body;
+  const { Item_name, Item_variant, stock_level, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "ASC")
-      .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code)
-      .input("Item_name", sql.NVarChar, Item_name)
-      .input("Item_variant", sql.NVarChar, Item_variant)
-      .query(`EXEC sp_item_brand_info_Test @mode, @company_code, @location_code, '', @Item_variant, @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("Item_name", sql.NVarChar, Item_name || "")
+      .input("Item_variant", sql.NVarChar, Item_variant || "")
+      .input("stock_level", sql.NVarChar, stock_level || "")
+      .query(`EXEC sp_item_brand_info_Test @mode, @company_code, @location_code, '', @Item_variant, @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', @stock_level, '', '', '', NULL, NULL, NULL, NULL`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); 
@@ -4471,160 +4588,6 @@ const notification_transactionDelete = async (req, res) => {
     res.status(200).json({ success: true, message: "notification transaction deleted successfully" });
   } catch (err) {
     console.error("Error during notification transaction delete:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const faqsInsert = async (req, res) => {
-  const { faq_id, faq_category, question_text, answer_text, display_order, is_active, company_code, location_code, created_by, created_date } = req.body;
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    await pool.request()
-      .input("mode", sql.NVarChar, "I")
-      .input("faq_id", sql.NVarChar, faq_id)
-      .input("faq_category", sql.NVarChar, faq_category)
-      .input("question_text", sql.NVarChar, question_text)
-      .input("answer_text", sql.NVarChar, answer_text)
-      .input("display_order", sql.Int, display_order)
-      .input("is_active", sql.Bit, is_active)
-      .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code)
-      .input("created_by", sql.NVarChar, created_by)
-      .input("created_date", sql.DateTime, created_date)
-      .query(`EXEC sp_faqs @mode, @faq_id, @faq_category, @question_text, @answer_text, @display_order, @is_active, @company_code, @location_code, @created_by, @created_date, '', ''`);
-
-    res.status(200).json({ success: true, message: "faqs inserted successfully" });
-  } catch (err) {
-    console.error("Error during faqs insert:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const faqsUpdate = async (req, res) => {
-  const { faq_id, faq_category, question_text, answer_text, display_order, is_active, company_code, location_code, modified_by, modified_date } = req.body;
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    await pool.request()
-      .input("mode", sql.NVarChar, "U")
-      .input("faq_id", sql.NVarChar, faq_id)
-      .input("faq_category", sql.NVarChar, faq_category)
-      .input("question_text", sql.NVarChar, question_text)
-      .input("answer_text", sql.NVarChar, answer_text)
-      .input("display_order", sql.Int, display_order)
-      .input("is_active", sql.Bit, is_active)
-      .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code)
-      .input("modified_by", sql.NVarChar, modified_by)
-      .input("modified_date", sql.DateTime, modified_date)
-      .query(`EXEC sp_faqs @mode, @faq_id, @faq_category, @question_text, @answer_text, @display_order, @is_active, @company_code, @location_code, '', '', @modified_by, @modified_date`);
-
-    res.status(200).json({ success: true, message: "faqs updated successfully" });
-  } catch (err) {
-    console.error("Error during faqs update:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const faqsDelete = async (req, res) => {
-  const { faq_id, company_code, location_code } = req.body;
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    await pool.request()
-      .input("mode", sql.NVarChar, "D")
-      .input("faq_id", sql.NVarChar, faq_id)
-      .input("company_code", sql.NVarChar, company_code)
-      .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_faqs @mode, @faq_id, '', '', '', 0, '', @company_code, @location_code, '', '', '', ''`);
-
-    res.status(200).json({ success: true, message: "faqs deleted successfully" });
-  } catch (err) {
-    console.error("Error during faqs delete:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const faqsLoopInsert = async (req, res) => {
-  const faqsData = req.body.faqsData;
-  if (!faqsData || !faqsData.length) {
-    return res.status(400).json("Invalid or empty faqsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of faqsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "I")
-        .input("faq_id", sql.NVarChar, item.faq_id)
-        .input("faq_category", sql.NVarChar, item.faq_category)
-        .input("question_text", sql.NVarChar, item.question_text)
-        .input("answer_text", sql.NVarChar, item.answer_text)
-        .input("display_order", sql.Int, item.display_order)
-        .input("is_active", sql.Bit, item.is_active)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("created_by", sql.NVarChar, item.created_by)
-        .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_faqs @mode, @faq_id, @faq_category, @question_text, @answer_text, @display_order, @is_active, @company_code, @location_code, @created_by, @created_date, '', ''`);
-    }
-    res.status(200).json("faqs data inserted successfully");
-  } catch (err) {
-    console.error("Error in faqsLoopInsert:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const faqsLoopUpdate = async (req, res) => {
-  const faqsData = req.body.faqsData;
-  if (!faqsData || !faqsData.length) {
-    return res.status(400).json("Invalid or empty faqsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of faqsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "U")
-        .input("faq_id", sql.NVarChar, item.faq_id)
-        .input("faq_category", sql.NVarChar, item.faq_category)
-        .input("question_text", sql.NVarChar, item.question_text)
-        .input("answer_text", sql.NVarChar, item.answer_text)
-        .input("display_order", sql.Int, item.display_order)
-        .input("is_active", sql.Bit, item.is_active)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .input("modified_by", sql.NVarChar, item.modified_by)
-        .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_faqs @mode, @faq_id, @faq_category, @question_text, @answer_text, @display_order, @is_active, @company_code, @location_code, '', '', @modified_by, @modified_date`);
-    }
-    res.status(200).json("faqs data updated successfully");
-  } catch (err) {
-    console.error("Error in faqsLoopUpdate:", err);
-    res.status(500).json({ message: err.message || "Internal Server Error" });
-  }
-};
-
-const faqsLoopDelete = async (req, res) => {
-  const faqsData = req.body.faqsData;
-  if (!faqsData || !faqsData.length) {
-    return res.status(400).json("Invalid or empty faqsData array.");
-  }
-
-  try {
-    const pool = await sql.connect(dbConfig);
-    for (const item of faqsData) {
-      await pool.request()
-        .input("mode", sql.NVarChar, "D")
-        .input("faq_id", sql.NVarChar, item.faq_id)
-        .input("company_code", sql.NVarChar, item.company_code)
-        .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_faqs @mode, @faq_id, '', '', '', 0, '', @company_code, @location_code, '', '', '', ''`);
-    }
-    res.status(200).json("faqs data deleted successfully");
-  } catch (err) {
-    console.error("Error in faqsLoopDelete:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
@@ -7713,11 +7676,370 @@ const verifyWhatsappOtp = async (req, res) => {
 };
 //Code Added By Pavun On 12-12-2026 
 
+//Code added By Dinesh Gokul On 14-12-2026 
+const getPaymentStatuses = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Payment Status','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getPaymentStatuses:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getReturnTypes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Return Type','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getReturnTypes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getDashboardKpiCards = async (req, res) => {
+  const { company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query("EXEC sp_orders_hdr 'EDC','','','',NULL,0,0,'',0,0,0,0,'','','','','','','','',@company_code,@location_code,'',NULL,'',NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getDashboardKpiCards:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getDashboardMonthlyRevenue = async (req, res) => {
+  const { company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query("EXEC sp_orders_hdr 'EMR','','','',NULL,0,0,'',0,0,0,0,'','','','','','','','',@company_code,@location_code,'',NULL,'',NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getDashboardMonthlyRevenue:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getDashboardPaymentDistribution = async (req, res) => {
+  const { company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query("EXEC sp_orders_hdr 'EPMD','','','',NULL,0,0,'',0,0,0,0,'','','','','','','','',@company_code,@location_code,'',NULL,'',NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getDashboardPaymentDistribution:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getDashboardTopSellingProducts = async (req, res) => {
+  const { company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query("EXEC sp_orders_hdr 'ETSP','','','',NULL,0,0,'',0,0,0,0,'','','','','','','','',@company_code,@location_code,'',NULL,'',NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getDashboardTopSellingProducts:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getDashboardRecentOrders = async (req, res) => {
+  const { company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query("EXEC sp_orders_hdr 'ERO','','','',NULL,0,0,'',0,0,0,0,'','','','','','','','',@company_code,@location_code,'',NULL,'',NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getDashboardRecentOrders:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getStockLevels = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Stock Level','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getStockLevels:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const updateUserTheme = async (req, res) => {
+  const { user_code, preferred_theme, company_code, location_code, modified_by } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "UT")
+      .input("user_code", sql.NVarChar, user_code || "")
+      .input("preferred_theme", sql.NVarChar, preferred_theme || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || user_code || "")
+      .query(
+        "EXEC sp_user_add_info @mode, @user_code, '', '', '', 0, 0, '', @preferred_theme, '', '', @company_code, @location_code, '', NULL, @modified_by, NULL"
+      );
+
+    res.status(200).json({ success: true, message: "Theme preference updated successfully" });
+  } catch (err) {
+    console.error("Error in updateUserTheme:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const getFaqCategories = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'FAQ Category','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getFaqCategories:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getAllFaqs = async (req, res) => {
+  const { company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        "EXEC sp_faqs 'A','','','','',0,0,@company_code,@location_code,'',NULL,'',NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getAllFaqs:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const insertFaq = async (req, res) => {
+  const {
+    faq_category,
+    question_text,
+    answer_text,
+    display_order,
+    is_active,
+    company_code,
+    location_code,
+    created_by,
+  } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("faq_category", sql.NVarChar, faq_category || "")
+      .input("question_text", sql.NVarChar, question_text || "")
+      .input("answer_text", sql.NVarChar, answer_text || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("is_active", sql.Bit, is_active ? 1 : 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("created_by", sql.NVarChar, created_by || "ADMIN")
+      .query(
+        "EXEC sp_faqs 'I','',@faq_category,@question_text,@answer_text,@display_order,@is_active,@company_code,@location_code,@created_by,NULL,'',NULL"
+      );
+
+    res.status(200).json({
+      success: true,
+      message: "FAQ created successfully",
+      faq_id: result.recordset?.[0]?.faq_id || "",
+    });
+  } catch (err) {
+    console.error("Error in insertFaq:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const updateFaq = async (req, res) => {
+  const {
+    faq_id,
+    faq_category,
+    question_text,
+    answer_text,
+    display_order,
+    is_active,
+    company_code,
+    location_code,
+    modified_by,
+  } = req.body;
+
+  try {
+    const pool = await connection.connectToDatabase();
+    await pool
+      .request()
+      .input("faq_id", sql.NVarChar, faq_id || "")
+      .input("faq_category", sql.NVarChar, faq_category || "")
+      .input("question_text", sql.NVarChar, question_text || "")
+      .input("answer_text", sql.NVarChar, answer_text || "")
+      .input("display_order", sql.Int, Number(display_order) || 1)
+      .input("is_active", sql.Bit, is_active ? 1 : 0)
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .input("modified_by", sql.NVarChar, modified_by || "ADMIN")
+      .query(
+        "EXEC sp_faqs 'U',@faq_id,@faq_category,@question_text,@answer_text,@display_order,@is_active,@company_code,@location_code,'',NULL,@modified_by,NULL"
+      );
+
+    res.status(200).json({ success: true, message: "FAQ updated successfully" });
+  } catch (err) {
+    console.error("Error in updateFaq:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const deleteFaq = async (req, res) => {
+  const { faq_id, company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    await pool
+      .request()
+      .input("faq_id", sql.NVarChar, faq_id || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        "EXEC sp_faqs 'D',@faq_id,'','','',0,0,@company_code,@location_code,'',NULL,'',NULL"
+      );
+
+    res.status(200).json({ success: true, message: "FAQ deleted successfully" });
+  } catch (err) {
+    console.error("Error in deleteFaq:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
+  }
+};
+
+const searchFaqs = async (req, res) => {
+  const { search_text, faq_category, company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("faq_category", sql.NVarChar, faq_category || "")
+      .input("search_text", sql.NVarChar, search_text || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        "EXEC sp_faqs 'S','',@faq_category,@search_text,'',0,0,@company_code,@location_code,'',NULL,'',NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in searchFaqs:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul On 14-12-2026 
+//Code Added By SakthiGanesh J On 14-12-2026 
+const getState = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'state','','',' ', ' ' ,0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getEcommerceInventoryCards = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "ECI")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(
+        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset);
+    } else {
+      res.status(404).json("Data not found");
+    }
+  } catch (err) {
+    console.error("Error fetching ecommerce inventory cards:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By SakthiGanesh J On 14-12-2026 
+
 module.exports = {
   getCategoriesMaster,
   loginWithEmail,
   refreshTokenHandler,
   logoutUser,
+  forgetPassword,
+  verifyOtp,
+  Passwords,
   brandsInsert,
   brandsUpdate,
   brandsDelete,
@@ -7866,12 +8188,6 @@ module.exports = {
   notification_transactionInsert, 
   notification_transactionUpdate, 
   notification_transactionDelete,
-  faqsInsert, 
-  faqsUpdate, 
-  faqsDelete,
-  faqsLoopInsert, 
-  faqsLoopUpdate, 
-  faqsLoopDelete,
   offer_campaignsInsert, 
   offer_campaignsUpdate, 
   offer_campaignsDelete,
@@ -7989,5 +8305,22 @@ module.exports = {
   getNotifyReturnCodes,
   getNotifyOfferCodes,
   getNotifyPriceDropCodes,
-  getNotifyStockCodes
+  getNotifyStockCodes,
+  getState,
+  getEcommerceInventoryCards,
+  getPaymentStatuses,
+  getReturnTypes,
+  getDashboardKpiCards,
+  getDashboardMonthlyRevenue,
+  getDashboardPaymentDistribution,
+  getDashboardTopSellingProducts,
+  getDashboardRecentOrders,
+  getStockLevels,
+  updateUserTheme,
+  getFaqCategories,
+  getAllFaqs,
+  insertFaq,
+  updateFaq,
+  deleteFaq,
+  searchFaqs
 };

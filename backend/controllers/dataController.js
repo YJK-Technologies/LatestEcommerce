@@ -304,7 +304,7 @@ const forgetPassword = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("email_id", sql.NVarChar, cleanEmail)
       .query(
-  `EXEC sp_user_info_hdr @mode, @company_code, '', '', '', '', '', '', '', '', @email_id, '', '', '', '', '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+  `EXEC sp_user_info_hdr_test @mode, @company_code, '', '', '', '', '', '', '', '', @email_id, '', '', '', '', '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
 );
 
     if (result.recordset.length > 0) {
@@ -374,7 +374,7 @@ const Passwords = async (req, res) => {
       .input("email_id", sql.NVarChar, cleanEmail)
       .input("user_password", sql.NVarChar, String(user_password || "").trim())
       .query(
-  `EXEC sp_user_info_hdr @mode, @company_code, '', '', '', '', @user_password, '', '', '', @email_id, '', '', '', '', '', '', 'SELF_RESET', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+  `EXEC sp_user_info_hdr_test @mode, @company_code, '', '', '', '', @user_password, '', '', '', @email_id, '', '', '', '', '', '', 'SELF_RESET', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
 );
 
     delete otpStorage[cleanEmail];
@@ -7827,6 +7827,50 @@ const verifyWhatsappOtp = async (req, res) => {
   }
 };
 //Code Added By Pavun On 12-12-2026 
+//Code Added By SakthiGanesh J On 14-12-2026 
+const getState = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query(
+        "EXEC sp_attribute_Info 'F',@company_code,'state','','',' ', ' ' ,0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+
+const getEcommerceInventoryCards = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "ECI")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(
+        `EXEC sp_inventory_summary @mode, 0, '', '', '', '', '', 0, 0, 0, 0, @company_code, @location_code, '', NULL, '', NULL`
+      );
+
+    if (result.recordset.length > 0) {
+      res.status(200).json(result.recordset);
+    } else {
+      res.status(404).json("Data not found");
+    }
+  } catch (err) {
+    console.error("Error fetching ecommerce inventory cards:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By SakthiGanesh J On 14-12-2026 
 
 module.exports = {
   getCategoriesMaster,
@@ -8107,5 +8151,8 @@ module.exports = {
   getNotifyReturnCodes,
   getNotifyOfferCodes,
   getNotifyPriceDropCodes,
-  getNotifyStockCodes
+  getNotifyStockCodes,
+  getState,
+  getEcommerceInventoryCards
+
 };

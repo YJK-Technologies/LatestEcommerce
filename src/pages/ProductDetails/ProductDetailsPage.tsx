@@ -575,7 +575,7 @@ const loadProductReviews = async () => {
                   <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''}`} />
                 </button>
 
-                <button
+                {/* <button
                   onClick={() => addToCompare(product)}
                   className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${
                     isCompared
@@ -585,7 +585,7 @@ const loadProductReviews = async () => {
                   title="Compare"
                 >
                   <SlidersHorizontal className="w-5 h-5" />
-                </button>
+                </button> */}
               </div>
             </div>
           </div>

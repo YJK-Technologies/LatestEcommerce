@@ -320,7 +320,7 @@ export const HomePage: React.FC = () => {
     }, 6000);
     return () => clearInterval(timer);
   }, [bannersList.length]);
-
+  /*
   // Flash Sale Countdown simulation
   const [timeLeft, setTimeLeft] = useState({
     hours: 8,
@@ -342,12 +342,13 @@ export const HomePage: React.FC = () => {
       });
     }, 1000);
     return () => clearInterval(countdown);
-  }, []);
+  }, []); 
+  */
 
   const featuredRecentlyViewed = isAuthenticated ? recentViewedItems.slice(0, 4) : [];
   const featuredBestSellers = bestSellers.slice(0, 8);
   const newArrivals = newArrivalItems.slice(0, 8);
-  const flashSaleItems = allProducts.filter((p) => p.discount >= 15).slice(0, 4);
+  // const flashSaleItems = allProducts.filter((p) => p.discount >= 15).slice(0, 4);
 
   const handleSelectCategory = (cat: Category) => {
     setSelectedCategorySlug(cat.slug);
@@ -554,7 +555,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* 3. Flash Sale Deal Strip Section */}
-      {productsLoading ? (
+      {/* {productsLoading ? (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 rounded-3xl p-6 sm:p-8 border border-indigo-800/40 shadow-xl animate-pulse">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
@@ -642,7 +643,7 @@ export const HomePage: React.FC = () => {
             </div>
           </section>
         )
-      )}
+      )} */}
 
       {/* Recently Viewed Showcase Section (Logged-In Users Only) */}
       {isAuthenticated && featuredRecentlyViewed.length > 0 && (

@@ -1,9 +1,9 @@
-//AccountPage.tsx
+// AccountPage.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Address } from '../../types';
-import { User, MapPin, Crown, ShieldCheck, Plus, Trash2, Check, LogOut, LogIn, } from 'lucide-react';
-import { fetchCountriesMaster, CountryOption, } from '../../services/attributeMasterService';
+import {User,MapPin,Crown,ShieldCheck,Plus,Trash2,Check,LogOut,LogIn,} from 'lucide-react';
+import {fetchCountriesMaster,fetchStateMaster,CountryOption,} from '../../services/attributeMasterService';
 import {createCustomerAddressLink,fetchUserCustomerDetails,deleteCustomerAddress,setDefaultCustomerAddressApi,} from '../../services/addressService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 
@@ -55,6 +55,9 @@ export const AccountPage: React.FC = () => {
   const [origin, setOrigin] = useState('');
   const [countriesLoading, setCountriesLoading] = useState(true);
   const [countryOptions, setCountryOptions] = useState<CountryOption[]>([]);
+
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [stateOptions, setStateOptions] = useState<Array<{ value: string; label: string }>>([]);
 
   const userCode = String(
     (userProfile as any).user_code ||
@@ -117,6 +120,35 @@ export const AccountPage: React.FC = () => {
     };
   }, [companyCode]);
 
+  useEffect(() => {
+    if (!companyCode) return;
+    let active = true;
+    const loadStates = async () => {
+      setStatesLoading(true);
+      try {
+        const list = await fetchStateMaster(companyCode);
+        if (!active) return;
+        setStateOptions(list);
+        if (list.length > 0) {
+          setAddrState((prev) =>
+            prev && list.some((s) => s.value === prev) ? prev : list[0].value
+          );
+        } else {
+          setAddrState('');
+        }
+      } finally {
+        if (active) {
+          setStatesLoading(false);
+        }
+      }
+    };
+
+    loadStates();
+    return () => {
+      active = false;
+    };
+  }, [companyCode]);
+
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     updateProfile({ name, email, phone });
@@ -158,7 +190,7 @@ export const AccountPage: React.FC = () => {
     }
   };
 
-const handleSetDefaultAddress = async (addr: Address) => {
+  const handleSetDefaultAddress = async (addr: Address) => {
     if (settingDefaultId === addr.id) return;
 
     const keyfield = String((addr as any).keyfield || addr.id || '').trim();
@@ -267,11 +299,16 @@ const handleSetDefaultAddress = async (addr: Address) => {
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-extrabold font-display">{userProfile.name}</h1>
               <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950">
-                <Crown className="w-3 h-3 fill-current" /> {isAdmin ? 'Admin Executive' : userProfile.tier}
+                <Crown className="w-3 h-3 fill-current" />{' '}
+                {isAdmin ? 'Admin Executive' : userProfile.tier}
               </span>
             </div>
-            <p className="text-xs text-slate-300">{userProfile.email} · {userProfile.phone}</p>
-            <p className="text-[11px] text-slate-400">Distinguished Member since {userProfile.memberSince}</p>
+            <p className="text-xs text-slate-300">
+              {userProfile.email} · {userProfile.phone}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Distinguished Member since {userProfile.memberSince}
+            </p>
           </div>
         </div>
 
@@ -362,19 +399,27 @@ const handleSetDefaultAddress = async (addr: Address) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <div className="flex items-start gap-2">
             <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span className="text-slate-700 dark:text-slate-300">Complimentary Insured Air Express on every order</span>
+            <span className="text-slate-700 dark:text-slate-300">
+              Complimentary Insured Air Express on every order
+            </span>
           </div>
           <div className="flex items-start gap-2">
             <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span className="text-slate-700 dark:text-slate-300">24/7 Priority Dedicated Concierge Desk</span>
+            <span className="text-slate-700 dark:text-slate-300">
+              24/7 Priority Dedicated Concierge Desk
+            </span>
           </div>
           <div className="flex items-start gap-2">
             <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span className="text-slate-700 dark:text-slate-300">Early 24-hour access to Limited Edition releases</span>
+            <span className="text-slate-700 dark:text-slate-300">
+              Early 24-hour access to Limited Edition releases
+            </span>
           </div>
           <div className="flex items-start gap-2">
             <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span className="text-slate-700 dark:text-slate-300">White-glove technician assembly & setup</span>
+            <span className="text-slate-700 dark:text-slate-300">
+              White-glove technician assembly & setup
+            </span>
           </div>
         </div>
       </div>
@@ -447,9 +492,7 @@ const handleSetDefaultAddress = async (addr: Address) => {
                   {[addr.city, addr.state].filter(Boolean).join(', ')}
                   {addr.pincode ? ` - ${addr.pincode}` : ''}
                 </p>
-                {addr.phone && (
-                  <p className="text-slate-500">Phone: {addr.phone}</p>
-                )}
+                {addr.phone && <p className="text-slate-500">Phone: {addr.phone}</p>}
 
                 <div className="pt-2 flex justify-end">
                   <button
@@ -459,9 +502,7 @@ const handleSetDefaultAddress = async (addr: Address) => {
                     className="text-rose-500 hover:text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-30"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>
-                      {deletingAddressId === addr.id ? 'Removing...' : 'Remove'}
-                    </span>
+                    <span>{deletingAddressId === addr.id ? 'Removing...' : 'Remove'}</span>
                   </button>
                 </div>
               </div>
@@ -554,13 +595,25 @@ const handleSetDefaultAddress = async (addr: Address) => {
 
                 <div>
                   <label className="font-semibold block mb-1">State</label>
-                  <input
-                    type="text"
+                  <select
                     required
+                    disabled={statesLoading || stateOptions.length === 0}
                     value={addrState}
                     onChange={(e) => setAddrState(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
-                  />
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                  >
+                    {statesLoading ? (
+                      <option value="">Loading states...</option>
+                    ) : stateOptions.length === 0 ? (
+                      <option value="">No states available</option>
+                    ) : (
+                      stateOptions.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
 
                 <div>
@@ -603,7 +656,6 @@ const handleSetDefaultAddress = async (addr: Address) => {
                   {isSavingAddress ? 'Saving...' : 'Save Address'}
                 </button>
               </div>
-
             </form>
           </div>
         </div>

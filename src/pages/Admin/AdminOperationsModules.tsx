@@ -156,7 +156,7 @@ export const AdminReviewsModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           {(['All', 'Approved', 'Pending', 'Hidden'] as const).map((tab) => (
             <button
               key={tab}
@@ -171,7 +171,7 @@ export const AdminReviewsModule: React.FC = () => {
               {tab}
             </button>
           ))}
-        </div>
+        </div> */}
 
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500">
@@ -2108,7 +2108,7 @@ export const AdminSettingsModule: React.FC = () => {
         </div>
 
         {/* Company & Location Fields */}
-        <div>
+        {/* <div>
           <label className="font-semibold block mb-1">Company Code *</label>
           <input
             type="text"
@@ -2129,7 +2129,7 @@ export const AdminSettingsModule: React.FC = () => {
             onChange={(e) => setForm({ ...form, locationCode: e.target.value })}
             className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
           />
-        </div>
+        </div> */}
 
         {/* User Company & User Location Dropdowns */}
         <div>

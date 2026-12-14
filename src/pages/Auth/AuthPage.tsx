@@ -411,7 +411,8 @@ export const AuthPage: React.FC = () => {
             <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Sign in to {displayBrand}
+                  Sign In 
+                  {/* to {displayBrand} */}
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Enter your registered Email ID and Password.
@@ -498,7 +499,9 @@ export const AuthPage: React.FC = () => {
             <form onSubmit={handleSignUpSubmit} className="space-y-3.5 sm:space-y-4 text-xs">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Create Your {displayBrand} Account
+                  Create Your Account
+                  {/* {displayBrand} */}
+                   
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Register as a new shopper to get started.

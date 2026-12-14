@@ -286,6 +286,8 @@ router.post("/getNotifyReturnCodes", dataController.getNotifyReturnCodes);
 router.post("/getNotifyOfferCodes", dataController.getNotifyOfferCodes);
 router.post("/getNotifyPriceDropCodes", dataController.getNotifyPriceDropCodes);
 router.post("/getNotifyStockCodes", dataController.getNotifyStockCodes);
+router.post("/getState", dataController.getState);
+router.post("/getEcommerceInventoryCards", dataController.getEcommerceInventoryCards);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

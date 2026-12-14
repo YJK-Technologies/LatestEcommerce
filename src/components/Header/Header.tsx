@@ -5,9 +5,38 @@ import { INSERT_CONFIG } from '../../config/insertConfig';
 import { fetchUserCustomerDetails } from '../../services/addressService';
 import { getStoreSettingsApi } from '../../services/storeSettingsService';
 import { useShop } from '../../context/ShopContext';
-import {Search,MapPin,Heart,ShoppingBag,Bell,User,Sun,Moon,ChevronDown,Layers,Sparkles,Percent,SlidersHorizontal,ShieldCheck,Package,HelpCircle,X,ArrowRight,TrendingUp,Clock,LogOut,LogIn,} from 'lucide-react';
-import {AnnouncementBarItem,fetchActiveAnnouncementBarsApi,} from '../../services/announcementBarService';
-import {fetchTrendingSearchesApi,TrendingSearchItem,} from '../../services/recentSearchService';
+import {
+  Search,
+  MapPin,
+  Heart,
+  ShoppingBag,
+  Bell,
+  User,
+  Sun,
+  Moon,
+  ChevronDown,
+  Layers,
+  Sparkles,
+  Percent,
+  SlidersHorizontal,
+  ShieldCheck,
+  Package,
+  HelpCircle,
+  X,
+  ArrowRight,
+  TrendingUp,
+  Clock,
+  LogOut,
+  LogIn,
+} from 'lucide-react';
+import {
+  AnnouncementBarItem,
+  fetchActiveAnnouncementBarsApi,
+} from '../../services/announcementBarService';
+import {
+  fetchTrendingSearchesApi,
+  TrendingSearchItem,
+} from '../../services/recentSearchService';
 
 export const Header: React.FC = () => {
   const {
@@ -127,12 +156,6 @@ export const Header: React.FC = () => {
 
   const [backendAddresses, setBackendAddresses] = useState<Address[]>([]);
   const [addressesLoading, setAddressesLoading] = useState(false);
-  const [detectedLocation, setDetectedLocation] = useState<{
-    city: string;
-    pincode: string;
-    state?: string;
-  } | null>(null);
-  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
 
   const userCode = String(
     (userProfile as any)?.user_code ||
@@ -166,48 +189,10 @@ export const Header: React.FC = () => {
     }
   }, [storeSettings]);
 
-  // Fallback: detect current GPS location + reverse geocode city & pincode
-  const detectCurrentLocation = useCallback(() => {
-    if (!navigator.geolocation) return;
-    setIsDetectingLocation(true);
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
-          );
-          const data = await res.json();
-          const addr = data?.address || {};
-          const city =
-            addr.city ||
-            addr.town ||
-            addr.village ||
-            addr.county ||
-            addr.state_district ||
-            'Current Location';
-          const pincode = addr.postcode || '';
-          const state = addr.state || '';
-          setDetectedLocation({ city, pincode, state });
-        } catch {
-          setDetectedLocation({ city: 'Current Location', pincode: '' });
-        } finally {
-          setIsDetectingLocation(false);
-        }
-      },
-      () => {
-        setIsDetectingLocation(false);
-      },
-      { enableHighAccuracy: false, timeout: 8000 }
-    );
-  }, []);
-
-  // Load saved addresses for the logged-in user; fallback to current location if none
+  // Load saved addresses for the logged-in user
   const loadUserAddresses = useCallback(async () => {
     if (!isAuthenticated || !userCode) {
       setBackendAddresses([]);
-      detectCurrentLocation();
       return;
     }
 
@@ -227,17 +212,13 @@ export const Header: React.FC = () => {
       if (list.length > 0) {
         const defaultAddr = list.find((a) => a.isDefault) || list[0];
         setSelectedAddressId(defaultAddr.id);
-      } else {
-        detectCurrentLocation();
       }
     } catch {
-      // No customer_code linked or no addresses found -> show current location
       setBackendAddresses([]);
-      detectCurrentLocation();
     } finally {
       setAddressesLoading(false);
     }
-  }, [isAuthenticated, userCode, userProfile?.phone, setSelectedAddressId, detectCurrentLocation]);
+  }, [isAuthenticated, userCode, userProfile?.phone, setSelectedAddressId]);
 
   useEffect(() => {
     loadUserAddresses();
@@ -307,14 +288,10 @@ export const Header: React.FC = () => {
     ? currentAddress.name?.split(' ')[0] || 'User'
     : isAuthenticated
     ? userProfile?.name?.split(' ')[0] || 'User'
-    : 'Current Location';
+    : 'Location';
 
   const deliverToLocationText = currentAddress
     ? `${currentAddress.city} ${currentAddress.pincode}`.trim()
-    : detectedLocation
-    ? `${detectedLocation.city} ${detectedLocation.pincode}`.trim()
-    : isDetectingLocation
-    ? 'Detecting...'
     : 'Select Location';
 
   const visibleCategoriesCount = categoriesList.filter((c) => c.status !== 'Hidden').length;
@@ -906,7 +883,7 @@ export const Header: React.FC = () => {
           >
             <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span className="truncate">
-              {currentAddress?.city || detectedLocation?.city || 'Location'}
+              {currentAddress?.city || 'Location'}
             </span>
           </button>
 
@@ -961,7 +938,7 @@ export const Header: React.FC = () => {
 
             {categoriesList
               .filter((c) => c.status !== 'Hidden')
-              .slice(0, 9)
+              .slice(0, 10)
               .map((cat) => (
                 <button
                   key={cat.id || cat.slug}
@@ -978,7 +955,7 @@ export const Header: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
+            {/* <button
               type="button"
               onClick={() => navigate('offers')}
               className="flex items-center gap-1 text-amber-600 dark:text-amber-400 hover:underline cursor-pointer whitespace-nowrap"
@@ -986,7 +963,7 @@ export const Header: React.FC = () => {
               <Percent className="w-3.5 h-3.5" />
               <span>Festival Offers</span>
             </button>
-            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-slate-300 dark:text-slate-700">|</span> */}
             <button
               type="button"
               onClick={() => navigate('admin')}
@@ -1005,7 +982,7 @@ export const Header: React.FC = () => {
             <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display truncate">
-                  {brandName} Categories
+                  Categories
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   Browse over {visibleCategoriesCount} luxury curated Categories and premium international brand boutiques.
@@ -1110,13 +1087,13 @@ export const Header: React.FC = () => {
               Delivery schedules and inventory availability are calculated based on your pin code.
             </p>
 
-            <div className="space-y-3 mb-6">
-              {addressesLoading ? (
-                <div className="py-6 text-center text-xs text-slate-500">
-                  Loading saved addresses...
-                </div>
-              ) : backendAddresses.length > 0 ? (
-                backendAddresses.map((addr) => (
+            {addressesLoading ? (
+              <div className="py-6 text-center text-xs text-slate-500 mb-4">
+                Loading saved addresses...
+              </div>
+            ) : backendAddresses.length > 0 ? (
+              <div className="space-y-3 mb-6">
+                {backendAddresses.map((addr) => (
                   <div
                     key={addr.id}
                     onClick={() => {
@@ -1148,32 +1125,9 @@ export const Header: React.FC = () => {
                       {addr.pincode ? ` - ${addr.pincode}` : ''}
                     </p>
                   </div>
-                ))
-              ) : (
-                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-indigo-600" />
-                      Current Location
-                    </span>
-                    <button
-                      type="button"
-                      onClick={detectCurrentLocation}
-                      className="text-[11px] text-indigo-600 hover:underline font-semibold cursor-pointer"
-                    >
-                      {isDetectingLocation ? 'Detecting...' : 'Refresh GPS'}
-                    </button>
-                  </div>
-                  <p className="text-slate-600 dark:text-slate-400">
-                    {detectedLocation
-                      ? [detectedLocation.city, detectedLocation.state, detectedLocation.pincode]
-                          .filter(Boolean)
-                          .join(', ')
-                      : 'No saved addresses found for this account. Allow location access or add a delivery address below.'}
-                  </p>
-                </div>
-              )}
-            </div>
+                ))}
+              </div>
+            ) : null}
 
             <button
               type="button"
@@ -1181,7 +1135,7 @@ export const Header: React.FC = () => {
                 setIsLocationModalOpen(false);
                 navigate('account');
               }}
-              className="w-full py-2.5 rounded-xl border border-dashed border-indigo-400 dark:border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-semibold transition-colors cursor-pointer"
+              className="w-full py-2.5 rounded-xl border border-dashed border-indigo-400 dark:border-indigo-600 text-indigo-luxury curated Categories and premium international brand boutiques.600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-semibold transition-colors cursor-pointer"
             >
               + Add or Manage Saved Addresses
             </button>

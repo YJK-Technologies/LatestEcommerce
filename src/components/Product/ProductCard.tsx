@@ -126,7 +126,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 >
                   <Heart className={`w-4 h-4 ${isFavorited ? 'fill-current' : ''}`} />
                 </button>
-                <button
+                {/* <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -140,7 +140,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   title="Compare"
                 >
                   <SlidersHorizontal className="w-4 h-4" />
-                </button>
+                </button> */}
                 <button
                   type="button"
                   onClick={(e) => {
@@ -288,7 +288,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
-          <button
+          {/* <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -303,7 +303,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             aria-label="Compare"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-          </button>
+          </button> */}
         </div>
       </div>
 

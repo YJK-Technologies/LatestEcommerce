@@ -553,7 +553,7 @@ export const Header: React.FC = () => {
 
               <input
                 type="text"
-                placeholder="Search iPhone 16 Pro, Herman Miller, Tissot..."
+                placeholder=""
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setIsSearchFocused(true)}

@@ -1341,8 +1341,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
-  const cartShipping =
-    cartProductPriceSum > storeSettings.freeShippingThreshold || cart.length === 0 ? 0 : 199;
+  const cartShipping = 0;
   const taxableAmount = Math.max(0, cartProductPriceSum - cartCouponDiscount);
   const cartTax = Math.round(taxableAmount * (storeSettings.gstRate / 100));
   const cartGrandTotal = taxableAmount + cartTax + cartShipping;
@@ -1868,8 +1867,7 @@ const placeOrder = async (
       0
     );
     const directProductDiscount = Math.max(0, directSubtotal - directSellingSum);
-    const directShipping =
-      directSellingSum > storeSettings.freeShippingThreshold ? 0 : 199;
+    const directShipping = 0;
     const directTax = Math.round(directSellingSum * (storeSettings.gstRate / 100));
     const directTotal = directSellingSum + directTax + directShipping;
 

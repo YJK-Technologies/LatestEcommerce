@@ -145,7 +145,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'returns', label: 'Returns & Refunds', icon: RotateCcw },
       { id: 'payments', label: 'Payments', icon: CreditCard },
       { id: 'delivery', label: 'Delivery Partners', icon: Truck },
-      { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
+      // { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
       { id: 'settings', label: 'Store Settings', icon: Settings },
       { id: 'notifications', label: 'Notifications', icon: Bell },
       { id: 'pincodes', label: 'Serviceable Pincodes', icon: MapPin },

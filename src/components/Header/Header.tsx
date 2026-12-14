@@ -128,12 +128,6 @@ export const Header: React.FC = () => {
 
   const [backendAddresses, setBackendAddresses] = useState<Address[]>([]);
   const [addressesLoading, setAddressesLoading] = useState(false);
-  const [detectedLocation, setDetectedLocation] = useState<{
-    city: string;
-    pincode: string;
-    state?: string;
-  } | null>(null);
-  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
 
   const userCode = String(
     (userProfile as any)?.user_code ||
@@ -167,48 +161,10 @@ export const Header: React.FC = () => {
     }
   }, [storeSettings]);
 
-  // Fallback: detect current GPS location + reverse geocode city & pincode
-  const detectCurrentLocation = useCallback(() => {
-    if (!navigator.geolocation) return;
-    setIsDetectingLocation(true);
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
-          );
-          const data = await res.json();
-          const addr = data?.address || {};
-          const city =
-            addr.city ||
-            addr.town ||
-            addr.village ||
-            addr.county ||
-            addr.state_district ||
-            'Current Location';
-          const pincode = addr.postcode || '';
-          const state = addr.state || '';
-          setDetectedLocation({ city, pincode, state });
-        } catch {
-          setDetectedLocation({ city: 'Current Location', pincode: '' });
-        } finally {
-          setIsDetectingLocation(false);
-        }
-      },
-      () => {
-        setIsDetectingLocation(false);
-      },
-      { enableHighAccuracy: false, timeout: 8000 }
-    );
-  }, []);
-
-  // Load saved addresses for the logged-in user; fallback to current location if none
+  // Load saved addresses for the logged-in user
   const loadUserAddresses = useCallback(async () => {
     if (!isAuthenticated || !userCode) {
       setBackendAddresses([]);
-      detectCurrentLocation();
       return;
     }
 
@@ -228,17 +184,13 @@ export const Header: React.FC = () => {
       if (list.length > 0) {
         const defaultAddr = list.find((a) => a.isDefault) || list[0];
         setSelectedAddressId(defaultAddr.id);
-      } else {
-        detectCurrentLocation();
       }
     } catch {
-      // No customer_code linked or no addresses found -> show current location
       setBackendAddresses([]);
-      detectCurrentLocation();
     } finally {
       setAddressesLoading(false);
     }
-  }, [isAuthenticated, userCode, userProfile?.phone, setSelectedAddressId, detectCurrentLocation]);
+  }, [isAuthenticated, userCode, userProfile?.phone, setSelectedAddressId]);
 
   useEffect(() => {
     loadUserAddresses();
@@ -308,14 +260,10 @@ export const Header: React.FC = () => {
     ? currentAddress.name?.split(' ')[0] || 'User'
     : isAuthenticated
     ? userProfile?.name?.split(' ')[0] || 'User'
-    : 'Current Location';
+    : 'Guest';
 
   const deliverToLocationText = currentAddress
     ? `${currentAddress.city} ${currentAddress.pincode}`.trim()
-    : detectedLocation
-    ? `${detectedLocation.city} ${detectedLocation.pincode}`.trim()
-    : isDetectingLocation
-    ? 'Detecting...'
     : 'Select Location';
 
   const visibleCategoriesCount = categoriesList.filter((c) => c.status !== 'Hidden').length;
@@ -907,7 +855,7 @@ export const Header: React.FC = () => {
           >
             <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span className="truncate">
-              {currentAddress?.city || detectedLocation?.city || 'Location'}
+              {currentAddress?.city || 'Location'}
             </span>
           </button>
 
@@ -1100,7 +1048,9 @@ export const Header: React.FC = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 w-full max-w-md h-[460px] max-h-[85vh] flex flex-col rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6"
+              className={`bg-white dark:bg-slate-900 w-full max-w-md ${
+                backendAddresses.length > 0 ? 'h-[460px]' : ''
+              } max-h-[85vh] flex flex-col rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6`}
             >
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-3 shrink-0">
                 <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
@@ -1121,70 +1071,49 @@ export const Header: React.FC = () => {
                 Delivery schedules and inventory availability are calculated based on your pin code.
               </p>
 
-              <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1 mb-4">
-                {addressesLoading ? (
-                  <div className="py-6 text-center text-xs text-slate-500">
-                    Loading saved addresses...
-                  </div>
-                ) : backendAddresses.length > 0 ? (
-                  backendAddresses.map((addr) => (
-                    <div
-                      key={addr.id}
-                      onClick={() => {
-                        setSelectedAddressId(addr.id);
-                        setIsLocationModalOpen(false);
-                      }}
-                      className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
-                        currentAddress?.id === addr.id
-                          ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
-                          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                          {addr.name} ({addr.type})
-                        </span>
-                        {addr.isDefault && (
-                          <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-medium shrink-0">
-                            Default
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-1">
-                        {addr.addressLine}
-                        {addr.locality ? `, ${addr.locality}` : ''}
-                      </p>
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
-                        {[addr.city, addr.state].filter(Boolean).join(', ')}
-                        {addr.pincode ? ` - ${addr.pincode}` : ''}
-                      </p>
+              {(addressesLoading || backendAddresses.length > 0) && (
+                <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1 mb-4">
+                  {addressesLoading ? (
+                    <div className="py-6 text-center text-xs text-slate-500">
+                      Loading saved addresses...
                     </div>
-                  ))
-                ) : (
-                  <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-indigo-600" />
-                        Current Location
-                      </span>
-                      <button
-                        type="button"
-                        onClick={detectCurrentLocation}
-                        className="text-[11px] text-indigo-600 hover:underline font-semibold cursor-pointer"
+                  ) : (
+                    backendAddresses.map((addr) => (
+                      <div
+                        key={addr.id}
+                        onClick={() => {
+                          setSelectedAddressId(addr.id);
+                          setIsLocationModalOpen(false);
+                        }}
+                        className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
+                          currentAddress?.id === addr.id
+                            ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
+                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                        }`}
                       >
-                        {isDetectingLocation ? 'Detecting...' : 'Refresh GPS'}
-                      </button>
-                    </div>
-                    <p className="text-slate-600 dark:text-slate-400">
-                      {detectedLocation
-                        ? [detectedLocation.city, detectedLocation.state, detectedLocation.pincode]
-                            .filter(Boolean)
-                            .join(', ')
-                        : 'No saved addresses found for this account. Allow location access or add a delivery address below.'}
-                    </p>
-                  </div>
-                )}
-              </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {addr.name} ({addr.type})
+                          </span>
+                          {addr.isDefault && (
+                            <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-medium shrink-0">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-1">
+                          {addr.addressLine}
+                          {addr.locality ? `, ${addr.locality}` : ''}
+                        </p>
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
+                          {[addr.city, addr.state].filter(Boolean).join(', ')}
+                          {addr.pincode ? ` - ${addr.pincode}` : ''}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
 
               <button
                 type="button"

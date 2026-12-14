@@ -47,7 +47,7 @@ import {
 } from '../../services/paymentTransactionService';
 import {
   FaqItem,
-  fetchAllFaqsApi,
+  searchFaqsApi,
   insertFaqApi,
   updateFaqApi,
   deleteFaqApi,
@@ -166,7 +166,7 @@ export const AdminReviewsModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           {(['All', 'Approved', 'Pending', 'Hidden'] as const).map((tab) => (
             <button
               key={tab}
@@ -181,7 +181,7 @@ export const AdminReviewsModule: React.FC = () => {
               {tab}
             </button>
           ))}
-        </div>
+        </div> */}
 
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500">
@@ -2222,7 +2222,7 @@ export const AdminSettingsModule: React.FC = () => {
         </div>
 
         {/* Company & Location Fields */}
-        <div>
+        {/* <div>
           <label className="font-semibold block mb-1">Company Code *</label>
           <input
             type="text"
@@ -2243,7 +2243,7 @@ export const AdminSettingsModule: React.FC = () => {
             onChange={(e) => setForm({ ...form, locationCode: e.target.value })}
             className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
           />
-        </div>
+        </div> */}
 
         {/* User Company & User Location Dropdowns */}
         <div>
@@ -5509,7 +5509,7 @@ export const AdminFaqsModule: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const prevCategoryRef = useRef<string>('ALL');
 
   const [categoryOptions, setCategoryOptions] = useState<AttributeOption[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState<boolean>(false);
@@ -5547,23 +5547,40 @@ export const AdminFaqsModule: React.FC = () => {
     };
   }, [companyCode]);
 
-  const loadFaqs = useCallback(async () => {
-    if (!companyCode || !locationCode) return;
-    setLoading(true);
-    try {
-      const list = await fetchAllFaqsApi(companyCode, locationCode);
-      setFaqs(list);
-    } catch (err) {
-      console.error('Failed to load FAQs:', err);
-      showToast('Load Failed', 'Could not fetch FAQ entries', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [companyCode, locationCode, showToast]);
+  const runFaqSearch = useCallback(
+    async (searchText: string, categoryVal: string) => {
+      if (!companyCode || !locationCode) return;
+      setLoading(true);
+      try {
+        const list = await searchFaqsApi({
+          search_text: searchText.trim(),
+          faq_category: categoryVal === 'ALL' ? '' : categoryVal,
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+        setFaqs(list);
+      } catch (err) {
+        console.error('Failed to search FAQs:', err);
+        showToast('Load Failed', 'Could not fetch FAQ entries', 'error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [companyCode, locationCode, showToast]
+  );
 
+  // Instant backend fetch on mount or category dropdown change; 250ms debounce while typing
   useEffect(() => {
-    loadFaqs();
-  }, [loadFaqs]);
+    const categoryChanged = prevCategoryRef.current !== categoryFilter;
+    prevCategoryRef.current = categoryFilter;
+    const delay = categoryChanged || !searchTerm.trim() ? 0 : 250;
+
+    const timer = setTimeout(() => {
+      runFaqSearch(searchTerm, categoryFilter);
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, categoryFilter, runFaqSearch]);
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -5643,7 +5660,7 @@ export const AdminFaqsModule: React.FC = () => {
       }
 
       setIsModalOpen(false);
-      await loadFaqs();
+      await runFaqSearch(searchTerm, categoryFilter);
     } catch (err) {
       console.error('Error saving FAQ:', err);
       showToast('Save Failed', (err as Error).message || 'Could not save FAQ', 'error');
@@ -5673,7 +5690,7 @@ export const AdminFaqsModule: React.FC = () => {
       }
 
       showToast('Status Updated', `FAQ marked as ${nextActive ? 'Active' : 'Inactive'}`, 'info');
-      await loadFaqs();
+      await runFaqSearch(searchTerm, categoryFilter);
     } catch (err) {
       console.error('Error toggling FAQ status:', err);
       showToast('Update Failed', (err as Error).message || 'Could not update status', 'error');
@@ -5696,7 +5713,7 @@ export const AdminFaqsModule: React.FC = () => {
       }
 
       showToast('Deleted', `FAQ ${item.faq_id} removed`, 'info');
-      await loadFaqs();
+      await runFaqSearch(searchTerm, categoryFilter);
     } catch (err) {
       console.error('Error deleting FAQ:', err);
       showToast('Delete Error', (err as Error).message || 'Could not delete FAQ', 'error');
@@ -5706,24 +5723,7 @@ export const AdminFaqsModule: React.FC = () => {
     }
   };
 
-  const filteredFaqs = faqs.filter((item) => {
-    if (
-      categoryFilter !== 'ALL' &&
-      item.faq_category.toLowerCase() !== categoryFilter.toLowerCase()
-    ) {
-      return false;
-    }
-    if (statusFilter === 'ACTIVE' && !item.is_active) return false;
-    if (statusFilter === 'INACTIVE' && item.is_active) return false;
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
-    return (
-      item.faq_id.toLowerCase().includes(q) ||
-      item.faq_category.toLowerCase().includes(q) ||
-      item.question_text.toLowerCase().includes(q) ||
-      item.answer_text.toLowerCase().includes(q)
-    );
-  });
+  const filteredFaqs = faqs;
 
   return (
     <div className="space-y-6">
@@ -5736,7 +5736,7 @@ export const AdminFaqsModule: React.FC = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search FAQ ID, category, question, or answer..."
+              placeholder="Search FAQ ID, category, question, answer, or status..."
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
             />
           </div>
@@ -5754,30 +5754,13 @@ export const AdminFaqsModule: React.FC = () => {
               </option>
             ))}
           </select>
-
-          <div className="flex items-center gap-1.5 text-xs">
-            {(['ALL', 'ACTIVE', 'INACTIVE'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setStatusFilter(tab)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                  statusFilter === tab
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {tab === 'ALL' ? 'ALL' : tab === 'ACTIVE' ? 'Active' : 'Inactive'}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             disabled={loading}
-            onClick={loadFaqs}
+            onClick={() => runFaqSearch(searchTerm, categoryFilter)}
             className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />

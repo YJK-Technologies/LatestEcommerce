@@ -52,6 +52,39 @@ export async function fetchCountriesMaster(
   }
 }
 
+export async function fetchStateMaster(
+  companyCode: string
+): Promise<CountryOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getState", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: (row.descriptions || row.attributedetails_name).trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchStateMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
 export interface AttributeOption {
   value: string;
   label: string;

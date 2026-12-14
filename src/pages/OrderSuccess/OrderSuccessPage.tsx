@@ -141,7 +141,7 @@ export const OrderSuccessPage: React.FC = () => {
           </div>
           <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>Payment Status</span>
-            <span className="font-bold text-emerald-600">PAID & SECURED</span>
+            <span className="font-bold text-emerald-600">{currentOrder.paymentStatus === 'Paid' ? 'PAID & VERIFIED' : 'PENDING VERIFICATION'}</span>
           </div>
           <div className="flex justify-between text-base font-extrabold text-slate-900 dark:text-white pt-2 border-t border-slate-100 dark:border-slate-800">
             <span>Total Paid Amount</span>

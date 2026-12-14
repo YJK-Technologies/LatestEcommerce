@@ -108,6 +108,7 @@ export interface ReturnRequestUpdatePayload {
 export async function searchReturnRequestsApi(payload: {
   search_text?: string;
   return_status?: string;
+  request_type?: string;
   company_code: string;
   location_code: string;
 }): Promise<ReturnRequestRecord[]> {
@@ -172,4 +173,16 @@ export async function deleteReturnRequestApi(payload: {
       body: JSON.stringify(payload),
     }
   );
+}
+
+export type ClaimRequestType = "Return" | "Replace";
+
+export function getReturnRequestType(reason: string): ClaimRequestType {
+  return /^\s*\[replace\]/i.test(String(reason || "")) ? "Replace" : "Return";
+}
+
+export function stripReturnTypePrefix(reason: string): string {
+  return String(reason || "")
+    .replace(/^\s*\[(return|replace)\]\s*/i, "")
+    .trim();
 }

@@ -58,6 +58,13 @@ import {
   OrderStatusOption,
 } from '../services/attributeMasterService';
 import { resolveImageLocation } from "../services/imageLocationService";
+import { insertPaymentTransactionApi } from '../services/paymentTransactionService';
+import {
+  fetchUserNotificationsApi,
+  markNotificationReadApi,
+  markAllNotificationsReadApi,
+  NotificationTransactionItem,
+} from '../services/notificationTransactionService';
 
 export function normalizeGalleryImage(rawImage: unknown): string {
   return resolveImageLocation(rawImage, "product_gallery");
@@ -204,7 +211,8 @@ interface ShopContextType {
     shipping_fee: number;
     tax_amount: number;
     total_amount: number;
-  }
+  },
+  transactionRef?: string
 ) => Promise<Order | null>;
   cancelOrder: (orderId: string) => Promise<void>;
   returnOrder: (orderId: string) => void;
@@ -213,8 +221,9 @@ interface ShopContextType {
   // Notifications
   notifications: NotificationItem[];
   unreadNotificationsCount: number;
-  markNotificationAsRead: (id: string) => void;
-  markAllNotificationsAsRead: () => void;
+  refreshNotifications: () => Promise<void>;
+  markNotificationAsRead: (id: string) => Promise<void>;
+  markAllNotificationsAsRead: () => Promise<void>;
 
   // User & Profile
   userProfile: UserProfile;
@@ -516,14 +525,42 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [storeSettings]);
 
 // Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
+  // useEffect(() => {
+  //   let active = true;
+  //   getStoreSettingsApi()
+  //     .then((saved) => {
+  //       if (!active || !saved) return;
+  //       setStoreSettings((prev) => ({
+  //         ...prev,
+  //         ...saved,
+  //       }));
+  //     })
+  //     .catch((err) => {
+  //       console.error('Failed to hydrate store settings on startup:', err);
+  //     });
+  //   return () => {
+  //     active = false;
+  //   };
+  // }, []);
+
+  // Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
   useEffect(() => {
     let active = true;
-    getStoreSettingsApi()
+    const initCompany = INSERT_CONFIG.company_code || 'YJKT';
+    const initLocation = INSERT_CONFIG.location_code || 'PON001';
+
+    getStoreSettingsApi(initCompany, initLocation)
       .then((saved) => {
         if (!active || !saved) return;
         setStoreSettings((prev) => ({
           ...prev,
           ...saved,
+          storeName: saved.storeName || prev.storeName,
+          companyLogo: saved.companyLogo || (prev as { companyLogo?: string }).companyLogo || '',
+          companyDescription:
+            saved.companyDescription ||
+            (prev as { companyDescription?: string }).companyDescription ||
+            '',
         }));
       })
       .catch((err) => {
@@ -533,6 +570,93 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       active = false;
     };
   }, []);
+
+  // Sync document title, favicon, and meta tags from backend storeSettings
+  useEffect(() => {
+    const branding = storeSettings as StoreSettings & {
+      companyLogo?: string;
+      companyDescription?: string;
+    };
+
+    const resolvedStoreName = (storeSettings?.storeName || '').trim() || 'YJK';
+    const resolvedTitle = `${resolvedStoreName} | Grand Premium E-Commerce Platform`;
+    const resolvedLogo = String(branding.companyLogo || '').trim();
+    const resolvedDesc = String(branding.companyDescription || '').trim();
+
+    // 1. Update browser tab title
+    document.title = resolvedTitle;
+
+    // 2. Update OG & description meta tags if available from backend
+    const ogTitleEl = document.getElementById('og-title') as HTMLMetaElement | null;
+    if (ogTitleEl) ogTitleEl.content = resolvedTitle;
+
+    if (resolvedDesc) {
+      const descEl = document.getElementById('meta-description') as HTMLMetaElement | null;
+      const ogDescEl = document.getElementById('og-description') as HTMLMetaElement | null;
+      if (descEl) descEl.content = resolvedDesc;
+      if (ogDescEl) ogDescEl.content = resolvedDesc;
+    }
+
+    // 3. Update Favicon & Apple Touch Icon
+    let iconLink = document.getElementById('app-favicon') as HTMLLinkElement | null;
+    if (!iconLink) {
+      iconLink = document.createElement('link');
+      iconLink.id = 'app-favicon';
+      iconLink.rel = 'icon';
+      document.head.appendChild(iconLink);
+    }
+
+    let appleLink = document.getElementById('apple-touch-icon') as HTMLLinkElement | null;
+    if (!appleLink) {
+      appleLink = document.createElement('link');
+      appleLink.id = 'apple-touch-icon';
+      appleLink.rel = 'apple-touch-icon';
+      document.head.appendChild(appleLink);
+    }
+
+    if (resolvedLogo) {
+      const isJpeg =
+        resolvedLogo.startsWith('data:image/jpeg') ||
+        resolvedLogo.startsWith('data:image/jpg') ||
+        /\.jpe?g(\?|$)/i.test(resolvedLogo);
+      const isSvg =
+        resolvedLogo.startsWith('data:image/svg+xml') || /\.svg(\?|$)/i.test(resolvedLogo);
+
+      iconLink.type = isSvg ? 'image/svg+xml' : isJpeg ? 'image/jpeg' : 'image/png';
+      iconLink.href = resolvedLogo;
+      appleLink.href = resolvedLogo;
+    } else {
+      // Fallback letter icon when backend has no company_logo
+      const initial = resolvedStoreName.charAt(0).toUpperCase() || 'Y';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#4338ca"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="32" font-weight="800">${initial}</text></svg>`;
+      const svgUrl = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      iconLink.type = 'image/svg+xml';
+      iconLink.href = svgUrl;
+      appleLink.href = svgUrl;
+    }
+  }, [
+    storeSettings?.storeName,
+    (storeSettings as { companyLogo?: string })?.companyLogo,
+    (storeSettings as { companyDescription?: string })?.companyDescription,
+  ]);
+
+  useEffect(() => {
+  let active = true;
+  getStoreSettingsApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code)
+    .then((saved) => {
+      if (!active || !saved) return;
+      setStoreSettings((prev) => ({
+        ...prev,
+        ...saved,
+      }));
+    })
+    .catch((err) => {
+      console.error('Failed to hydrate store settings on startup:', err);
+    });
+  return () => {
+    active = false;
+  };
+}, []);
 
   const activeCompanyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
@@ -1551,7 +1675,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
     ];
 
-    if (status === 'Cancelled' || status === 'Returned' || status === 'Refunded') {
+    if (
+      status === 'Cancelled' ||
+      status === 'Returned' ||
+      status === 'Refunded' ||
+      status === 'Replaced'
+    ) {
       baseSteps.push({
         status: `Order ${status}`,
         date: modifiedDateStr || 'Updated',
@@ -1559,7 +1688,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description:
           status === 'Cancelled'
             ? 'Order cancelled. Refund initiated to original payment source.'
-            : `Order marked as ${status}.`,
+            : status === 'Replaced'
+              ? 'Replacement item delivered and request closed.'
+              : `Order marked as ${status}.`,
       });
     }
 
@@ -1707,7 +1838,8 @@ const placeOrder = async (
       shipping_fee: number;
       tax_amount: number;
       total_amount: number;
-    }
+    },
+    transactionRef?: string
   ): Promise<Order | null> => {
     const isDirectBuyNow = Boolean(buyNowItem);
     const checkoutItems: CartItem[] = buyNowItem ? [buyNowItem] : cart;
@@ -1796,7 +1928,7 @@ const placeOrder = async (
           recipient_phone: deliveryAddress?.phone || authUser?.phone || '',
           delivery_speed: speed,
           payment_method: paymentMethod,
-          payment_status: isCod ? 'Pending' : 'Paid',
+          payment_status: 'Pending',
           order_status: 'Order Placed',
           estimated_delivery: estimatedDelivery,
           company_code: activeCompanyCode,
@@ -1823,6 +1955,45 @@ const placeOrder = async (
         return null;
       }
 
+      const createdOrderId = String(apiRes.order_id || '').trim();
+ const cleanedTxnRef = String(transactionRef || '').trim();
+
+ if (createdOrderId && cleanedTxnRef) {
+   try {
+     const payRes = await insertPaymentTransactionApi({
+       payment_id: '',
+       transaction_ref: cleanedTxnRef,
+       order_id: createdOrderId,
+       order_number: orderNumber,
+       currency,
+       customer_name: deliveryAddress?.name || authUser?.name || 'Customer',
+       payment_method: paymentMethod,
+       transaction_amount: finalTotal,
+       transaction_date: nowIso,
+       transaction_status: 'Pending',
+       company_code: activeCompanyCode,
+       location_code: activeLocationCode,
+       created_by: authUser?.id || 'GUEST',
+       created_date: nowIso,
+     });
+
+     if (!payRes.success) {
+       showToast(
+         'Payment Log Warning',
+         payRes.message || 'Order placed, but payment transaction log needs attention',
+         'error'
+       );
+     }
+   } catch (payErr) {
+     console.error('Error inserting payment transaction:', payErr);
+     showToast(
+       'Payment Log Error',
+       (payErr as Error).message || 'Could not record payment transaction',
+       'error'
+     );
+   }
+ }
+
       const newOrder: Order = {
         id: apiRes.order_id || 'ord-' + Date.now(),
         orderNumber,
@@ -1837,7 +2008,7 @@ const placeOrder = async (
         deliveryAddress,
         deliverySpeed: speed,
         paymentMethod,
-        paymentStatus: isCod ? 'Pending' : 'Paid',
+        paymentStatus: 'Pending',
         status: 'Order Placed',
         estimatedDelivery,
         trackingSteps: [
@@ -1851,13 +2022,13 @@ const placeOrder = async (
       };
 
       setOrders((prev) => [newOrder, ...prev]);
-      if (isDirectBuyNow) {
-        setBuyNowItem(null);
-      } else {
-        clearCart();
-      }
-      await refreshOrders();
-      return newOrder;
+ if (isDirectBuyNow) {
+   setBuyNowItem(null);
+ } else {
+   clearCart();
+ }
+ await Promise.all([refreshOrders(), refreshNotifications()]);
+ return newOrder;
     } catch (err) {
       console.error('Error placing order:', err);
       showToast('Order Error', (err as Error).message || 'Failed to save order', 'error');
@@ -1885,9 +2056,9 @@ const placeOrder = async (
         return;
       }
 
-      await refreshOrders();
-      showToast(
-        'Order Cancelled',
+      await Promise.all([refreshOrders(), refreshNotifications()]);
+ showToast(
+   'Order Cancelled',
         nextPaymentStatus === 'Refunded'
           ? 'Order cancelled and refund initiated to your payment source'
           : 'Your order has been cancelled',
@@ -1967,32 +2138,101 @@ const placeOrder = async (
         return;
       }
 
-      await refreshOrders();
-      showToast('Order Status Updated', `Order marked as ${status}`, 'success');
+      await Promise.all([refreshOrders(), refreshNotifications()]);
+ showToast('Order Status Updated', `Order marked as ${status}`, 'success');
     } catch (err) {
       console.error('Error updating order status:', err);
       showToast('Update Error', (err as Error).message || 'Failed to update order status', 'error');
     }
   };
 
-  // Notifications
-  const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('yjk_notifications');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+  // Notifications (Backend-driven via tbl_notification_transaction)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  const mapBackendNotificationType = (rawType: string): NotificationItem['type'] => {
+    const normalized = String(rawType || '').trim().toLowerCase().replace(/\s+/g, '_');
+    if (normalized === 'shipping') return 'shipping';
+    if (normalized === 'offer') return 'offer';
+    if (normalized === 'price_drop') return 'price_drop';
+    if (normalized === 'stock') return 'stock';
+    return 'order';
+  };
+
+  const mapTransactionToNotificationItem = (
+    row: NotificationTransactionItem
+  ): NotificationItem => ({
+    id: row.notification_transaction_id,
+    title: row.notification_title,
+    message: row.notification_message,
+    time: row.created_date || 'Just now',
+    type: mapBackendNotificationType(row.notification_type),
+    read: row.is_read,
+    link: row.target_route_link || 'orders',
   });
+
+  const refreshNotifications = async () => {
+    if (!isAuthenticated || !authUser?.id || !activeCompanyCode || !activeLocationCode) {
+      setNotifications([]);
+      return;
+    }
+
+    try {
+      const rows = await fetchUserNotificationsApi({
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+      setNotifications(rows.map(mapTransactionToNotificationItem));
+    } catch (err) {
+      console.error('Failed to fetch user notifications:', err);
+    }
+  };
+
+  // Load notifications on sign-in, route change, or browser tab focus
+  useEffect(() => {
+    refreshNotifications();
+
+    const handleFocus = () => {
+      refreshNotifications();
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode, activeRoute]);
 
   const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 
-  const markNotificationAsRead = (id: string) => {
+  const markNotificationAsRead = async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+
+    if (!isAuthenticated || !authUser?.id) return;
+    try {
+      await markNotificationReadApi({
+        notification_transaction_id: id,
+        user_id: authUser.id,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+      });
+    } catch (err) {
+      console.error('Failed to mark notification as read:', err);
+    }
   };
 
-  const markAllNotificationsAsRead = () => {
+  const markAllNotificationsAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+
+    if (isAuthenticated && authUser?.id) {
+      try {
+        await markAllNotificationsReadApi({
+          user_id: authUser.id,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
+      } catch (err) {
+        console.error('Failed to mark all notifications as read:', err);
+      }
+    }
     showToast('Notifications Marked', 'All messages cleared as read', 'info');
   };
 
@@ -2082,6 +2322,7 @@ const placeOrder = async (
       setSavedForLater([]);
       setAddresses([]);
       setSelectedAddressId('');
+      setNotifications([]);
       showToast('Signed Out', 'You have safely logged out of your YJK session', 'info');
       if (activeRoute === 'admin' || activeRoute === 'account') {
         navigate('auth');
@@ -3246,6 +3487,7 @@ const placeOrder = async (
         adminUpdateOrderStatus,
         notifications,
         unreadNotificationsCount,
+        refreshNotifications,
         markNotificationAsRead,
         markAllNotificationsAsRead,
         userProfile,

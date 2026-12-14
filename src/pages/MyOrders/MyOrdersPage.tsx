@@ -32,6 +32,7 @@ import {
   insertReturnRequestApi,
   fetchReturnRequestsApi,
   ReturnRequestRecord,
+  getReturnRequestType,
 } from '../../services/returnRequestService';
 
 export const MyOrdersPage: React.FC = () => {
@@ -455,6 +456,12 @@ export const MyOrdersPage: React.FC = () => {
             <CheckCircle2 className="w-3.5 h-3.5" /> Delivered
           </span>
         );
+      case 'Replaced':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-400 font-bold text-xs">
+            <RotateCcw className="w-3.5 h-3.5" /> Replaced
+          </span>
+        );
       case 'Out for Delivery':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-bold text-xs animate-pulse">
@@ -692,8 +699,8 @@ export const MyOrdersPage: React.FC = () => {
                     </button>
                   )}
 
-                  {/* Return / Replace status or button for Delivered orders */}
-                  {order.status === 'Delivered' && (() => {
+                  {/* Return / Replacement status badges & action button */}
+                  {(() => {
                     const orderReturns = userReturnRequests.filter(
                       (r) => r.order_id.toLowerCase() === order.id.toLowerCase()
                     );
@@ -705,14 +712,29 @@ export const MyOrdersPage: React.FC = () => {
                         )
                       );
 
+                    if (order.status !== 'Delivered' && orderReturns.length === 0) {
+                      return null;
+                    }
+
                     return (
-                      <div className="flex items-center gap-2">
-                        {orderReturns.length > 0 && (
-                          <span className="px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-amber-700 dark:text-amber-400 text-[11px] font-bold">
-                            Return: {orderReturns[0].return_status}
-                          </span>
-                        )}
-                        {!allItemsRequested && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {orderReturns.map((ret) => {
+                          const reqType = getReturnRequestType(ret.return_reason);
+                          const isReplace = reqType === 'Replace';
+                          return (
+                            <span
+                              key={ret.return_id}
+                              className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold ${
+                                isReplace
+                                  ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-900/50 text-teal-700 dark:text-teal-400'
+                                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/50 text-amber-700 dark:text-amber-400'
+                              }`}
+                            >
+                              {isReplace ? 'Replacement' : 'Return'}: {ret.return_status}
+                            </span>
+                          );
+                        })}
+                        {order.status === 'Delivered' && !allItemsRequested && (
                           <button
                             type="button"
                             onClick={() => openReturnModal(order)}

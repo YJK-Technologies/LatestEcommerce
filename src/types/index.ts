@@ -121,7 +121,8 @@ export type OrderStatus =
   | 'Cancelled'
   | 'Returned'
   | 'Refund Initiated'
-  | 'Refunded';
+  | 'Refunded'
+  | 'Replaced';
 
 export interface Order {
   id: string;

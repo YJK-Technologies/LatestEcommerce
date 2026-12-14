@@ -433,3 +433,128 @@ export async function fetchReturnReasonsMaster(
     return [];
   }
 }
+
+export interface ReturnStatusOption {
+  value: string;
+  label: string;
+  description: string;
+}
+
+export async function fetchReturnStatusMaster(
+  companyCode: string
+): Promise<ReturnStatusOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getReturnStatus", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: row.attributedetails_name.trim(),
+        description: (row.descriptions || "").trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchReturnStatusMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchNotificationTypeMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getNotificationTypes", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => ({
+        value: row.attributedetails_name.trim(),
+        label: row.attributedetails_name.trim(),
+      }))
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchNotificationTypeMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+const NOTIFICATION_CODE_ENDPOINTS: Record<string, string> = {
+  order: "/getNotifyOrderCodes",
+  shipping: "/getNotifyShippingCodes",
+  payment: "/getNotifyPaymentCodes",
+  return: "/getNotifyReturnCodes",
+  offer: "/getNotifyOfferCodes",
+  "price drop": "/getNotifyPriceDropCodes",
+  stock: "/getNotifyStockCodes",
+};
+
+export async function fetchNotificationCodesByType(
+  companyCode: string,
+  notificationType: string
+): Promise<AttributeOption[]> {
+  const endpoint =
+    NOTIFICATION_CODE_ENDPOINTS[notificationType.trim().toLowerCase()];
+
+  if (!companyCode.trim() || !endpoint) return [];
+
+  try {
+    const res = await apiRequest<GetCountryApiResponse>(endpoint, {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: CountryAttributeRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .map((row) => {
+        const cleanCode = row.attributedetails_name.trim().toUpperCase();
+        return {
+          value: cleanCode,
+          label: cleanCode,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchNotificationCodesByType:", apiErr?.message || err);
+    return [];
+  }
+}

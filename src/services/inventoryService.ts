@@ -90,3 +90,78 @@ export async function fetchInventoryItemStockApi(
     return [];
   }
 }
+
+export interface InventoryToggleItem {
+  current_stock: number;
+  in_stock: boolean;
+  free_delivery: boolean;
+}
+
+export async function fetchProductPriceFilterApi(params: {
+  max_price?: number;
+  company_code: string;
+  location_code: string;
+}): Promise<{ matchedCodes: string[]; maxMrp: number }> {
+  try {
+    const res = await apiRequest<
+      | Array<Record<string, unknown>>
+      | { success?: boolean; data?: Array<Record<string, unknown>> }
+    >('/getProductPriceFilter', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        max_price: Number(params.max_price) || 0,
+        company_code: String(params.company_code || '').trim(),
+        location_code: String(params.location_code || '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+    const matchedCodes: string[] = [];
+    let highest = 0;
+
+    for (const row of rows) {
+      const code = String(row.Item_code ?? '').trim().toLowerCase();
+      const mrp = Number(row.MRP_Price) || 0;
+      if (code) matchedCodes.push(code);
+      if (mrp > highest) highest = mrp;
+    }
+
+    const maxMrp = highest > 0 ? Math.ceil(highest / 50) * 50 : 1000;
+    return { matchedCodes, maxMrp };
+  } catch (err) {
+    console.error('Error fetching product price filter:', err);
+    return { matchedCodes: [], maxMrp: 1000 };
+  }
+}
+
+export async function fetchInventoryToggleFilterApi(params: {
+  only_in_stock: boolean;
+  only_free_delivery: boolean;
+  company_code: string;
+  location_code: string;
+}): Promise<string[]> {
+  try {
+    const res = await apiRequest<
+      | Array<Record<string, unknown>>
+      | { success?: boolean; data?: Array<Record<string, unknown>> }
+    >('/getInventoryToggleFilter', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({
+        only_in_stock: params.only_in_stock,
+        only_free_delivery: params.only_free_delivery,
+        company_code: String(params.company_code || '').trim(),
+        location_code: String(params.location_code || '').trim(),
+      }),
+    });
+
+    const rows = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+    return rows
+      .map((row) => String(row.Item_code ?? '').trim().toLowerCase())
+      .filter((code) => code.length > 0);
+  } catch (err) {
+    console.error('Error fetching inventory toggle filter:', err);
+    return [];
+  }
+}

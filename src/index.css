@@ -26,3 +26,8 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.6);
 }
+
+/* Global Modal Fix: prevent parent space-y-* / space-x-* utilities from offsetting fixed overlays */
+.fixed.inset-0 {
+  margin: 0 !important;
+}

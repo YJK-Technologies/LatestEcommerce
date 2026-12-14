@@ -46,7 +46,7 @@ import {fetchAllCouponsApi,insertCouponApi,updateCouponApi,deleteCouponApi,} fro
 // Delivery Carriers Screen
 import {fetchAllDeliveryCarriersApi,insertDeliveryCarrierApi,updateDeliveryCarrierApi,deleteDeliveryCarrierApi,} from '../services/deliveryCarrierService';
 import {fetchWishlistItemsApi,deleteWishlistItemApi,insertWishlistItemApi,} from '../services/wishlistService';
-import {updateUserAddInfoApi,fetchUserAddInfoApi,} from '../services/userAddInfoService';
+import {updateUserAddInfoApi,fetchUserAddInfoApi,updateUserThemeApi} from '../services/userAddInfoService';
 import {
   createOrderApi,
   fetchAllOrdersApi,
@@ -1341,8 +1341,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
-  const cartShipping =
-    cartProductPriceSum > storeSettings.freeShippingThreshold || cart.length === 0 ? 0 : 199;
+  const cartShipping = 0;
   const taxableAmount = Math.max(0, cartProductPriceSum - cartCouponDiscount);
   const cartTax = Math.round(taxableAmount * (storeSettings.gstRate / 100));
   const cartGrandTotal = taxableAmount + cartTax + cartShipping;
@@ -1868,8 +1867,7 @@ const placeOrder = async (
       0
     );
     const directProductDiscount = Math.max(0, directSubtotal - directSellingSum);
-    const directShipping =
-      directSellingSum > storeSettings.freeShippingThreshold ? 0 : 199;
+    const directShipping = 0;
     const directTax = Math.round(directSellingSum * (storeSettings.gstRate / 100));
     const directTotal = directSellingSum + directTax + directShipping;
 
@@ -2522,7 +2520,7 @@ const placeOrder = async (
 
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light';
-    const formattedBackendTheme = next === 'dark' ? 'Dark' : 'Light';
+    const formattedBackendTheme: 'Light' | 'Dark' = next === 'dark' ? 'Dark' : 'Light';
     setTheme(next);
 
     if (isAuthenticated && authUser?.id) {
@@ -2532,15 +2530,9 @@ const placeOrder = async (
           : prev
       );
 
-      updateUserAddInfoApi({
+      updateUserThemeApi({
         user_code: authUser.id,
-        full_name: authUser.name || '',
-        membership_tier: authUser.tier || 'Standard',
-        total_orders: Number(authUser.totalOrders) || 0,
-        total_spent: Number(authUser.totalSpent) || 0,
-        saved_card_preview: '',
         preferred_theme: formattedBackendTheme,
-        customer_code: '',
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
         modified_by: authUser.id,

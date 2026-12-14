@@ -3,8 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { getStoreSettingsApi } from '../../services/storeSettingsService';
-import { sendPhoneOtpApi, verifyPhoneOtpApi } from '../../services/authService';
-import { Mail, Lock, User, Phone, ArrowRight, KeyRound, Eye, EyeOff } from 'lucide-react';
+import {sendPhoneOtpApi,verifyPhoneOtpApi,forgotPasswordSendOtpApi,forgotPasswordVerifyOtpApi,forgotPasswordResetApi,} from '../../services/authService';
+import { Mail, Lock, User, Phone, ArrowRight, KeyRound, Eye, EyeOff, X, Check } from 'lucide-react';
 
 const REGISTER_DEFAULTS = {
   user_status: 'Active',
@@ -79,6 +79,111 @@ export const AuthPage: React.FC = () => {
   const [otpCode, setOtpCode] = useState('');
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+
+  // Forgot Password Modal State
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [fpStep, setFpStep] = useState<1 | 2 | 3>(1);
+  const [fpEmail, setFpEmail] = useState('');
+  const [fpOtp, setFpOtp] = useState('');
+  const [fpNewPassword, setFpNewPassword] = useState('');
+  const [fpConfirmPassword, setFpConfirmPassword] = useState('');
+  const [fpError, setFpError] = useState('');
+  const [fpLoading, setFpLoading] = useState(false);
+
+  const openForgotModal = () => {
+    setFpEmail(loginIdentifier.trim());
+    setFpOtp('');
+    setFpNewPassword('');
+    setFpConfirmPassword('');
+    setFpError('');
+    setFpStep(1);
+    setIsForgotOpen(true);
+  };
+
+  const closeForgotModal = () => {
+    setIsForgotOpen(false);
+    setFpStep(1);
+    setFpOtp('');
+    setFpNewPassword('');
+    setFpConfirmPassword('');
+    setFpError('');
+  };
+
+  const handleFpSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFpError('');
+    setFpLoading(true);
+    try {
+      const res = await forgotPasswordSendOtpApi({
+        email_id: fpEmail.trim(),
+        company_code: companyCode,
+        store_name: displayBrand,
+      });
+      if (!res.success) {
+        setFpError(res.message);
+        return;
+      }
+      setFpStep(2);
+      showToast('OTP Sent', res.message, 'info');
+    } finally {
+      setFpLoading(false);
+    }
+  };
+
+  const handleFpVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFpError('');
+    if (fpOtp.trim().length !== 4) {
+      setFpError('Please enter the 4-digit verification code.');
+      return;
+    }
+    setFpLoading(true);
+    try {
+      const res = await forgotPasswordVerifyOtpApi({
+        email_id: fpEmail.trim(),
+        enteredOtp: fpOtp.trim(),
+      });
+      if (!res.success) {
+        setFpError(res.message);
+        return;
+      }
+      setFpStep(3);
+      showToast('Verified', 'OTP verified. Set your new password.', 'success');
+    } finally {
+      setFpLoading(false);
+    }
+  };
+
+  const handleFpUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFpError('');
+    if (fpNewPassword.length < 6) {
+      setFpError('Password must be at least 6 characters.');
+      return;
+    }
+    if (fpNewPassword !== fpConfirmPassword) {
+      setFpError('Passwords do not match.');
+      return;
+    }
+    setFpLoading(true);
+    try {
+      const res = await forgotPasswordResetApi({
+        email_id: fpEmail.trim(),
+        user_password: fpNewPassword,
+        company_code: companyCode,
+      });
+      if (!res.success) {
+        setFpError(res.message);
+        return;
+      }
+      showToast('Password Updated', 'You can now sign in with your new password.', 'success');
+      setLoginIdentifier(fpEmail.trim());
+      setLoginPassword('');
+      closeForgotModal();
+    } finally {
+      setFpLoading(false);
+    }
+  };
 
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -306,7 +411,8 @@ export const AuthPage: React.FC = () => {
             <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Sign in to {displayBrand}
+                  Sign In 
+                  {/* to {displayBrand} */}
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Enter your registered Email ID and Password.
@@ -338,13 +444,7 @@ export const AuthPage: React.FC = () => {
                   </label>
                   <button
                     type="button"
-                    onClick={() =>
-                      showToast(
-                        'Reset Link Dispatched',
-                        'Contact your administrator if you forgot your password.',
-                        'info'
-                      )
-                    }
+                    onClick={openForgotModal}
                     className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-semibold shrink-0"
                   >
                     Forgot Password?
@@ -399,7 +499,9 @@ export const AuthPage: React.FC = () => {
             <form onSubmit={handleSignUpSubmit} className="space-y-3.5 sm:space-y-4 text-xs">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Create Your {displayBrand} Account
+                  Create Your Account
+                  {/* {displayBrand} */}
+                   
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Register as a new shopper to get started.
@@ -603,6 +705,177 @@ export const AuthPage: React.FC = () => {
           </div>
         </div>
       </div>
+      {isForgotOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display">
+                  Reset Password
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Follow the 3 steps to recover your {displayBrand} account.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeForgotModal}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* 3-Step Indicator */}
+            <div className="flex items-center justify-between px-4">
+              {[1, 2, 3].map((step, idx) => (
+                <React.Fragment key={step}>
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                      fpStep > step
+                        ? 'bg-emerald-600 text-white'
+                        : fpStep === step
+                          ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-950/60'
+                          : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                    }`}
+                  >
+                    {fpStep > step ? <Check className="w-4 h-4" /> : step}
+                  </div>
+                  {idx < 2 && (
+                    <div
+                      className={`flex-1 h-0.5 mx-2 ${
+                        fpStep > step ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'
+                      }`}
+                    />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+
+            {fpError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-medium">
+                {fpError}
+              </div>
+            )}
+
+            {/* Step 1: Email */}
+            {fpStep === 1 && (
+              <form onSubmit={handleFpSendOtp} className="space-y-4 text-xs">
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    Registered Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      required
+                      disabled={fpLoading}
+                      value={fpEmail}
+                      onChange={(e) => setFpEmail(e.target.value)}
+                      placeholder="name@domain.com"
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={fpLoading}
+                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  {fpLoading ? 'Sending Code...' : 'Send Reset Code'}
+                </button>
+              </form>
+            )}
+
+            {/* Step 2: Verify OTP */}
+            {fpStep === 2 && (
+              <form onSubmit={handleFpVerifyOtp} className="space-y-4 text-xs">
+                <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium">
+                  We sent a 4-digit code to <strong>{fpEmail}</strong>
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    Verification Code
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    disabled={fpLoading}
+                    value={fpOtp}
+                    onChange={(e) => setFpOtp(e.target.value.replace(/\D/g, ''))}
+                    placeholder="0 0 0 0"
+                    className="w-full text-center font-mono text-lg tracking-[0.5em] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={fpLoading}
+                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  {fpLoading ? 'Verifying...' : 'Verify Code'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFpStep(1);
+                    setFpOtp('');
+                    setFpError('');
+                  }}
+                  className="w-full text-center text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                >
+                  ← Back to Email
+                </button>
+              </form>
+            )}
+
+            {/* Step 3: New Password */}
+            {fpStep === 3 && (
+              <form onSubmit={handleFpUpdatePassword} className="space-y-4 text-xs">
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    New Password (min. 6 chars)
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    disabled={fpLoading}
+                    value={fpNewPassword}
+                    onChange={(e) => setFpNewPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                    Confirm Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    disabled={fpLoading}
+                    value={fpConfirmPassword}
+                    onChange={(e) => setFpConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={fpLoading}
+                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  {fpLoading ? 'Updating...' : 'Update Password'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

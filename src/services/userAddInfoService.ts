@@ -47,3 +47,37 @@ export async function fetchUserAddInfoApi(payload: {
     data: rows[0] || null,
   };
 }
+
+export interface UpdateUserThemePayload {
+  user_code: string;
+  preferred_theme: 'Light' | 'Dark';
+  company_code: string;
+  location_code: string;
+  modified_by?: string;
+}
+
+export async function updateUserThemeApi(
+  payload: UpdateUserThemePayload
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await apiRequest<{ success?: boolean; message?: string }>('/updateUserTheme', {
+      method: 'POST',
+      body: JSON.stringify({
+        user_code: payload.user_code.trim(),
+        preferred_theme: payload.preferred_theme,
+        company_code: payload.company_code.trim(),
+        location_code: payload.location_code.trim(),
+        modified_by: (payload.modified_by || payload.user_code).trim(),
+      }),
+    });
+
+    return {
+      success: res?.success !== false,
+      message: res?.message || 'Theme preference updated successfully',
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to update theme preference';
+    console.error('Error in updateUserThemeApi:', message);
+    return { success: false, message };
+  }
+}

@@ -541,32 +541,38 @@ export const AdminProductHighlightsTab: React.FC = () => {
     }
   }, [itemOptions]);
 
-  const fetchHighlights = useCallback(async (queryText: string) => {
-    setIsLoadingHighlights(true);
-    try {
-      const res = await searchFnRef.current(
-        {
-          highlight_text: queryText.trim(),
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        },
-        { silent: true }
-      );
-      if (res.success) {
-        setHighlightRows(res.rows);
+  const fetchHighlights = useCallback(
+    async (queryText: string, selectedProdId: string) => {
+      setIsLoadingHighlights(true);
+      try {
+        const res = await searchFnRef.current(
+          {
+            product_id: selectedProdId === 'All' ? '' : String(selectedProdId),
+            highlight_text: queryText.trim(),
+            company_code: INSERT_CONFIG.company_code,
+            location_code: INSERT_CONFIG.location_code,
+          },
+          { silent: true }
+        );
+        if (res.success) {
+          setHighlightRows(res.rows);
+        } else {
+          setHighlightRows([]);
+        }
+      } finally {
+        setIsLoadingHighlights(false);
+        setHasLoadedHighlights(true);
       }
-    } finally {
-      setIsLoadingHighlights(false);
-      setHasLoadedHighlights(true);
-    }
-  }, []);
+    },
+    []
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchHighlights(search);
+      fetchHighlights(search, productFilter);
     }, 250);
     return () => clearTimeout(timer);
-  }, [search, fetchHighlights]);
+  }, [search, productFilter, fetchHighlights]);
 
   const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -578,26 +584,8 @@ export const AdminProductHighlightsTab: React.FC = () => {
   }, [itemOptions, allProducts]);
 
   const rows = useMemo(() => {
-    const sorted = [...highlightRows].sort(
-      (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)
-    );
-
-    return sorted
-      .filter((r) => {
-        if (productFilter !== 'All' && String(r.product_id).trim() !== String(productFilter)) {
-          return false;
-        }
-        if (search.trim()) {
-          const q = search.toLowerCase();
-          const prodTitle = (itemLabelMap.get(String(r.product_id).trim()) || '').toLowerCase();
-          return (
-            (r.highlight_text || '').toLowerCase().includes(q) ||
-            (r.highlight_summary || '').toLowerCase().includes(q) ||
-            prodTitle.includes(q)
-          );
-        }
-        return true;
-      })
+    return [...highlightRows]
+      .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
       .map((r, idx) => {
         const prodIdStr = String(r.product_id).trim();
         return {
@@ -610,7 +598,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
           sortOrder: Number(r.sort_order) || idx + 1,
         };
       });
-  }, [highlightRows, productFilter, search, itemLabelMap]);
+  }, [highlightRows, itemLabelMap]);
 
   const openAdd = () => {
     const targetProdId =
@@ -663,7 +651,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
         if (res.success) {
           setIsModalOpen(false);
           setEditingHighlightId(null);
-          await fetchHighlights(search);
+          await fetchHighlights(search, productFilter);
         }
         return;
       }
@@ -681,7 +669,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
 
       if (res.success) {
         setIsModalOpen(false);
-        await fetchHighlights(search);
+        await fetchHighlights(search, productFilter);
       }
     } finally {
       setIsSaving(false);
@@ -698,7 +686,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
         location_code: INSERT_CONFIG.location_code,
       });
       if (res.success) {
-        await fetchHighlights(search);
+        await fetchHighlights(search, productFilter);
       }
     } finally {
       setDeletingKey(null);
@@ -725,7 +713,7 @@ export const AdminProductHighlightsTab: React.FC = () => {
             onChange={(e) => setProductFilter(e.target.value)}
             className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs disabled:opacity-60"
           >
-            <option value="All">All Products ({highlightRows.length})</option>
+            <option value="All">All Products ({itemOptions.length})</option>
             {itemOptions.map((item) => (
               <option key={item.item_code} value={item.item_code}>
                 {item.label}

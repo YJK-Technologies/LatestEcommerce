@@ -43,6 +43,7 @@ export interface ProductHighlightDeletePayload {
 }
 
 export interface ProductHighlightSearchPayload {
+  product_id?: string;
   highlight_text?: string;
   company_code: string;
   location_code: string;
@@ -212,6 +213,7 @@ export async function searchProductHighlightsApi(
       method: "POST",
       requiresAuth: false,
       body: JSON.stringify({
+        product_id: payload.product_id?.trim() || '',
         highlight_text: String(payload.highlight_text || "").trim(),
         company_code: payload.company_code,
         location_code: payload.location_code,

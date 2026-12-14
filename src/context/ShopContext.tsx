@@ -46,7 +46,7 @@ import {fetchAllCouponsApi,insertCouponApi,updateCouponApi,deleteCouponApi,} fro
 // Delivery Carriers Screen
 import {fetchAllDeliveryCarriersApi,insertDeliveryCarrierApi,updateDeliveryCarrierApi,deleteDeliveryCarrierApi,} from '../services/deliveryCarrierService';
 import {fetchWishlistItemsApi,deleteWishlistItemApi,insertWishlistItemApi,} from '../services/wishlistService';
-import {updateUserAddInfoApi,fetchUserAddInfoApi,} from '../services/userAddInfoService';
+import {updateUserAddInfoApi,fetchUserAddInfoApi,updateUserThemeApi} from '../services/userAddInfoService';
 import {
   createOrderApi,
   fetchAllOrdersApi,
@@ -2520,7 +2520,7 @@ const placeOrder = async (
 
   const toggleTheme = () => {
     const next = theme === 'light' ? 'dark' : 'light';
-    const formattedBackendTheme = next === 'dark' ? 'Dark' : 'Light';
+    const formattedBackendTheme: 'Light' | 'Dark' = next === 'dark' ? 'Dark' : 'Light';
     setTheme(next);
 
     if (isAuthenticated && authUser?.id) {
@@ -2530,15 +2530,9 @@ const placeOrder = async (
           : prev
       );
 
-      updateUserAddInfoApi({
+      updateUserThemeApi({
         user_code: authUser.id,
-        full_name: authUser.name || '',
-        membership_tier: authUser.tier || 'Standard',
-        total_orders: Number(authUser.totalOrders) || 0,
-        total_spent: Number(authUser.totalSpent) || 0,
-        saved_card_preview: '',
         preferred_theme: formattedBackendTheme,
-        customer_code: '',
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
         modified_by: authUser.id,

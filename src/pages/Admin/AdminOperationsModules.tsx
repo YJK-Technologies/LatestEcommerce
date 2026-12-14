@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar, Eye } from 'lucide-react';
+import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar, Eye, HelpCircle } from 'lucide-react';
 import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi, UserCompanyMappingRow, } from '../../services/storeSettingsService';
 import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
 import { NotificationMasterItem, fetchAllNotificationMastersApi, insertNotificationMasterApi, updateNotificationMasterApi, deleteNotificationMasterApi, } from '../../services/notificationMasterService';
@@ -19,7 +19,9 @@ import {
   AttributeOption,
   fetchIconNameMaster,
   fetchNotificationTypeMaster,
-  fetchNotificationCodesByType
+  fetchNotificationCodesByType,
+  fetchPaymentStatusMaster,
+  fetchReturnTypeMaster,
 } from '../../services/attributeMasterService';
 import {fetchFooterMenuSectionDropdownApi,FooterSectionOption,} from '../../services/footerMenuService';
 import {fetchValidCouponDropdownApi,ValidCouponOption,} from '../../services/couponService';
@@ -35,6 +37,7 @@ import {ProductReviewItem,fetchAllProductReviewsApi,updateProductReviewApi,delet
 import {
   fetchReturnStatusMaster,
   ReturnStatusOption,
+  fetchFaqCategoryMaster,
 } from '../../services/attributeMasterService';
 import {
   PaymentTransactionRecord,
@@ -42,6 +45,13 @@ import {
   updatePaymentTransactionApi,
   deletePaymentTransactionApi,
 } from '../../services/paymentTransactionService';
+import {
+  FaqItem,
+  fetchAllFaqsApi,
+  insertFaqApi,
+  updateFaqApi,
+  deleteFaqApi,
+} from '../../services/faqService';
 
 export const AdminReviewsModule: React.FC = () => {
   const { storeSettings, authUser, showToast } = useShop();
@@ -356,24 +366,37 @@ export const AdminReturnsModule: React.FC = () => {
   const [requests, setRequests] = useState<ReturnRequestRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [typeFilter, setTypeFilter] = useState<'All' | 'Return' | 'Replace'>('All');
+  const [typeFilter, setTypeFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<ReturnRequestRecord | null>(null);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<ReturnRequestRecord | null>(null);
   const [returnStatusOptions, setReturnStatusOptions] = useState<ReturnStatusOption[]>([]);
+  const [returnTypeOptions, setReturnTypeOptions] = useState<AttributeOption[]>([]);
+  const [returnTypesLoading, setReturnTypesLoading] = useState<boolean>(false);
 
-  // Fetch return status options ONLY when Admin opens Returns & Refunds
+  // Fetch return status & return type options when Admin opens Returns & Refunds
   useEffect(() => {
     if (!companyCode) return;
 
     let isMounted = true;
-    fetchReturnStatusMaster(companyCode)
-      .then((list) => {
-        if (isMounted) setReturnStatusOptions(list);
+    setReturnTypesLoading(true);
+
+    Promise.all([
+      fetchReturnStatusMaster(companyCode),
+      fetchReturnTypeMaster(companyCode),
+    ])
+      .then(([statusList, typeList]) => {
+        if (!isMounted) return;
+        setReturnStatusOptions(statusList);
+        setReturnTypeOptions(typeList);
       })
       .catch((err) => {
-        console.error('Failed to load return status master:', err);
+        console.error('Failed to load return status/type masters:', err);
+      })
+      .finally(() => {
+        if (isMounted) setReturnTypesLoading(false);
       });
 
     return () => {
@@ -466,9 +489,6 @@ export const AdminReturnsModule: React.FC = () => {
 
   const handleDelete = async (item: ReturnRequestRecord) => {
     if (deletingId === item.return_id) return;
-    if (!window.confirm(`Delete return request ${item.return_id} for order ${item.order_id}?`)) {
-      return;
-    }
 
     setDeletingId(item.return_id);
     try {
@@ -499,6 +519,7 @@ export const AdminReturnsModule: React.FC = () => {
       );
     } finally {
       setDeletingId(null);
+      setConfirmDeleteItem(null);
     }
   };
 
@@ -614,13 +635,17 @@ export const AdminReturnsModule: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <select
+            disabled={returnTypesLoading && returnTypeOptions.length === 0}
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as 'All' | 'Return' | 'Replace')}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             <option value="All">All Types</option>
-            <option value="Return">Returns Only</option>
-            <option value="Replace">Replacements Only</option>
+            {returnTypeOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
 
           <select
@@ -774,7 +799,7 @@ export const AdminReturnsModule: React.FC = () => {
                           <button
                             type="button"
                             disabled={deletingId === req.return_id}
-                            onClick={() => handleDelete(req)}
+                            onClick={() => setConfirmDeleteItem(req)}
                             className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
                             title="Delete Request"
                           >
@@ -916,16 +941,79 @@ export const AdminReturnsModule: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Toast */}
+      {confirmDeleteItem && (
+        <div
+          role="alertdialog"
+          aria-live="assertive"
+          className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-sm bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl shadow-2xl p-4 text-xs"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Trash2 className="w-4 h-4" />
+            </div>
+
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-bold text-slate-900 dark:text-white">
+                  Confirm Delete Request
+                </h4>
+                <button
+                  type="button"
+                  disabled={deletingId === confirmDeleteItem.return_id}
+                  onClick={() => setConfirmDeleteItem(null)}
+                  className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer disabled:opacity-50"
+                  aria-label="Close confirmation"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                Delete return request{' '}
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  {confirmDeleteItem.return_id}
+                </span>{' '}
+                for order{' '}
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  {confirmDeleteItem.order_id}
+                </span>
+                ?
+              </p>
+
+              <div className="flex items-center justify-end gap-2 pt-2.5">
+                <button
+                  type="button"
+                  disabled={deletingId === confirmDeleteItem.return_id}
+                  onClick={() => setConfirmDeleteItem(null)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingId === confirmDeleteItem.return_id}
+                  onClick={() => handleDelete(confirmDeleteItem)}
+                  className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {deletingId === confirmDeleteItem.return_id ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <span>Delete</span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
-
-const PAYMENT_STATUS_OPTIONS = [
-  'Pending',
-  'Captured',
-  'Failed',
-  'Refunded',
-] as const;
 
 export const AdminPaymentsModule: React.FC = () => {
   const {
@@ -958,6 +1046,30 @@ export const AdminPaymentsModule: React.FC = () => {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<PaymentTransactionRecord | null>(null);
+  const [paymentStatusOptions, setPaymentStatusOptions] = useState<AttributeOption[]>([]);
+  const [paymentStatusesLoading, setPaymentStatusesLoading] = useState<boolean>(false);
+
+  // Fetch Payment Status options from Attribute Master when Admin opens Payments
+  useEffect(() => {
+    if (!companyCode) return;
+
+    let isMounted = true;
+    setPaymentStatusesLoading(true);
+    fetchPaymentStatusMaster(companyCode)
+      .then((list) => {
+        if (isMounted) setPaymentStatusOptions(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load payment status master:', err);
+      })
+      .finally(() => {
+        if (isMounted) setPaymentStatusesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
 
   const runPaymentSearch = useCallback(
     async (searchText: string, statusVal: string) => {
@@ -1158,14 +1270,15 @@ export const AdminPaymentsModule: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2">
           <select
+            disabled={paymentStatusesLoading && paymentStatusOptions.length === 0}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             <option value="All">All Statuses ({payments.length})</option>
-            {PAYMENT_STATUS_OPTIONS.map((st) => (
-              <option key={st} value={st}>
-                {st}
+            {paymentStatusOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
               </option>
             ))}
           </select>
@@ -1256,21 +1369,19 @@ export const AdminPaymentsModule: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <select
-                        disabled={updatingId === tx.payment_id}
+                        disabled={updatingId === tx.payment_id || (paymentStatusesLoading && paymentStatusOptions.length === 0)}
                         value={tx.transaction_status}
                         onChange={(e) => handleStatusUpdate(tx, e.target.value)}
                         className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
-                        {!PAYMENT_STATUS_OPTIONS.includes(
-                          tx.transaction_status as (typeof PAYMENT_STATUS_OPTIONS)[number]
-                        ) && (
+                        {!paymentStatusOptions.some((opt) => opt.value === tx.transaction_status) && (
                           <option value={tx.transaction_status}>
                             {tx.transaction_status}
                           </option>
                         )}
-                        {PAYMENT_STATUS_OPTIONS.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
+                        {paymentStatusOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
                           </option>
                         ))}
                       </select>
@@ -1379,26 +1490,29 @@ export const AdminPaymentsModule: React.FC = () => {
                 Update Verification Status
               </span>
               <div className="grid grid-cols-2 gap-2">
-                {PAYMENT_STATUS_OPTIONS.map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    disabled={
-                      updatingId === activeSelected.payment_id ||
-                      activeSelected.transaction_status === st
-                    }
-                    onClick={() => handleStatusUpdate(activeSelected, st)}
-                    className={`py-2.5 px-3 rounded-xl font-bold border transition-colors cursor-pointer disabled:opacity-40 ${
-                      st === 'Captured'
-                        ? 'border-emerald-200 dark:border-emerald-900/60 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                        : st === 'Failed' || st === 'Refunded'
-                          ? 'border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
-                          : 'border-amber-200 dark:border-amber-900/60 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                    }`}
-                  >
-                    {st === 'Captured' ? 'Verify & Capture' : `Mark ${st}`}
-                  </button>
-                ))}
+                {paymentStatusOptions.map((opt) => {
+                  const st = opt.value;
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      disabled={
+                        updatingId === activeSelected.payment_id ||
+                        activeSelected.transaction_status === st
+                      }
+                      onClick={() => handleStatusUpdate(activeSelected, st)}
+                      className={`py-2.5 px-3 rounded-xl font-bold border transition-colors cursor-pointer disabled:opacity-40 ${
+                        st === 'Captured'
+                          ? 'border-emerald-200 dark:border-emerald-900/60 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                          : st === 'Failed' || st === 'Refunded'
+                            ? 'border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                            : 'border-amber-200 dark:border-amber-900/60 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                      }`}
+                    >
+                      {st === 'Captured' ? 'Verify & Capture' : `Mark ${opt.label}`}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -5363,6 +5477,604 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const AdminFaqsModule: React.FC = () => {
+  const { storeSettings, authUser, showToast } = useShop();
+
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      ?.userCompanyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string })?.companyCode ||
+    (storeSettings as { company_code?: string })?.company_code ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
+      ?.userLocationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string })?.locationCode ||
+    (storeSettings as { location_code?: string })?.location_code ||
+    INSERT_CONFIG.location_code;
+
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<FaqItem | null>(null);
+
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+
+  const [categoryOptions, setCategoryOptions] = useState<AttributeOption[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(false);
+
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [editingItem, setEditingItem] = useState<FaqItem | null>(null);
+
+  const [faqCategory, setFaqCategory] = useState<string>('');
+  const [questionText, setQuestionText] = useState<string>('');
+  const [answerText, setAnswerText] = useState<string>('');
+  const [displayOrder, setDisplayOrder] = useState<number>(1);
+  const [isActive, setIsActive] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!companyCode) return;
+    let isMounted = true;
+    setCategoriesLoading(true);
+    fetchFaqCategoryMaster(companyCode)
+      .then((list) => {
+        if (!isMounted) return;
+        setCategoryOptions(list);
+        if (list.length > 0) {
+          setFaqCategory((prev) => prev || list[0].value);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load FAQ categories:', err);
+      })
+      .finally(() => {
+        if (isMounted) setCategoriesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
+
+  const loadFaqs = useCallback(async () => {
+    if (!companyCode || !locationCode) return;
+    setLoading(true);
+    try {
+      const list = await fetchAllFaqsApi(companyCode, locationCode);
+      setFaqs(list);
+    } catch (err) {
+      console.error('Failed to load FAQs:', err);
+      showToast('Load Failed', 'Could not fetch FAQ entries', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [companyCode, locationCode, showToast]);
+
+  useEffect(() => {
+    loadFaqs();
+  }, [loadFaqs]);
+
+  const openCreateModal = () => {
+    setEditingItem(null);
+    setFaqCategory(categoryOptions[0]?.value || '');
+    setQuestionText('');
+    setAnswerText('');
+    setDisplayOrder(faqs.length + 1);
+    setIsActive(true);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: FaqItem) => {
+    setEditingItem(item);
+    setFaqCategory(item.faq_category || categoryOptions[0]?.value || '');
+    setQuestionText(item.question_text);
+    setAnswerText(item.answer_text);
+    setDisplayOrder(item.display_order || 1);
+    setIsActive(Boolean(item.is_active));
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !faqCategory.trim() ||
+      !questionText.trim() ||
+      !answerText.trim() ||
+      Number(displayOrder) <= 0
+    ) {
+      showToast(
+        'Validation Error',
+        'Category, Question, Answer, and Display Order (> 0) are required',
+        'error'
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const actor = String(authUser?.id || 'ADMIN');
+
+      if (editingItem) {
+        const res = await updateFaqApi({
+          faq_id: editingItem.faq_id,
+          faq_category: faqCategory.trim(),
+          question_text: questionText.trim(),
+          answer_text: answerText.trim(),
+          display_order: Number(displayOrder) || 1,
+          is_active: isActive ? 1 : 0,
+          company_code: companyCode,
+          location_code: locationCode,
+          modified_by: actor,
+        });
+
+        if (!res.success) {
+          showToast('Update Failed', res.message || 'Could not update FAQ', 'error');
+          return;
+        }
+        showToast('FAQ Updated', `Saved changes to ${editingItem.faq_id}`, 'success');
+      } else {
+        const res = await insertFaqApi({
+          faq_category: faqCategory.trim(),
+          question_text: questionText.trim(),
+          answer_text: answerText.trim(),
+          display_order: Number(displayOrder) || 1,
+          is_active: isActive ? 1 : 0,
+          company_code: companyCode,
+          location_code: locationCode,
+          created_by: actor,
+        });
+
+        if (!res.success) {
+          showToast('Create Failed', res.message || 'Could not create FAQ', 'error');
+          return;
+        }
+        showToast('FAQ Created', 'New FAQ added successfully', 'success');
+      }
+
+      setIsModalOpen(false);
+      await loadFaqs();
+    } catch (err) {
+      console.error('Error saving FAQ:', err);
+      showToast('Save Failed', (err as Error).message || 'Could not save FAQ', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (item: FaqItem) => {
+    const nextActive = !item.is_active;
+    try {
+      const res = await updateFaqApi({
+        faq_id: item.faq_id,
+        faq_category: item.faq_category,
+        question_text: item.question_text,
+        answer_text: item.answer_text,
+        display_order: item.display_order || 1,
+        is_active: nextActive ? 1 : 0,
+        company_code: companyCode,
+        location_code: locationCode,
+        modified_by: String(authUser?.id || 'ADMIN'),
+      });
+
+      if (!res.success) {
+        showToast('Update Failed', res.message || 'Could not update FAQ status', 'error');
+        return;
+      }
+
+      showToast('Status Updated', `FAQ marked as ${nextActive ? 'Active' : 'Inactive'}`, 'info');
+      await loadFaqs();
+    } catch (err) {
+      console.error('Error toggling FAQ status:', err);
+      showToast('Update Failed', (err as Error).message || 'Could not update status', 'error');
+    }
+  };
+
+  const handleDelete = async (item: FaqItem) => {
+    if (deletingId === item.faq_id) return;
+    setDeletingId(item.faq_id);
+    try {
+      const res = await deleteFaqApi({
+        faq_id: item.faq_id,
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+
+      if (!res.success) {
+        showToast('Delete Failed', res.message || 'Could not delete FAQ', 'error');
+        return;
+      }
+
+      showToast('Deleted', `FAQ ${item.faq_id} removed`, 'info');
+      await loadFaqs();
+    } catch (err) {
+      console.error('Error deleting FAQ:', err);
+      showToast('Delete Error', (err as Error).message || 'Could not delete FAQ', 'error');
+    } finally {
+      setDeletingId(null);
+      setConfirmDeleteItem(null);
+    }
+  };
+
+  const filteredFaqs = faqs.filter((item) => {
+    if (
+      categoryFilter !== 'ALL' &&
+      item.faq_category.toLowerCase() !== categoryFilter.toLowerCase()
+    ) {
+      return false;
+    }
+    if (statusFilter === 'ACTIVE' && !item.is_active) return false;
+    if (statusFilter === 'INACTIVE' && item.is_active) return false;
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      item.faq_id.toLowerCase().includes(q) ||
+      item.faq_category.toLowerCase().includes(q) ||
+      item.question_text.toLowerCase().includes(q) ||
+      item.answer_text.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="space-y-6">
+      {/* Toolbar */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search FAQ ID, category, question, or answer..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <select
+            disabled={categoriesLoading && categoryOptions.length === 0}
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <option value="ALL">All Categories ({faqs.length})</option>
+            {categoryOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center gap-1.5 text-xs">
+            {(['ALL', 'ACTIVE', 'INACTIVE'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setStatusFilter(tab)}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                  statusFilter === tab
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {tab === 'ALL' ? 'ALL' : tab === 'ACTIVE' ? 'Active' : 'Inactive'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={loadFaqs}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New FAQ</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {loading && faqs.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+            <span>Loading FAQs...</span>
+          </div>
+        ) : filteredFaqs.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No FAQs found. Click &quot;New FAQ&quot; to add one.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="py-3 px-4">Order</th>
+                  <th className="py-3 px-4">FAQ ID & Category</th>
+                  <th className="py-3 px-4">Question & Answer</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredFaqs.map((item) => (
+                  <tr
+                    key={item.faq_id}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                  >
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                      #{item.display_order}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <div className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                        {item.faq_id}
+                      </div>
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-bold text-[10px]">
+                        {item.faq_category}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 max-w-lg">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {item.question_text}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+                        {item.answer_text}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(item)}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                          item.is_active
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        }`}
+                      >
+                        {item.is_active ? 'Active' : 'Inactive'}
+                      </button>
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(item)}
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer"
+                          title="Edit FAQ"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === item.faq_id}
+                          onClick={() => setConfirmDeleteItem(item)}
+                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                          title="Delete FAQ"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit FAQ Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 font-display">
+                <HelpCircle className="w-4 h-4 text-indigo-600" />
+                {editingItem ? `Edit FAQ: ${editingItem.faq_id}` : 'Create FAQ'}
+              </h3>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setIsModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">FAQ Category *</label>
+                  <select
+                    required
+                    disabled={saving || categoriesLoading}
+                    value={faqCategory}
+                    onChange={(e) => setFaqCategory(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                  >
+                    {categoriesLoading && categoryOptions.length === 0 ? (
+                      <option value="">Loading categories...</option>
+                    ) : categoryOptions.length === 0 ? (
+                      <option value="">No FAQ categories configured</option>
+                    ) : (
+                      <>
+                        {faqCategory &&
+                          !categoryOptions.some((opt) => opt.value === faqCategory) && (
+                            <option value={faqCategory}>{faqCategory}</option>
+                          )}
+                        {categoryOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </>
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold block mb-1">Display Order *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    disabled={saving}
+                    value={displayOrder}
+                    onChange={(e) => setDisplayOrder(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Question *</label>
+                <input
+                  type="text"
+                  required
+                  disabled={saving}
+                  placeholder="e.g. How can I track my order?"
+                  value={questionText}
+                  onChange={(e) => setQuestionText(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div>
+                <label className="font-semibold block mb-1">Answer *</label>
+                <textarea
+                  rows={4}
+                  required
+                  disabled={saving}
+                  placeholder="Enter clear, concise answer for customers..."
+                  value={answerText}
+                  onChange={(e) => setAnswerText(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer select-none">
+                <div>
+                  <span className="font-semibold text-slate-900 dark:text-white block">
+                    Active
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    Publish this FAQ on the customer storefront
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={saving}
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                />
+              </label>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
+                >
+                  {saving ? 'Saving...' : editingItem ? 'Update FAQ' : 'Create FAQ'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Toast */}
+      {confirmDeleteItem && (
+        <div
+          role="alertdialog"
+          aria-live="assertive"
+          className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-sm bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl shadow-2xl p-4 text-xs"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <Trash2 className="w-4 h-4" />
+            </div>
+
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-bold text-slate-900 dark:text-white">Confirm Delete FAQ</h4>
+                <button
+                  type="button"
+                  disabled={deletingId === confirmDeleteItem.faq_id}
+                  onClick={() => setConfirmDeleteItem(null)}
+                  className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer disabled:opacity-50"
+                  aria-label="Close confirmation"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                Delete FAQ{' '}
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  {confirmDeleteItem.faq_id}
+                </span>
+                ?
+              </p>
+
+              <div className="flex items-center justify-end gap-2 pt-2.5">
+                <button
+                  type="button"
+                  disabled={deletingId === confirmDeleteItem.faq_id}
+                  onClick={() => setConfirmDeleteItem(null)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingId === confirmDeleteItem.faq_id}
+                  onClick={() => handleDelete(confirmDeleteItem)}
+                  className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {deletingId === confirmDeleteItem.faq_id ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <span>Delete</span>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

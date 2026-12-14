@@ -24,6 +24,7 @@ import {
   fetchUomMaster,
   fetchOurBrandMaster,
   fetchItemGroupMaster,
+  fetchStockLevelMaster,
   CountryOption,
   AttributeOption,
 } from '../../services/attributeMasterService';
@@ -70,7 +71,7 @@ export const AdminProductsModule: React.FC = () => {
   ] as const;
 
   const [catFilter, setCatFilter] = useState('All');
-  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'low' | 'out'>('all');
+  const [stockFilter, setStockFilter] = useState<string>('All');
   const [page, setPage] = useState(1);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -123,6 +124,7 @@ export const AdminProductsModule: React.FC = () => {
   const [uomOptions, setUomOptions] = useState<AttributeOption[]>([]);
   const [ourBrandOptions, setOurBrandOptions] = useState<AttributeOption[]>([]);
   const [itemGroupOptions, setItemGroupOptions] = useState<AttributeOption[]>([]);
+  const [stockLevelOptions, setStockLevelOptions] = useState<AttributeOption[]>([]);
   const [productAttrsLoading, setProductAttrsLoading] = useState(false);
   const [productAttrsLoaded, setProductAttrsLoaded] = useState(false);
 
@@ -227,6 +229,7 @@ export const AdminProductsModule: React.FC = () => {
           uoms,
           ourBrands,
           itemGroups,
+          stockLevels,
           categories,
           subcategories,
           brands,
@@ -239,6 +242,7 @@ export const AdminProductsModule: React.FC = () => {
           fetchUomMaster(INSERT_CONFIG.company_code),
           fetchOurBrandMaster(INSERT_CONFIG.company_code),
           fetchItemGroupMaster(INSERT_CONFIG.company_code),
+          fetchStockLevelMaster(INSERT_CONFIG.company_code),
           getCategoriesCodeNameApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
           fetchSubCategoriesCodeName(),
           fetchBrandNameOptions(),
@@ -252,6 +256,7 @@ export const AdminProductsModule: React.FC = () => {
         setUomOptions(uoms);
         setOurBrandOptions(ourBrands);
         setItemGroupOptions(itemGroups);
+        setStockLevelOptions(stockLevels);
         setProductCategoryOptions(categories);
         setProductSubcategoryOptions(subcategories);
         setProductBrandOptions(brands);
@@ -292,12 +297,13 @@ export const AdminProductsModule: React.FC = () => {
   const [isSearchingProducts, setIsSearchingProducts] = useState<boolean>(false);
 
   const runLiveProductSearch = useCallback(
-    async (searchText: string, categoryVal: string) => {
+    async (searchText: string, categoryVal: string, stockVal: string = 'All') => {
       setIsSearchingProducts(true);
       try {
         const results = await searchProductsAdmin({
           searchText: searchText.trim(),
           category: categoryVal === 'All' ? '' : categoryVal,
+          stockLevel: stockVal === 'All' ? '' : stockVal,
           company_code: INSERT_CONFIG.company_code,
           location_code: INSERT_CONFIG.location_code,
         });
@@ -328,6 +334,7 @@ export const AdminProductsModule: React.FC = () => {
         const results = await searchProductsAdmin({
           searchText: search.trim(),
           category: catFilter === 'All' ? '' : catFilter,
+          stockLevel: stockFilter === 'All' ? '' : stockFilter,
           company_code: INSERT_CONFIG.company_code,
           location_code: INSERT_CONFIG.location_code,
         });
@@ -351,17 +358,9 @@ export const AdminProductsModule: React.FC = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeTab, search, catFilter]);
+  }, [activeTab, search, catFilter, stockFilter]);
 
-  const filtered = searchedProducts.filter((p) => {
-    if (catFilter !== 'All' && p.category !== catFilter && p.categoryName !== catFilter) {
-      return false;
-    }
-    if (stockFilter === 'in' && p.stockCount <= 0) return false;
-    if (stockFilter === 'low' && (p.stockCount <= 0 || p.stockCount >= 10)) return false;
-    if (stockFilter === 'out' && p.stockCount > 0) return false;
-    return true;
-  });
+  const filtered = searchedProducts;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PRODUCTS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -430,7 +429,7 @@ export const AdminProductsModule: React.FC = () => {
    setPage(1);
    await Promise.all([
      refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
-     runLiveProductSearch(search, catFilter),
+     runLiveProductSearch(search, catFilter, stockFilter),
    ]);
  }
     } finally {
@@ -516,7 +515,7 @@ export const AdminProductsModule: React.FC = () => {
    setOriginalEditProductImage('');
    await Promise.all([
      refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
-     runLiveProductSearch(search, catFilter),
+     runLiveProductSearch(search, catFilter, stockFilter),
    ]);
  }
     } finally {
@@ -539,7 +538,7 @@ export const AdminProductsModule: React.FC = () => {
       if (res.success) {
    await Promise.all([
      refreshProducts(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code),
-     runLiveProductSearch(search, catFilter),
+     runLiveProductSearch(search, catFilter, stockFilter),
    ]);
  }
     } finally {
@@ -629,17 +628,20 @@ export const AdminProductsModule: React.FC = () => {
               </select>
 
               <select
+                disabled={productAttrsLoading && stockLevelOptions.length === 0}
                 value={stockFilter}
                 onChange={(e) => {
-                  setStockFilter(e.target.value as 'all' | 'in' | 'low' | 'out');
+                  setStockFilter(e.target.value);
                   setPage(1);
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium disabled:opacity-60"
               >
-                <option value="all">All Stock Levels</option>
-                <option value="in">In Stock</option>
-                <option value="low">Low Stock (&lt; 10)</option>
-                <option value="out">Out of Stock</option>
+                <option value="All">All Stock Levels</option>
+                {stockLevelOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -647,7 +649,7 @@ export const AdminProductsModule: React.FC = () => {
               <button
                 type="button"
                 disabled={isSearchingProducts}
-                onClick={() => runLiveProductSearch(search, catFilter)}
+                onClick={() => runLiveProductSearch(search, catFilter, stockFilter)}
                 title="Refresh Products & Stock"
                 className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 disabled:opacity-50 cursor-pointer"
               >

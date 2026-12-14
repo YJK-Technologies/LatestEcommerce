@@ -162,12 +162,6 @@ router.post("/notification_masterDelete", dataController.notification_masterDele
 router.post("/notification_transactionInsert", dataController.notification_transactionInsert);
 router.post("/notification_transactionUpdate", dataController.notification_transactionUpdate);
 router.post("/notification_transactionDelete", dataController.notification_transactionDelete);
-router.post("/faqsInsert", dataController.faqsInsert);
-router.post("/faqsUpdate", dataController.faqsUpdate);
-router.post("/faqsDelete", dataController.faqsDelete);
-router.post("/faqsLoopInsert", dataController.faqsLoopInsert);
-router.post("/faqsLoopUpdate", dataController.faqsLoopUpdate);
-router.post("/faqsLoopDelete", dataController.faqsLoopDelete);
 router.post("/offer_campaignsInsert", dataController.offer_campaignsInsert);
 router.post("/offer_campaignsUpdate", dataController.offer_campaignsUpdate);
 router.post("/offer_campaignsDelete", dataController.offer_campaignsDelete);
@@ -286,6 +280,20 @@ router.post("/getNotifyReturnCodes", dataController.getNotifyReturnCodes);
 router.post("/getNotifyOfferCodes", dataController.getNotifyOfferCodes);
 router.post("/getNotifyPriceDropCodes", dataController.getNotifyPriceDropCodes);
 router.post("/getNotifyStockCodes", dataController.getNotifyStockCodes);
+router.post("/getPaymentStatuses", dataController.getPaymentStatuses);
+router.post("/getReturnTypes", dataController.getReturnTypes);
+router.post("/getDashboardKpiCards", dataController.getDashboardKpiCards);
+router.post("/getDashboardMonthlyRevenue", dataController.getDashboardMonthlyRevenue);
+router.post("/getDashboardPaymentDistribution", dataController.getDashboardPaymentDistribution);
+router.post("/getDashboardTopSellingProducts", dataController.getDashboardTopSellingProducts);
+router.post("/getDashboardRecentOrders", dataController.getDashboardRecentOrders);
+router.post("/getStockLevels", dataController.getStockLevels);
+router.post("/updateUserTheme", dataController.updateUserTheme);
+router.post("/getFaqCategories", dataController.getFaqCategories);
+router.post("/getAllFaqs", dataController.getAllFaqs);
+router.post("/insertFaq", dataController.insertFaq);
+router.post("/updateFaq", dataController.updateFaq);
+router.post("/deleteFaq", dataController.deleteFaq);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

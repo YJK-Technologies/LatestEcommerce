@@ -558,3 +558,155 @@ export async function fetchNotificationCodesByType(
     return [];
   }
 }
+
+export async function fetchPaymentStatusMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  if (!companyCode.trim()) return [];
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getPaymentStatuses", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: (CountryAttributeRow & { order_no?: number | string })[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0))
+      .map((row) => {
+        const cleanVal = row.attributedetails_name.trim();
+        return {
+          value: cleanVal,
+          label: cleanVal,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchPaymentStatusMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchReturnTypeMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  if (!companyCode.trim()) return [];
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getReturnTypes", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: (CountryAttributeRow & { order_no?: number | string })[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0))
+      .map((row) => {
+        const cleanVal = row.attributedetails_name.trim();
+        return {
+          value: cleanVal,
+          label: cleanVal,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchReturnTypeMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchStockLevelMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  if (!companyCode.trim()) return [];
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getStockLevels", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: (CountryAttributeRow & { order_no?: number | string })[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0))
+      .map((row) => {
+        const cleanVal = row.attributedetails_name.trim();
+        return {
+          value: cleanVal,
+          label: cleanVal,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchStockLevelMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchFaqCategoryMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  if (!companyCode.trim()) return [];
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getFaqCategories", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: (CountryAttributeRow & { order_no?: number | string })[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0))
+      .map((row) => {
+        const cleanVal = row.attributedetails_name.trim();
+        return {
+          value: cleanVal,
+          label: cleanVal,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchFaqCategoryMaster:", apiErr?.message || err);
+    return [];
+  }
+}

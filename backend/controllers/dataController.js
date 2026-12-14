@@ -7497,6 +7497,120 @@ const notification_transactionMarkAllRead = async (req, res) => {
 };
 //Code ended By Dinesh Gokul on 11-12-2026
 
+//Code added By Dinesh Gokul on 12-12-2026
+const getNotifyOrderCodes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notify Order','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotifyOrderCodes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNotifyShippingCodes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notify Shipping','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotifyShippingCodes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNotifyPaymentCodes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notify Payment','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotifyPaymentCodes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNotifyReturnCodes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notify Return','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotifyReturnCodes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNotifyOfferCodes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notify Offer','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotifyOfferCodes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNotifyPriceDropCodes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notify Price Drop','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotifyPriceDropCodes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getNotifyStockCodes = async (req, res) => {
+  const { company_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code)
+      .query("EXEC sp_attribute_Info 'F',@company_code,'Notify Stock','','','', '',0,'','', NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL");
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getNotifyStockCodes:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+//Code ended By Dinesh Gokul on 12-12-2026
+
 //Code Added By Pavun On 12-12-2026 
 // In-memory OTP store (no SQL table needed)
 const otpStore = new Map();
@@ -7987,4 +8101,11 @@ module.exports = {
   notification_transactionGetAll,
   notification_transactionMarkRead,
   notification_transactionMarkAllRead,
+  getNotifyOrderCodes,
+  getNotifyShippingCodes,
+  getNotifyPaymentCodes,
+  getNotifyReturnCodes,
+  getNotifyOfferCodes,
+  getNotifyPriceDropCodes,
+  getNotifyStockCodes
 };

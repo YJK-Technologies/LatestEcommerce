@@ -39,6 +39,7 @@ import { fetchSuggestedCouponsApi } from '../../services/couponService';
 export const CheckoutPage: React.FC = () => {
   const {
     cart,
+    buyNowItem,
     cartTotalCount,
     cartSubtotal,
     cartDiscount,
@@ -48,6 +49,7 @@ export const CheckoutPage: React.FC = () => {
     cartGrandTotal,
     appliedCoupon,
     couponsList,
+    categoriesList,
     addresses,
     addressesLoading,
     selectedAddressId,
@@ -83,14 +85,146 @@ export const CheckoutPage: React.FC = () => {
     (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
     'PON001';
 
-  const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
-  const [activeCouponCode, setActiveCouponCode] = useState(appliedCoupon?.code || '');
+  const isDirectBuyNow = Boolean(buyNowItem);
+  const checkoutItems = buyNowItem ? [buyNowItem] : cart;
+  const checkoutTotalCount = buyNowItem ? buyNowItem.quantity : cartTotalCount;
+
+  const [couponInput, setCouponInput] = useState(isDirectBuyNow ? '' : appliedCoupon?.code || '');
+  const [activeCouponCode, setActiveCouponCode] = useState(
+    isDirectBuyNow ? '' : appliedCoupon?.code || ''
+  );
+  const [directAppliedCoupon, setDirectAppliedCoupon] = useState<Coupon | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [backendSummary, setBackendSummary] = useState<OrderSummaryCalculation | null>(null);
 
   const [suggestedCoupons, setSuggestedCoupons] = useState<Coupon[]>([]);
 
+  // Helper: check if a coupon applies to the single buyNowItem category
+  const isCouponCategoryValidForBuyNow = (coupon: Coupon): boolean => {
+    const cCat = String(coupon.category || '').trim().toUpperCase();
+    if (!cCat || cCat === 'ALL') return true;
+    if (!buyNowItem) return false;
+
+    const prodCat = String(buyNowItem.product.category || '').trim().toUpperCase();
+    if (prodCat === cCat) return true;
+
+    const matchedCat = categoriesList.find(
+      (cat) =>
+        String(cat.id || '').trim().toUpperCase() === cCat ||
+        String(cat.name || '').trim().toUpperCase() === cCat
+    );
+    if (!matchedCat) return false;
+
+    return (
+      String(matchedCat.id || '').trim().toUpperCase() === prodCat ||
+      String(matchedCat.name || '').trim().toUpperCase() === prodCat
+    );
+  };
+
+  // Single-item totals for Buy Again (never touches cart)
+  const directUnitOriginal = buyNowItem
+    ? buyNowItem.product.originalPrice > 0
+      ? buyNowItem.product.originalPrice
+      : buyNowItem.product.price
+    : 0;
+  const directSubtotal = buyNowItem ? directUnitOriginal * buyNowItem.quantity : 0;
+  const directSellingTotal = buyNowItem ? buyNowItem.product.price * buyNowItem.quantity : 0;
+  const directProductDiscount = Math.max(0, directSubtotal - directSellingTotal);
+
+  let directCouponDiscount = 0;
+  if (isDirectBuyNow && directAppliedCoupon && directSellingTotal >= (directAppliedCoupon.minSpend || 0)) {
+    if (directAppliedCoupon.flatDiscount && directAppliedCoupon.flatDiscount > 0) {
+      directCouponDiscount = directAppliedCoupon.flatDiscount;
+    } else if (directAppliedCoupon.discountPercent && directAppliedCoupon.discountPercent > 0) {
+      const calc = Math.round(((directSellingTotal * directAppliedCoupon.discountPercent) / 100) * 100) / 100;
+      directCouponDiscount =
+        directAppliedCoupon.maxDiscount && directAppliedCoupon.maxDiscount > 0
+          ? Math.min(calc, directAppliedCoupon.maxDiscount)
+          : calc;
+    }
+    directCouponDiscount = Math.min(directCouponDiscount, directSellingTotal);
+  }
+
+  const directShipping =
+    directSellingTotal === 0 || directSellingTotal > storeSettings.freeShippingThreshold ? 0 : 199;
+  const directTaxable = Math.max(0, directSellingTotal - directCouponDiscount);
+  const directTax = Math.round(directTaxable * (storeSettings.gstRate / 100) * 100) / 100;
+  const directGrandTotal = directTaxable + directTax + directShipping;
+
+  // Validate and apply coupon strictly against buyNowItem
+  const applyDirectCoupon = (codeToApply: string, showFeedback = false) => {
+    const normalized = codeToApply.trim().toUpperCase();
+    if (!normalized) {
+      setDirectAppliedCoupon(null);
+      setActiveCouponCode('');
+      return;
+    }
+
+    const found = couponsList.find((c) => c.code.trim().toUpperCase() === normalized);
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    if (!found || found.active === false) {
+      setDirectAppliedCoupon(null);
+      setActiveCouponCode('');
+      if (showFeedback) showToast('Invalid Coupon', 'Invalid or inactive coupon code.', 'error');
+      return;
+    }
+
+    if (found.expiryDate && found.expiryDate.slice(0, 10) < todayStr) {
+      setDirectAppliedCoupon(null);
+      setActiveCouponCode('');
+      if (showFeedback) showToast('Invalid Coupon', 'This coupon has expired.', 'error');
+      return;
+    }
+
+    if (!isCouponCategoryValidForBuyNow(found)) {
+      setDirectAppliedCoupon(null);
+      setActiveCouponCode('');
+      if (showFeedback) {
+        showToast(
+          'Invalid Coupon',
+          'This coupon is not applicable to this product category.',
+          'error'
+        );
+      }
+      return;
+    }
+
+    if (directSellingTotal < (found.minSpend || 0)) {
+      setDirectAppliedCoupon(null);
+      setActiveCouponCode('');
+      if (showFeedback) {
+        showToast(
+          'Invalid Coupon',
+          `Minimum spend of ${found.minSpend} required.`,
+          'error'
+        );
+      }
+      return;
+    }
+
+    setDirectAppliedCoupon(found);
+    setActiveCouponCode(found.code.trim().toUpperCase());
+    if (showFeedback) {
+      showToast('Coupon Applied', `Coupon ${found.code} applied successfully.`, 'success');
+    }
+  };
+
   useEffect(() => {
+    // Buy Again mode: filter suggested coupons for ONLY buyNowItem
+    if (isDirectBuyNow) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const eligible = couponsList.filter((cp) => {
+        if (cp.active === false || cp.showSuggestion === false) return false;
+        if (cp.expiryDate && cp.expiryDate.slice(0, 10) < todayStr) return false;
+        if (directSellingTotal < (cp.minSpend || 0)) return false;
+        return isCouponCategoryValidForBuyNow(cp);
+      });
+      setSuggestedCoupons(eligible);
+      return;
+    }
+
+    // Normal Cart Checkout mode (unchanged)
     if (!isAuthenticated || !authUser?.id || cart.length === 0) {
       setSuggestedCoupons([]);
       return;
@@ -112,10 +246,20 @@ export const CheckoutPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, authUser?.id, cart.length, companyCode, locationCode]);
+  }, [
+    isDirectBuyNow,
+    buyNowItem?.product.id,
+    directSellingTotal,
+    couponsList,
+    isAuthenticated,
+    authUser?.id,
+    cart.length,
+    companyCode,
+    locationCode,
+  ]);
 
   const fetchBackendSummary = async (codeToApply: string, showFeedback = false) => {
-    if (!authUser?.id) return;
+    if (isDirectBuyNow || !authUser?.id) return;
     setSummaryLoading(true);
     try {
       const res = await calculateOrderSummaryApi({
@@ -147,31 +291,72 @@ export const CheckoutPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isDirectBuyNow) {
+      setBackendSummary(null);
+      return;
+    }
     if (isAuthenticated && authUser?.id && cart.length > 0) {
       fetchBackendSummary(activeCouponCode, false);
     }
-  }, [isAuthenticated, authUser?.id, cart.length, companyCode, locationCode]);
+  }, [isDirectBuyNow, isAuthenticated, authUser?.id, cart.length, companyCode, locationCode]);
 
   const handleApplyCheckoutCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponInput.trim()) return;
+    if (isDirectBuyNow) {
+      applyDirectCoupon(couponInput.trim(), true);
+      return;
+    }
     await fetchBackendSummary(couponInput.trim(), true);
   };
 
   const handleRemoveCheckoutCoupon = async () => {
     setCouponInput('');
     setActiveCouponCode('');
+    if (isDirectBuyNow) {
+      setDirectAppliedCoupon(null);
+      showToast('Coupon Removed', 'Coupon discount removed', 'info');
+      return;
+    }
     await fetchBackendSummary('', false);
     showToast('Coupon Removed', 'Coupon discount removed', 'info');
   };
 
-  const displaySubtotal = backendSummary ? backendSummary.subtotal_amount : cartSubtotal;
-  const displayProductDiscount = backendSummary ? backendSummary.product_discount : cartDiscount;
-  const displayCouponDiscount = backendSummary ? backendSummary.coupon_discount : cartCouponDiscount;
-  const displayTax = backendSummary ? backendSummary.tax_amount : cartTax;
-  const displayShipping = backendSummary ? backendSummary.shipping_fee : cartShipping;
-  const displayGrandTotal = backendSummary ? backendSummary.total_amount : cartGrandTotal;
-  const displayGstRate = backendSummary ? backendSummary.gst_rate : storeSettings.gstRate;
+  const displaySubtotal = isDirectBuyNow
+    ? directSubtotal
+    : backendSummary
+      ? backendSummary.subtotal_amount
+      : cartSubtotal;
+  const displayProductDiscount = isDirectBuyNow
+    ? directProductDiscount
+    : backendSummary
+      ? backendSummary.product_discount
+      : cartDiscount;
+  const displayCouponDiscount = isDirectBuyNow
+    ? directCouponDiscount
+    : backendSummary
+      ? backendSummary.coupon_discount
+      : cartCouponDiscount;
+  const displayTax = isDirectBuyNow
+    ? directTax
+    : backendSummary
+      ? backendSummary.tax_amount
+      : cartTax;
+  const displayShipping = isDirectBuyNow
+    ? directShipping
+    : backendSummary
+      ? backendSummary.shipping_fee
+      : cartShipping;
+  const displayGrandTotal = isDirectBuyNow
+    ? directGrandTotal
+    : backendSummary
+      ? backendSummary.total_amount
+      : cartGrandTotal;
+  const displayGstRate = isDirectBuyNow
+    ? storeSettings.gstRate
+    : backendSummary
+      ? backendSummary.gst_rate
+      : storeSettings.gstRate;
 
   // New Address Form Modal
   const [isNewAddressOpen, setIsNewAddressOpen] = useState(false);
@@ -284,7 +469,7 @@ export const CheckoutPage: React.FC = () => {
     }
   };
 
-  if (cart.length === 0 && !isProcessing) {
+  if (checkoutItems.length === 0 && !isProcessing) {
     return (
       <div className="max-w-xl mx-auto py-20 px-4 text-center">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
@@ -659,11 +844,19 @@ export const CheckoutPage: React.FC = () => {
 
               {/* Order Items Preview in Checkout */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4">
-                  Reviewing {cartTotalCount} Items in Package
-                </h3>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Reviewing {checkoutTotalCount}{' '}
+                    {checkoutTotalCount === 1 ? 'Item' : 'Items'} in Package
+                  </h3>
+                  {isDirectBuyNow && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
+                      Direct Reorder · Cart Untouched
+                    </span>
+                  )}
+                </div>
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {cart.map((item, idx) => (
+                  {checkoutItems.map((item, idx) => (
                     <div key={idx} className="py-3 flex items-center justify-between gap-4 text-xs">
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0">
@@ -751,7 +944,11 @@ export const CheckoutPage: React.FC = () => {
                           disabled={summaryLoading}
                           onClick={() => {
                             setCouponInput(cp.code);
-                            fetchBackendSummary(cp.code, true);
+                            if (isDirectBuyNow) {
+                              applyDirectCoupon(cp.code, true);
+                            } else {
+                              fetchBackendSummary(cp.code, true);
+                            }
                           }}
                           className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-dashed border-indigo-300 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-50 cursor-pointer"
                         >

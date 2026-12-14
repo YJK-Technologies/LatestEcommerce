@@ -1756,21 +1756,21 @@ const user_recent_searchesDelete = async (req, res) => {
   }
 };
 
-const getUserRecentSearches = async (req, res) => {
-  const { user_id, company_code, location_code } = req.body;
+const getUserTrendingSearches = async (req, res) => {
+  const { company_code, location_code, created_by } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
-      .input("mode", sql.NVarChar, "A")
-      .input("user_id", sql.NVarChar, user_id)
+      .input("mode", sql.NVarChar, "TS")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_user_recent_searches @mode, 0, @user_id, '', '', @company_code, @location_code, '', '', '', ''`);
+      .input("created_by", sql.NVarChar, created_by)
+      .query(`EXEC sp_user_recent_searches @mode, 0, '', '', '', @company_code, @location_code, @created_by, '', '', ''`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
-    console.error("Error during getUserRecentSearches:", err);
+    console.error("Error during getUserTrendingSearches:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
@@ -2155,7 +2155,7 @@ const getCountry = async (req, res) => {
   }
 };
 
-const searchBrands = async (req, res) => {
+cconst searchBrands = async (req, res) => {
   const { brand_name, company_code, location_code } = req.body;
 
   try {
@@ -7246,6 +7246,25 @@ const Ecommerce_Footer_Menu_ItemsLoopDelete = async (req, res) => {
     res.status(200).json("Ecommerce_Footer_Menu_Items data deleted successfully");
   } catch (err) {
     console.error("Error in Ecommerce_Footer_Menu_ItemsLoopDelete:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
+const getUserRecentSearches = async (req, res) => {
+  const { user_id, company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "A")
+      .input("user_id", sql.NVarChar, user_id)
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code)
+      .query(`EXEC sp_user_recent_searches @mode, 0, @user_id, '', '', @company_code, @location_code, '', '', '', ''`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during getUserRecentSearches:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };

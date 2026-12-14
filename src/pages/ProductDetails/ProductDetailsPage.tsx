@@ -1,27 +1,13 @@
+// ProductDetailsPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Product } from '../../types';
 import { fetchProductDetailsByCode } from '../../services/productService';
 import { ProductImage } from '../../components/Common/ProductImage';
 import { ProductCard } from '../../components/Product/ProductCard';
-import {
-  Star,
-  ShieldCheck,
-  Truck,
-  RotateCcw,
-  Heart,
-  ShoppingBag,
-  Zap,
-  SlidersHorizontal,
-  Check,
-  Copy,
-  ChevronRight,
-  MapPin,
-  MessageSquare,
-  ThumbsUp,
-  HelpCircle,
-  Plus,
-} from 'lucide-react';
+import {Star,ShieldCheck,Truck,RotateCcw,Heart,ShoppingBag,Zap,SlidersHorizontal,Check,Copy,ChevronRight,MapPin,MessageSquare,ThumbsUp,HelpCircle,Plus,} from 'lucide-react';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import {ProductReviewItem,ReviewEligibility,fetchProductReviewsByProductApi,insertProductReviewApi,} from '../../services/productReviewService';
 
 export const ProductDetailsPage: React.FC = () => {
   const {
@@ -38,16 +24,20 @@ export const ProductDetailsPage: React.FC = () => {
     storeSettings,
     formatPrice,
     showToast,
+    authUser,
+    isAuthenticated,
+    userProfile,
   } = useShop();
 
   const companyCode =
-    (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { userCompanyCode?: string; companyCode?: string }).userCompanyCode ||
+    (storeSettings as { companyCode?: string }).companyCode ||
+    INSERT_CONFIG.company_code;
+
   const locationCode =
-    (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { userLocationCode?: string; locationCode?: string }).userLocationCode ||
+    (storeSettings as { locationCode?: string }).locationCode ||
+    INSERT_CONFIG.location_code;
 
   const productId = routeParams.id || allProducts[0]?.id || '';
   const fallbackProduct = allProducts.find((p) => p.id === productId) || allProducts[0];
@@ -121,61 +111,104 @@ export const ProductDetailsPage: React.FC = () => {
   const [pincode, setPincode] = useState('400026');
   const [pincodeChecked, setPincodeChecked] = useState(true);
 
+
+// Backend Product Reviews & Eligibility
+  const [reviewsList, setReviewsList] = useState<ProductReviewItem[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewEligibility, setReviewEligibility] = useState<ReviewEligibility>({
+    has_ordered: false,
+    has_reviewed: false,
+    can_review: false,
+  });
+
   // Write Review Modal
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [newReviewRating, setNewReviewRating] = useState(5);
   const [newReviewTitle, setNewReviewTitle] = useState('');
   const [newReviewComment, setNewReviewComment] = useState('');
 
-  // Sample Customer Reviews
-  const [reviewsList, setReviewsList] = useState([
-    {
-      id: 'rev-1',
-      author: 'Ananya Deshmukh',
-      rating: 5,
-      date: '2 days ago',
-      title: 'Flawless craftsmanship, exceeded expectations',
-      comment:
-        'The build quality and tactile finish are incredible. Arrived impeccably sealed in tamper-proof security packaging with official warranty registration.',
-      helpful: 42,
-      verified: true,
-    },
-    {
-      id: 'rev-2',
-      author: 'Karan Mehra',
-      rating: 5,
-      date: '1 week ago',
-      title: 'Top tier performance, true to specifications',
-      comment:
-        'Battery endurance and thermal efficiency are noticeably superior. White-glove technician arrived on time and helped calibrate initial settings.',
-      helpful: 19,
-      verified: true,
-    },
-  ]);
-
-  const handleReviewSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newReviewTitle || !newReviewComment) return;
-
-    setReviewsList([
-      {
-        id: 'rev-' + Date.now(),
-        author: 'Vikramaditya Roy',
-        rating: newReviewRating,
-        date: 'Just now',
-        title: newReviewTitle,
-        comment: newReviewComment,
-        helpful: 0,
-        verified: true,
-      },
-      ...reviewsList,
-    ]);
-
-    setIsReviewModalOpen(false);
-    setNewReviewTitle('');
-    setNewReviewComment('');
-    showToast('Review Submitted', 'Thank you for sharing your feedback with the YJK community', 'success');
+  const loadProductReviews = async () => {
+    if (!productId || !companyCode || !locationCode) return;
+    setReviewsLoading(true);
+    try {
+      const { reviews, eligibility } = await fetchProductReviewsByProductApi({
+        product_id: productId,
+        user_id: isAuthenticated && authUser?.id ? authUser.id : '',
+        company_code: companyCode,
+        location_code: locationCode,
+      });
+      setReviewsList(reviews);
+      setReviewEligibility(eligibility);
+    } finally {
+      setReviewsLoading(false);
+    }
   };
+
+  useEffect(() => {
+    loadProductReviews();
+  }, [productId, isAuthenticated, authUser?.id, companyCode, locationCode]);
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAuthenticated || !authUser?.id || !reviewEligibility.can_review) return;
+    if (!newReviewTitle.trim() || !newReviewComment.trim() || isSubmittingReview) return;
+
+    setIsSubmittingReview(true);
+    try {
+      const nowIso = new Date().toISOString();
+      const res = await insertProductReviewApi({
+        product_id: productId,
+        user_id: authUser.id,
+        reviewer_name: userProfile?.name || authUser.name || 'Customer',
+        reviewer_avatar: userProfile?.avatar || '',
+        rating_score: newReviewRating,
+        review_date_display: nowIso,
+        review_title: newReviewTitle.trim(),
+        review_comment: newReviewComment.trim(),
+        verified_purchase: 1,
+        helpful_count: 0,
+        moderation_status: 'Approved',
+        admin_reply: '',
+        company_code: companyCode,
+        location_code: locationCode,
+        created_by: authUser.id,
+        created_date: nowIso,
+      });
+
+      if (!res.success) {
+        showToast('Review Not Submitted', res.message, 'error');
+        return;
+      }
+
+      setIsReviewModalOpen(false);
+      setNewReviewTitle('');
+      setNewReviewComment('');
+      setNewReviewRating(5);
+      showToast('Review Submitted', 'Thank you for sharing your verified review!', 'success');
+      await loadProductReviews();
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  // Dynamic rating summary from SQL reviews
+  const totalReviewsCount = reviewsList.length;
+  const averageRating =
+    totalReviewsCount > 0
+      ? Number(
+          (
+            reviewsList.reduce((sum, r) => sum + r.rating_score, 0) /
+            totalReviewsCount
+          ).toFixed(1)
+        )
+      : product?.rating || 0;
+
+  const ratingBars = [5, 4, 3, 2, 1].map((stars) => {
+    const count = reviewsList.filter((r) => Math.round(r.rating_score) === stars).length;
+    const pct = totalReviewsCount > 0 ? Math.round((count / totalReviewsCount) * 100) : 0;
+    return { stars, pct };
+  });
 
   const isFavorited = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
@@ -637,6 +670,7 @@ export const ProductDetailsPage: React.FC = () => {
       )}
 
       {/* Customer Reviews & Ratings */}
+      {/* Customer Reviews & Ratings */}
       <section id="reviews" className="mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
@@ -644,41 +678,53 @@ export const ProductDetailsPage: React.FC = () => {
               Customer Reviews & Community Feedback
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Verified experiences from authenticated purchasers across South Asia.
+              Verified experiences from authenticated purchasers.
             </p>
           </div>
-          <button
-            onClick={() => setIsReviewModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white transition-colors cursor-pointer"
-          >
-            Write a Customer Review
-          </button>
+
+          {isAuthenticated && reviewEligibility.can_review ? (
+            <button
+              type="button"
+              onClick={() => setIsReviewModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              Write a Customer Review
+            </button>
+          ) : isAuthenticated && reviewEligibility.has_reviewed ? (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
+              <Check className="w-3.5 h-3.5" />
+              You have already reviewed this product
+            </span>
+          ) : (
+            <span className="text-xs text-slate-400 italic">
+              Only verified purchasers can write a review
+            </span>
+          )}
         </div>
 
         {/* Rating Breakdown meters */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-8">
           <div className="text-center md:border-r border-slate-200 dark:border-slate-800 pr-6 flex flex-col justify-center">
             <span className="text-5xl font-black text-slate-900 dark:text-white font-display">
-              {product.rating}
+              {averageRating}
             </span>
             <div className="flex justify-center gap-1 my-2 text-amber-400">
               {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-5 h-5 fill-current" />
+                <Star
+                  key={i}
+                  className={`w-5 h-5 ${
+                    i < Math.round(averageRating) ? 'fill-current' : 'text-slate-300 dark:text-slate-700'
+                  }`}
+                />
               ))}
             </div>
             <span className="text-xs text-slate-400">
-              Based on {product.reviewsCount.toLocaleString()} ratings
+              Based on {totalReviewsCount} verified {totalReviewsCount === 1 ? 'review' : 'reviews'}
             </span>
           </div>
 
           <div className="col-span-2 space-y-2 text-xs">
-            {[
-              { stars: 5, pct: 86 },
-              { stars: 4, pct: 11 },
-              { stars: 3, pct: 2 },
-              { stars: 2, pct: 1 },
-              { stars: 1, pct: 0 },
-            ].map((bar) => (
+            {ratingBars.map((bar) => (
               <div key={bar.stars} className="flex items-center gap-3">
                 <span className="w-8 text-slate-500 font-semibold">{bar.stars}★</span>
                 <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -694,48 +740,60 @@ export const ProductDetailsPage: React.FC = () => {
         </div>
 
         {/* Review Cards */}
-        <div className="space-y-4">
-          {reviewsList.map((rev) => (
-            <div
-              key={rev.id}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-900 dark:text-white">{rev.author}</span>
-                  {rev.verified && (
-                    <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
-                      <Check className="w-3 h-3" /> Verified Purchase
+        {reviewsLoading ? (
+          <div className="py-10 text-center text-xs text-slate-500">
+            Loading customer reviews...
+          </div>
+        ) : reviewsList.length === 0 ? (
+          <div className="py-10 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+            No customer reviews yet for this product.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {reviewsList.map((rev) => (
+              <div
+                key={rev.review_id}
+                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      {rev.reviewer_name}
                     </span>
-                  )}
+                    {rev.verified_purchase && (
+                      <span className="text-[10px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
+                        <Check className="w-3 h-3" /> Verified Purchase
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-slate-400">{rev.review_date_display}</span>
                 </div>
-                <span className="text-[10px] text-slate-400">{rev.date}</span>
-              </div>
 
-              <div className="flex items-center gap-1 text-amber-400">
-                {[...Array(rev.rating)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                ))}
-              </div>
+                <div className="flex items-center gap-1 text-amber-400">
+                  {[...Array(rev.rating_score)].map((_, i) => (
+                    <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                  ))}
+                </div>
 
-              <h4 className="font-bold text-slate-900 dark:text-white text-sm">{rev.title}</h4>
-              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{rev.comment}</p>
+                <h4 className="font-bold text-slate-900 dark:text-white text-sm">
+                  {rev.review_title}
+                </h4>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {rev.review_comment}
+                </p>
 
-              <div className="pt-2 flex items-center gap-4 text-[11px] text-slate-400">
-                <button
-                  onClick={() => {
-                    rev.helpful += 1;
-                    showToast('Feedback noted', 'Thank you for marking this review as helpful', 'info');
-                  }}
-                  className="flex items-center gap-1 hover:text-indigo-600 cursor-pointer"
-                >
-                  <ThumbsUp className="w-3.5 h-3.5" />
-                  <span>Helpful ({rev.helpful})</span>
-                </button>
+                {rev.admin_reply && (
+                  <div className="mt-2 p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50">
+                    <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                      Official Store Reply:
+                    </span>{' '}
+                    <span className="text-slate-700 dark:text-slate-300">{rev.admin_reply}</span>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Similar Products Recommendation Slider */}
@@ -826,9 +884,10 @@ export const ProductDetailsPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md cursor-pointer"
+                  disabled={isSubmittingReview}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold shadow-md cursor-pointer"
                 >
-                  Post Review
+                  {isSubmittingReview ? 'Posting...' : 'Post Review'}
                 </button>
               </div>
             </form>

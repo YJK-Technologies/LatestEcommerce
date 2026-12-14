@@ -47,8 +47,16 @@ import {fetchAllCouponsApi,insertCouponApi,updateCouponApi,deleteCouponApi,} fro
 import {fetchAllDeliveryCarriersApi,insertDeliveryCarrierApi,updateDeliveryCarrierApi,deleteDeliveryCarrierApi,} from '../services/deliveryCarrierService';
 import {fetchWishlistItemsApi,deleteWishlistItemApi,insertWishlistItemApi,} from '../services/wishlistService';
 import {updateUserAddInfoApi,fetchUserAddInfoApi,} from '../services/userAddInfoService';
-import {createOrderApi,fetchAllOrdersApi,updateOrderStatusApi,} from '../services/orderService';
+import {
+  createOrderApi,
+  fetchAllOrdersApi,
+  updateOrderStatusApi,
+} from '../services/orderService';
 import {fetchUserCustomerDetails,createCustomerAddressLink,} from '../services/addressService';
+import {
+  fetchOrderStatusMaster,
+  OrderStatusOption,
+} from '../services/attributeMasterService';
 import { resolveImageLocation } from "../services/imageLocationService";
 
 export function normalizeGalleryImage(rawImage: unknown): string {
@@ -135,6 +143,9 @@ interface ShopContextType {
   removeFromCart: (productId: string) => Promise<void>;
   updateQuantity: (productId: string, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
+  buyNowItem: CartItem | null;
+  startBuyNow: (item: CartItem) => void;
+  clearBuyNowItem: () => void;
   savedForLater: CartItem[];
   saveForLater: (productId: string) => Promise<void>;
   moveToCartFromSaved: (item: CartItem) => Promise<void>;
@@ -180,6 +191,7 @@ interface ShopContextType {
   // Orders
   orders: Order[];
   ordersLoading: boolean;
+  orderStatusOptions: OrderStatusOption[];
   refreshOrders: () => Promise<void>;
   placeOrder: (
   speed: 'Standard' | 'Express' | 'Scheduled',
@@ -196,7 +208,7 @@ interface ShopContextType {
 ) => Promise<Order | null>;
   cancelOrder: (orderId: string) => Promise<void>;
   returnOrder: (orderId: string) => void;
-  adminUpdateOrderStatus: (orderId: string, status: OrderStatus) => void;
+  adminUpdateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
 
   // Notifications
   notifications: NotificationItem[];
@@ -418,11 +430,15 @@ const GUEST_USER_FALLBACK: UserProfile = {
 };
 
 export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Navigation
+  // Navigation & Direct Buy Again / Buy Now State
   const [activeRoute, setActiveRoute] = useState<string>('home');
   const [routeParams, setRouteParams] = useState<Record<string, string>>({});
+  const [buyNowItem, setBuyNowItem] = useState<CartItem | null>(null);
 
   const navigate = (route: string, params: Record<string, string> = {}) => {
+    if (route !== 'checkout') {
+      setBuyNowItem(null);
+    }
     setActiveRoute(route);
     setRouteParams(params);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -431,6 +447,15 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore in iframe
     }
+  };
+
+  const startBuyNow = (item: CartItem) => {
+    setBuyNowItem(item);
+    navigate('checkout');
+  };
+
+  const clearBuyNowItem = () => {
+    setBuyNowItem(null);
   };
 
   // Registered Users & Authentication
@@ -1461,6 +1486,24 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
  // Orders & Transactions (Backend-driven)
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState<boolean>(false);
+  const [orderStatusOptions, setOrderStatusOptions] = useState<OrderStatusOption[]>([]);
+
+  // useEffect(() => {
+  //   if (!activeCompanyCode) return;
+
+  //   let isMounted = true;
+  //   fetchOrderStatusMaster(activeCompanyCode)
+  //     .then((list) => {
+  //       if (isMounted) setOrderStatusOptions(list);
+  //     })
+  //     .catch((err) => {
+  //       console.error('Failed to load order status master:', err);
+  //     });
+
+  //   return () => {
+  //     isMounted = false;
+  //   };
+  // }, [activeCompanyCode]);
 
   const buildTrackingSteps = (
     status: OrderStatus,
@@ -1534,11 +1577,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await fetchAllOrdersApi({
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
-        user_id: authUser.id,
+        user_id: isAdmin ? '' : authUser.id,
       });
 
       if (!res.success) return;
-
       const detailsByOrderId = new Map<string, Record<string, unknown>[]>();
       for (const d of res.details || []) {
         const oid = String(d.order_id || '').trim();
@@ -1649,9 +1691,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Orders
   useEffect(() => {
-    if (!activeCompanyCode || !activeLocationCode) return;
     refreshOrders();
-  }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode, allProducts.length, addresses.length]);
+  }, [isAuthenticated, isAdmin, authUser?.id, activeCompanyCode, activeLocationCode, allProducts.length, addresses.length]);
   const [transactions, setTransactions] =
     useState<PaymentTransaction[]>(initialTransactions);
 
@@ -1668,26 +1709,73 @@ const placeOrder = async (
       total_amount: number;
     }
   ): Promise<Order | null> => {
-    if (cart.length === 0) return null;
+    const isDirectBuyNow = Boolean(buyNowItem);
+    const checkoutItems: CartItem[] = buyNowItem ? [buyNowItem] : cart;
+    if (checkoutItems.length === 0) return null;
 
     const deliveryAddress =
       addresses.find((a) => a.id === selectedAddressId) || addresses[0];
 
-    const orderNumber = `YJK-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+    const currentYear = new Date().getFullYear();
+    const companyPrefix = String(activeCompanyCode || '').trim().toUpperCase();
+    const randomSuffix = Math.floor(10000 + Math.random() * 90000);
+    const orderNumber = companyPrefix
+      ? `${companyPrefix}-${currentYear}-${randomSuffix}`
+      : `${currentYear}-${randomSuffix}`;
     const isCod = paymentMethod.toLowerCase().includes('cash');
     const nowIso = new Date().toISOString();
     const estimatedDelivery =
       speed === 'Express' ? 'Tomorrow by 1:00 PM' : 'In 2–3 Business Days';
 
-    const finalSubtotal = backendSummary ? backendSummary.subtotal_amount : cartSubtotal;
-    const finalProductDiscount = backendSummary ? backendSummary.product_discount : cartDiscount;
+    const directSubtotal = checkoutItems.reduce(
+      (acc, item) => acc + item.product.originalPrice * item.quantity,
+      0
+    );
+    const directSellingSum = checkoutItems.reduce(
+      (acc, item) => acc + item.product.price * item.quantity,
+      0
+    );
+    const directProductDiscount = Math.max(0, directSubtotal - directSellingSum);
+    const directShipping =
+      directSellingSum > storeSettings.freeShippingThreshold ? 0 : 199;
+    const directTax = Math.round(directSellingSum * (storeSettings.gstRate / 100));
+    const directTotal = directSellingSum + directTax + directShipping;
+
+    const finalSubtotal = backendSummary
+      ? backendSummary.subtotal_amount
+      : isDirectBuyNow
+        ? directSubtotal
+        : cartSubtotal;
+    const finalProductDiscount = backendSummary
+      ? backendSummary.product_discount
+      : isDirectBuyNow
+        ? directProductDiscount
+        : cartDiscount;
     const finalCouponCode = backendSummary
       ? backendSummary.coupon_code || null
-      : appliedCoupon?.code || null;
-    const finalCouponDiscount = backendSummary ? backendSummary.coupon_discount : cartCouponDiscount;
-    const finalShipping = backendSummary ? backendSummary.shipping_fee : cartShipping;
-    const finalTax = backendSummary ? backendSummary.tax_amount : cartTax;
-    const finalTotal = backendSummary ? backendSummary.total_amount : cartGrandTotal;
+      : isDirectBuyNow
+        ? null
+        : appliedCoupon?.code || null;
+    const finalCouponDiscount = backendSummary
+      ? backendSummary.coupon_discount
+      : isDirectBuyNow
+        ? 0
+        : cartCouponDiscount;
+    const finalShipping = backendSummary
+      ? backendSummary.shipping_fee
+      : isDirectBuyNow
+        ? directShipping
+        : cartShipping;
+    const finalTax = backendSummary
+      ? backendSummary.tax_amount
+      : isDirectBuyNow
+        ? directTax
+        : cartTax;
+    const finalTotal = backendSummary
+      ? backendSummary.total_amount
+      : isDirectBuyNow
+        ? directTotal
+        : cartGrandTotal;
 
     try {
       const apiRes = await createOrderApi({
@@ -1715,7 +1803,7 @@ const placeOrder = async (
           location_code: activeLocationCode,
           created_by: authUser?.id || 'GUEST',
         },
-        items: cart.map((item) => ({
+        items: checkoutItems.map((item) => ({
           product_id: item.product.id,
           product_title: item.product.title,
           brand_name: item.product.brand || 'Standard',
@@ -1739,7 +1827,7 @@ const placeOrder = async (
         id: apiRes.order_id || 'ord-' + Date.now(),
         orderNumber,
         date: nowIso.replace('T', ' ').slice(0, 16),
-        items: [...cart],
+        items: [...checkoutItems],
         subtotal: finalSubtotal,
         discount: finalProductDiscount,
         couponDiscount: finalCouponDiscount,
@@ -1763,7 +1851,12 @@ const placeOrder = async (
       };
 
       setOrders((prev) => [newOrder, ...prev]);
-      clearCart();
+      if (isDirectBuyNow) {
+        setBuyNowItem(null);
+      } else {
+        clearCart();
+      }
+      await refreshOrders();
       return newOrder;
     } catch (err) {
       console.error('Error placing order:', err);
@@ -1850,28 +1943,36 @@ const placeOrder = async (
     showToast('Return Initiated', 'Doorstep pickup agent will inspect package', 'info');
   };
 
-  const adminUpdateOrderStatus = (orderId: string, status: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === orderId
-          ? {
-              ...o,
-              status,
-              paymentStatus: status === 'Refunded' ? 'Refunded' : o.paymentStatus,
-              trackingSteps: [
-                ...o.trackingSteps,
-                {
-                  status,
-                  date: 'Updated by Admin',
-                  completed: true,
-                  description: `Order status transitioned to "${status}" from Admin Operations Console.`,
-                },
-              ],
-            }
-          : o
-      )
-    );
-    showToast('Order Status Updated', `Order marked as ${status}`, 'success');
+  const adminUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
+    const targetOrder = orders.find((o) => o.id === orderId);
+    const nextPaymentStatus =
+      status === 'Refunded'
+        ? 'Refunded'
+        : status === 'Delivered' && targetOrder?.paymentStatus === 'Pending'
+          ? 'Paid'
+          : targetOrder?.paymentStatus || '';
+
+    try {
+      const res = await updateOrderStatusApi({
+        order_id: orderId,
+        order_status: status,
+        payment_status: nextPaymentStatus,
+        company_code: activeCompanyCode,
+        location_code: activeLocationCode,
+        modified_by: authUser?.id || 'ADMIN',
+      });
+
+      if (!res.success) {
+        showToast('Update Failed', res.message || 'Could not update order status', 'error');
+        return;
+      }
+
+      await refreshOrders();
+      showToast('Order Status Updated', `Order marked as ${status}`, 'success');
+    } catch (err) {
+      console.error('Error updating order status:', err);
+      showToast('Update Error', (err as Error).message || 'Failed to update order status', 'error');
+    }
   };
 
   // Notifications
@@ -1977,6 +2078,7 @@ const placeOrder = async (
       setWishlist([]);
       setWishlistIdMap({});
       setCart([]);
+      setBuyNowItem(null);
       setSavedForLater([]);
       setAddresses([]);
       setSelectedAddressId('');
@@ -3098,6 +3200,9 @@ const placeOrder = async (
         removeFromCart,
         updateQuantity,
         clearCart,
+        buyNowItem,
+        startBuyNow,
+        clearBuyNowItem,
         savedForLater,
         saveForLater,
         moveToCartFromSaved,
@@ -3133,6 +3238,7 @@ const placeOrder = async (
         setSelectedAddressId,
         orders,
         ordersLoading,
+        orderStatusOptions,
         refreshOrders,
         placeOrder,
         cancelOrder,

@@ -1,5 +1,5 @@
 //AdminCatalogModules.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   insertCategoryApi,
   updateCategoryApi,
@@ -10,9 +10,14 @@ import { apiRequest } from '../../services/apiClient';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Plus, Search, Download, Edit, Trash2, Eye, X, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, } from 'lucide-react';
-import { AdminProductGalleryTab, AdminProductHighlightsTab, AdminProductSpecsTab,
-  AdminProductColorsTab, AdminProductMeasurementsTab, } from './AdminProductSubModules';
+import { Plus, Search, Download, Edit, Trash2, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, } from 'lucide-react';
+import {
+  AdminProductGalleryTab,
+  AdminProductHighlightsTab,
+  AdminProductSpecsTab,
+  AdminProductColorsTab,
+  AdminProductMeasurementsTab,
+} from './AdminProductSubModules';
 import {
   fetchCountriesMaster,
   fetchStatusMaster,
@@ -24,6 +29,10 @@ import {
 } from '../../services/attributeMasterService';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { resolveImageLocation } from "../../services/imageLocationService";
+import {
+  fetchInventoryItemStockApi,
+  InventoryStockItem,
+} from '../../services/inventoryService';
 
 const PRODUCTS_PER_PAGE = 10;
 
@@ -508,11 +517,10 @@ export const AdminProductsModule: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 min-w-fit text-center px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                isActive
+              className={`flex-1 min-w-fit text-center px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${isActive
                   ? 'bg-indigo-600 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -2277,11 +2285,10 @@ export const AdminCategoriesModule: React.FC = () => {
                       {cat.name}
                     </h4>
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        isHidden
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${isHidden
                           ? "bg-slate-100 text-slate-500 dark:bg-slate-800"
                           : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
-                      }`}
+                        }`}
                     >
                       {cat.status || "Active"}
                     </span>
@@ -2822,8 +2829,8 @@ export const AdminSubcategoriesModule: React.FC = () => {
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${sub.status === 'Active'
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                            : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
                           }`}
                       >
                         {sub.status}
@@ -3435,33 +3442,141 @@ export const AdminBrandsModule: React.FC = () => {
   );
 };
 
+interface StoreSettingsShape {
+  userCompanyCode?: string;
+  companyCode?: string;
+  company_code?: string;
+  userLocationCode?: string;
+  locationCode?: string;
+  location_code?: string;
+}
+
+interface InventoryRowView {
+  id: string;
+  itemCode: string;
+  title: string;
+  brand: string;
+  category: string;
+  warehouse: string;
+  price: number;
+  stockCount: number;
+}
+
 export const AdminInventoryModule: React.FC = () => {
-  const { allProducts, adminUpdateProduct, formatPrice } = useShop();
-  const [filter, setFilter] = useState<'all' | 'low' | 'out'>('low');
-  const [search, setSearch] = useState('');
+  const {
+    allProducts,
+    adminUpdateProduct,
+    formatPrice,
+    storeSettings,
+    showToast,
+  } = useShop();
 
-  const lowStockCount = allProducts.filter((p) => p.stockCount > 0 && p.stockCount < 10).length;
-  const outStockCount = allProducts.filter((p) => p.stockCount === 0).length;
-  const totalValuation = allProducts.reduce((acc, p) => acc + p.price * p.stockCount, 0);
+  const settings = (storeSettings ?? {}) as StoreSettingsShape;
+  const companyCode =
+    settings.userCompanyCode ||
+    settings.companyCode ||
+    settings.company_code ||
+    INSERT_CONFIG.company_code;
+  const locationCode =
+    settings.userLocationCode ||
+    settings.locationCode ||
+    settings.location_code ||
+    INSERT_CONFIG.location_code;
 
-  const visible = allProducts.filter((p) => {
+  const [inventoryRows, setInventoryRows] = useState<InventoryRowView[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [search, setSearch] = useState<string>('');
+
+  const mapApiItemsToRows = useCallback(
+    (apiItems: InventoryStockItem[]): InventoryRowView[] => {
+      return apiItems.map((inv) => {
+        const matchedProduct = allProducts.find(
+          (p) =>
+            String(p.id ?? '').trim().toLowerCase() === inv.itemCode.toLowerCase() ||
+            String(p.title ?? '').trim().toLowerCase() === inv.itemName.toLowerCase()
+        );
+
+        return {
+          id: matchedProduct?.id ?? inv.itemCode,
+          itemCode: inv.itemCode,
+          title: inv.itemName || matchedProduct?.title || inv.itemCode,
+          brand: inv.brandName || matchedProduct?.brand || '—',
+          category: inv.categoryName || matchedProduct?.category || '—',
+          warehouse: inv.warehouse || '—',
+          price: inv.mrpPrice > 0 ? inv.mrpPrice : Number(matchedProduct?.price) || 0,
+          stockCount: inv.currentStock,
+        };
+      });
+    },
+    [allProducts]
+  );
+
+  const loadInventoryStock = useCallback(async () => {
+    if (!companyCode || !locationCode) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const apiItems = await fetchInventoryItemStockApi(companyCode, locationCode);
+      if (apiItems.length > 0) {
+        setInventoryRows(mapApiItemsToRows(apiItems));
+      } else {
+        setInventoryRows(
+          allProducts.map((p) => ({
+            id: p.id,
+            itemCode: String(p.id ?? ''),
+            title: String(p.title ?? ''),
+            brand: String(p.brand ?? '—'),
+            category: String(p.category ?? '—'),
+            warehouse: '—',
+            price: Number(p.price) || 0,
+            stockCount: Math.max(0, Number(p.stockCount) || 0),
+          }))
+        );
+      }
+    } catch (err) {
+      console.error('Failed to load inventory stock:', err);
+      showToast('Load Failed', 'Could not fetch inventory stock', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [companyCode, locationCode, mapApiItemsToRows, allProducts, showToast]);
+
+  useEffect(() => {
+    loadInventoryStock();
+  }, [loadInventoryStock]);
+
+  // const lowStockCount = inventoryRows.filter(
+  //   (p) => p.stockCount > 0 && p.stockCount < 10
+  // ).length;
+
+  const lowStockCount = inventoryRows.filter(
+    (p) => p.stockCount < 10
+  ).length;
+
+  const outStockCount = inventoryRows.filter((p) => p.stockCount === 0).length;
+  const totalValuation = inventoryRows.reduce(
+    (acc, p) => acc + p.price * p.stockCount,
+    0
+  );
+
+  const visible = inventoryRows.filter((p) => {
     if (filter === 'low' && p.stockCount >= 10) return false;
     if (filter === 'out' && p.stockCount > 0) return false;
     if (search.trim()) {
-      const q = search.toLowerCase();
-      return p.title.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q);
+      const q = search.trim().toLowerCase();
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q) ||
+        p.itemCode.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
     }
     return true;
   });
-
-  const adjustStock = (product: Product, nextStock: number) => {
-    const safeStock = Math.max(0, nextStock);
-    adminUpdateProduct({
-      ...product,
-      stockCount: safeStock,
-      inStock: safeStock > 0,
-    });
-  };
 
   return (
     <div className="space-y-5">
@@ -3496,33 +3611,46 @@ export const AdminInventoryModule: React.FC = () => {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: 'low', label: `Needs Attention (< 10)` },
-            { id: 'out', label: 'Out of Stock' },
-            { id: 'all', label: `All Inventory (${allProducts.length})` },
+            { id: 'all' as const, label: `All Inventory (${inventoryRows.length})` },
+            { id: 'low' as const, label: 'Needs Attention (< 10)' },
+            { id: 'out' as const, label: 'Out of Stock' },
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setFilter(tab.id as 'all' | 'low' | 'out')}
+              type="button"
+              onClick={() => setFilter(tab.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${filter === tab.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter SKU..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
-          />
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter SKU, item, or brand..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={loadInventoryStock}
+            disabled={loading}
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer disabled:opacity-50"
+            title="Refresh Inventory"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 
@@ -3533,13 +3661,19 @@ export const AdminInventoryModule: React.FC = () => {
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3 px-4">Product</th>
                 <th className="py-3 px-4">Department</th>
-                <th className="py-3 px-4">Unit Value</th>
-                <th className="py-3 px-4">Current Stock</th>
-                <th className="py-3 px-4 text-right">Quick Restock</th>
+                <th className="py-3 px-4">Warehouse</th>
+                <th className="py-3 px-4 text-right">Unit Value</th>
+                <th className="py-3 px-4 text-right">Current Stock</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {visible.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
+                    Loading inventory stock...
+                  </td>
+                </tr>
+              ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     All SKUs in this view are adequately stocked.
@@ -3547,37 +3681,22 @@ export const AdminInventoryModule: React.FC = () => {
                 </tr>
               ) : (
                 visible.slice(0, 30).map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.itemCode} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                       <div className="line-clamp-1 max-w-xs">{p.title}</div>
-                      <span className="text-[11px] text-slate-500 font-normal">{p.brand}</span>
+                      <span className="text-[11px] text-slate-500 font-normal">
+                        {p.brand} · <span className="font-mono">{p.itemCode}</span>
+                      </span>
                     </td>
                     <td className="py-3 px-4 text-slate-500">{p.category}</td>
-                    <td className="py-3 px-4 tabular-nums font-semibold">
+                    <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-300">
+                      {p.warehouse}
+                    </td>
+                    <td className="py-3 px-4 text-right tabular-nums font-semibold">
                       {formatPrice(p.price)}
                     </td>
-                    <td className="py-3 px-4">
-                      <input
-                        type="number"
-                        min={0}
-                        value={p.stockCount}
-                        onChange={(e) => adjustStock(p, Number(e.target.value))}
-                        className="w-20 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold tabular-nums"
-                      />
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        onClick={() => adjustStock(p, p.stockCount + 10)}
-                        className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
-                      >
-                        +10 Restock
-                      </button>
-                      <button
-                        onClick={() => adjustStock(p, p.stockCount + 25)}
-                        className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-bold cursor-pointer"
-                      >
-                        +25
-                      </button>
+                    <td className="py-3 px-4 text-right tabular-nums font-bold text-slate-900 dark:text-white">
+                      {p.stockCount}
                     </td>
                   </tr>
                 ))

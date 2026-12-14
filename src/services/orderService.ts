@@ -148,3 +148,96 @@ export async function updateOrderStatusApi(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export interface OrderTrackingStepRow {
+  tracking_step_id: number;
+  order_id: string;
+  tracking_status: string;
+  tracking_date_display: string;
+  is_completed: boolean;
+  tracking_description: string;
+  tracking_sequence: number;
+  company_code?: string;
+  location_code?: string;
+  created_by?: string;
+  created_date?: string;
+}
+
+export async function fetchOrderTrackingStepsApi(payload: {
+  order_id?: string;
+  company_code: string;
+  location_code: string;
+}): Promise<OrderTrackingStepRow[]> {
+  const res = await apiRequest<{
+    success?: boolean;
+    data?: Record<string, unknown>[];
+  }>("/order_tracking_stepsGetAll", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  return rows.map((r) => ({
+    tracking_step_id: Number(r.tracking_step_id) || 0,
+    order_id: String(r.order_id || "").trim(),
+    tracking_status: String(r.tracking_status || "").trim(),
+    tracking_date_display: String(r.tracking_date_display || "").trim(),
+    is_completed:
+      r.is_completed === true ||
+      r.is_completed === 1 ||
+      String(r.is_completed || "").trim() === "1",
+    tracking_description: String(r.tracking_description || "").trim(),
+    tracking_sequence: Number(r.tracking_sequence) || 1,
+    company_code: String(r.company_code || "").trim(),
+    location_code: String(r.location_code || "").trim(),
+    created_by: String(r.created_by || "").trim(),
+    created_date: r.created_date ? String(r.created_date) : "",
+  }));
+}
+
+export async function searchOrdersApi(payload: {
+  search_text?: string;
+  order_status?: string;
+  company_code: string;
+  location_code: string;
+  user_id?: string;
+}): Promise<{
+  success: boolean;
+  headers: Record<string, unknown>[];
+  details: Record<string, unknown>[];
+}> {
+  const res = await apiRequest<{
+    success?: boolean;
+    data?: Record<string, unknown>[];
+  }>("/ordersSearch", {
+    method: "POST",
+    requiresAuth: false,
+    body: JSON.stringify(payload),
+  });
+
+  const rows = Array.isArray(res?.data) ? res.data : [];
+  const seenOrders = new Set<string>();
+  const headers: Record<string, unknown>[] = [];
+  const details: Record<string, unknown>[] = [];
+
+  for (const row of rows) {
+    const orderId = String(row.order_id || "").trim();
+    if (!orderId) continue;
+
+    if (!seenOrders.has(orderId)) {
+      seenOrders.add(orderId);
+      headers.push(row);
+    }
+
+    if (row.product_id && String(row.product_id).trim() !== "") {
+      details.push(row);
+    }
+  }
+
+  return {
+    success: Boolean(res?.success),
+    headers,
+    details,
+  };
+}

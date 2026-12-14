@@ -10,6 +10,10 @@ import { getOfferCampaignsApi, insertOfferCampaignApi, updateOfferCampaignApi, d
 import { fetchOrderStatusMaster, OrderStatusOption } from '../../services/attributeMasterService';
 import { searchOrdersApi } from '../../services/orderService';
 import {fetchEcommerceCustomersApi,searchEcommerceCustomersApi,updateECMembershipTierApi,EcommerceCustomerItem,} from '../../services/customerService';
+import {
+  fetchCodeGenerationApi,
+  CodeGenerationType,
+} from '../../services/numberSeriesService';
 
 
 export const AdminOrdersModule: React.FC = () => {
@@ -646,6 +650,7 @@ export const AdminCouponsModule: React.FC = () => {
   const {
     couponsList,
     categoriesList,
+    storeSettings,
     adminAddCoupon,
     adminUpdateCoupon,
     adminToggleCoupon,
@@ -653,8 +658,38 @@ export const AdminCouponsModule: React.FC = () => {
     formatPrice,
   } = useShop();
 
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      ?.userCompanyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string })?.companyCode ||
+    (storeSettings as { company_code?: string })?.company_code ||
+    INSERT_CONFIG.company_code;
+
+  const [codeGeneration, setCodeGeneration] = useState<CodeGenerationType>('Auto');
+  const [isLoadingCodeGen, setIsLoadingCodeGen] = useState<boolean>(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCode, setEditingCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!companyCode) return;
+    let isMounted = true;
+    setIsLoadingCodeGen(true);
+
+    fetchCodeGenerationApi(companyCode, 'Coupons Code')
+      .then((mode) => {
+        if (isMounted) setCodeGeneration(mode);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingCodeGen(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
+
+  const isAutoCode = codeGeneration === 'Auto';
+  const isCodeDisabled = Boolean(editingCode) || isAutoCode || isLoadingCodeGen;
 
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
@@ -706,9 +741,10 @@ export const AdminCouponsModule: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !categoryId) return;
+    if (!editingCode && !isAutoCode && !code.trim()) return;
 
     const payload = {
-      code: code.trim().toUpperCase(),
+      code: editingCode ? editingCode : isAutoCode ? '' : code.trim().toUpperCase(),
       title: title.trim(),
       category: categoryId,
       ...(discountType === 'percent'
@@ -839,14 +875,26 @@ export const AdminCouponsModule: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Coupon Code</label>
+                  <label className="font-semibold block mb-1">
+                    Coupon Code{!editingCode && !isAutoCode ? ' *' : ''}
+                  </label>
                   <input
                     type="text"
-                    disabled
-                    readOnly
-                    value={code}
-                    placeholder="Auto-generated"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase disabled:opacity-60 cursor-not-allowed"
+                    required={!editingCode && !isAutoCode}
+                    disabled={isCodeDisabled}
+                    readOnly={isCodeDisabled}
+                    value={editingCode ? code : isAutoCode ? '' : code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder={
+                      editingCode
+                        ? ''
+                        : isLoadingCodeGen
+                          ? 'Checking...'
+                          : isAutoCode
+                            ? 'Auto-generated'
+                            : 'e.g. SAVE20'
+                    }
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </div>
                 <div>

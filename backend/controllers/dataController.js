@@ -7,6 +7,9 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const dbConfig = require("../config/dbConfig.js");
+const transporter = require("../mailer");
+const otpStorage = {};
+const generateOTP = () => Math.floor(1000 + Math.random() * 9000).toString();
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
@@ -274,6 +277,118 @@ const logoutUser = async (req, res) => {
   }
 };
 
+// Code added by SakthiGanesh J on 14-12-2026
+const sendOTP = async (email, otp, storeName = "YJK Store") => {
+  const mailOptions = {
+    from: "alert@yjktechnologies.com",
+    to: email,
+    subject: `${storeName} - Password Reset OTP`,
+    text: `Your password reset verification code is: ${otp}. This code expires in 5 minutes.`,
+  };
+  await transporter.sendMail(mailOptions);
+};
+
+const forgetPassword = async (req, res) => {
+  const { email_id, company_code = "", store_name = "YJK Store" } = req.body;
+  const cleanEmail = String(email_id || "").trim().toLowerCase();
+
+  if (!cleanEmail) {
+    return res.status(400).json({ success: false, message: "Email address is required." });
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool
+      .request()
+      .input("mode", sql.NVarChar, "VE")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("email_id", sql.NVarChar, cleanEmail)
+      .query(
+  `EXEC sp_user_info_hdr @mode, @company_code, '', '', '', '', '', '', '', '', @email_id, '', '', '', '', '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+);
+
+    if (result.recordset.length > 0) {
+      const otp = generateOTP();
+      await sendOTP(cleanEmail, otp, store_name);
+
+      otpStorage[cleanEmail] = {
+        otp,
+        expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
+        verified: false,
+      };
+
+      return res.status(200).json({
+        success: true,
+        message: "4-digit verification code sent to your email.",
+      });
+    }
+
+    return res.status(404).json({ success: false, message: "Email address not found." });
+  } catch (error) {
+    console.error("Error in forgetPassword:", error);
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Unable to send OTP.",
+    });
+  }
+};
+
+const verifyOtp = (req, res) => {
+  const { email_id, enteredOtp } = req.body;
+  const cleanEmail = String(email_id || "").trim().toLowerCase();
+  const record = otpStorage[cleanEmail];
+
+  if (!record) {
+    return res.status(401).json({ success: false, message: "OTP not requested or expired." });
+  }
+  if (Date.now() > record.expiresAt) {
+    delete otpStorage[cleanEmail];
+    return res.status(401).json({ success: false, message: "OTP has expired. Please request a new one." });
+  }
+  if (record.otp !== String(enteredOtp || "").trim()) {
+    return res.status(401).json({ success: false, message: "Invalid OTP." });
+  }
+
+  otpStorage[cleanEmail].verified = true;
+  return res.status(200).json({ success: true, message: "OTP verified successfully." });
+};
+
+const Passwords = async (req, res) => {
+  const { email_id, user_password, company_code = "" } = req.body;
+  const cleanEmail = String(email_id || "").trim().toLowerCase();
+  const record = otpStorage[cleanEmail];
+
+  if (!record || !record.verified) {
+    return res.status(403).json({
+      success: false,
+      message: "Please verify your OTP before resetting password.",
+    });
+  }
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    await pool
+      .request()
+      .input("mode", sql.NVarChar, "UP")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("email_id", sql.NVarChar, cleanEmail)
+      .input("user_password", sql.NVarChar, String(user_password || "").trim())
+      .query(
+  `EXEC sp_user_info_hdr @mode, @company_code, '', '', '', '', @user_password, '', '', '', @email_id, '', '', '', '', '', '', 'SELF_RESET', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
+);
+
+    delete otpStorage[cleanEmail];
+    return res.status(200).json({ success: true, message: "Password updated successfully." });
+  } catch (err) {
+    console.error("Error in Passwords:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Error updating password.",
+    });
+  }
+};
+
+// Code ended by SakthiGanesh J on 14-12-2026
 // Code added by Dinesh Gokul on 02-12-2026
 const brandsInsert = async (req, res) => {
   const { brand_name, primary_category, origin_country, product_count, is_featured, brand_status, company_code, location_code, created_by } = req.body;
@@ -7718,6 +7833,9 @@ module.exports = {
   loginWithEmail,
   refreshTokenHandler,
   logoutUser,
+  forgetPassword,
+  verifyOtp,
+  Passwords,
   brandsInsert,
   brandsUpdate,
   brandsDelete,

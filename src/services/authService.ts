@@ -292,3 +292,63 @@ export async function logoutUserApi(payload: LogoutUserPayload = {}): Promise<vo
     clearSessionTokens();
   }
 }
+
+//Forgot pass
+export async function forgotPasswordSendOtpApi(payload: {
+  email_id: string;
+  company_code: string;
+  store_name?: string;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await apiRequest<{ success?: boolean; message?: string }>("/forgetPassword", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify(payload),
+    });
+    return {
+      success: res?.success !== false,
+      message: res?.message || "OTP sent to your email.",
+    };
+  } catch (err: any) {
+    return { success: false, message: err?.message || "Failed to send OTP." };
+  }
+}
+
+export async function forgotPasswordVerifyOtpApi(payload: {
+  email_id: string;
+  enteredOtp: string;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await apiRequest<{ success?: boolean; message?: string }>("/verify-otp", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify(payload),
+    });
+    return {
+      success: res?.success !== false,
+      message: res?.message || "OTP verified.",
+    };
+  } catch (err: any) {
+    return { success: false, message: err?.message || "Invalid OTP." };
+  }
+}
+
+export async function forgotPasswordResetApi(payload: {
+  email_id: string;
+  user_password: string;
+  company_code: string;
+}): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await apiRequest<{ success?: boolean; message?: string }>("/Passwords", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify(payload),
+    });
+    return {
+      success: res?.success !== false,
+      message: res?.message || "Password updated successfully.",
+    };
+  } catch (err: any) {
+    return { success: false, message: err?.message || "Failed to update password." };
+  }
+}

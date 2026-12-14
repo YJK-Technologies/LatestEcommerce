@@ -3,7 +3,7 @@ const express = require("express");
 const rateLimit = require("express-rate-limit");
 const dataController = require("../controllers/dataController");
 const { verifyToken, requireRole } = require("../middleware/authMiddleware");
-
+const otpStorage = {}; // { [email]: { otp, expiresAt, verified } }
 const router = express.Router();
 
 const loginLimiter = rateLimit({
@@ -17,6 +17,9 @@ const loginLimiter = rateLimit({
 router.post("/loginWithEmail", loginLimiter, dataController.loginWithEmail);
 router.post("/refreshToken", dataController.refreshTokenHandler);
 router.post("/logoutUser", dataController.logoutUser);
+router.post("/forgetPassword", dataController.forgetPassword);
+router.post("/verify-otp", dataController.verifyOtp);
+router.post("/Passwords", dataController.Passwords);
 router.post("/getCategoriesMaster", dataController.getCategoriesMaster);
 router.post("/brandsInsert", dataController.brandsInsert);
 router.post("/brandsUpdate", dataController.brandsUpdate);

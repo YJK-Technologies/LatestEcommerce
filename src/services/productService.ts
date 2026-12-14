@@ -100,6 +100,10 @@ export interface ProductSearchRow {
   delivery_estimate?: string;
   product_description?: string;
   tag_name?: string;
+  rating?: number | string;
+  avg_rating?: number | string;
+  reviews_count?: number | string;
+  reviewsCount?: number | string;
 }
 
 type SearchProductsApiResponse =
@@ -193,8 +197,8 @@ export function mapProductRow(row: ProductSearchRow, index = 0): Product {
     price,
     originalPrice: mrp,
     discount,
-    rating: 4.8,
-    reviewsCount: 0,
+    rating: Number(row.rating ?? row.avg_rating ?? 0) || 0,
+    reviewsCount: Number(row.reviews_count ?? row.reviewsCount ?? 0) || 0,
     inStock,
     stockCount,
     isBestSeller: Boolean(row.is_best_seller),

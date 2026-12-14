@@ -8007,6 +8007,25 @@ const searchStorefrontFaqs = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const getCodeGeneration = async (req, res) => {
+  const { company_code, Screen_Type } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("Screen_Type", sql.NVarChar, Screen_Type || "")
+      .query(
+        "DECLARE @out VARCHAR(100); EXEC sp_numberseries_test 'CG',@company_code,@Screen_Type,NULL,NULL,0,0,0,'','','Active','','','','',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,@out OUTPUT"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in getCodeGeneration:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul On 14-12-2026 
 //Code Added By SakthiGanesh J On 14-12-2026 
 const getState = async (req, res) => {
@@ -8344,5 +8363,6 @@ module.exports = {
   updateFaq,
   deleteFaq,
   searchFaqs,
-  searchStorefrontFaqs
+  searchStorefrontFaqs,
+  getCodeGeneration
 };

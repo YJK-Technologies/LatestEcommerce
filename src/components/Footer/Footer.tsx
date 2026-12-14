@@ -148,7 +148,7 @@ const { navigate, showToast, storeSettings } = useShop();
   };
 
   return (
-    <footer className="bg-slate-950 text-slate-400 text-xs border-t border-slate-800 transition-colors">
+    <footer className="bg-slate-950 text-slate-400 text-xs border-t border-slate-800 transition-colors pb-24 md:pb-10">
       {/* Back to Top */}
       <button
         onClick={scrollToTop}

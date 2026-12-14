@@ -7986,6 +7986,27 @@ const searchFaqs = async (req, res) => {
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
+
+const searchStorefrontFaqs = async (req, res) => {
+  const { search_text, faq_category, company_code, location_code } = req.body;
+  try {
+    const pool = await connection.connectToDatabase();
+    const result = await pool
+      .request()
+      .input("faq_category", sql.NVarChar, faq_category || "")
+      .input("search_text", sql.NVarChar, search_text || "")
+      .input("company_code", sql.NVarChar, company_code || "")
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(
+        "EXEC sp_faqs 'SF','',@faq_category,@search_text,'',0,1,@company_code,@location_code,'',NULL,'',NULL"
+      );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error in searchStorefrontFaqs:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
 //Code ended By Dinesh Gokul On 14-12-2026 
 //Code Added By SakthiGanesh J On 14-12-2026 
 const getState = async (req, res) => {
@@ -8322,5 +8343,6 @@ module.exports = {
   insertFaq,
   updateFaq,
   deleteFaq,
-  searchFaqs
+  searchFaqs,
+  searchStorefrontFaqs
 };

@@ -910,7 +910,7 @@ export const Header: React.FC = () => {
 
             {categoriesList
               .filter((c) => c.status !== 'Hidden')
-              .slice(0, 9)
+              .slice(0, 10)
               .map((cat) => (
                 <button
                   key={cat.id || cat.slug}
@@ -927,7 +927,7 @@ export const Header: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
+            {/* <button
               type="button"
               onClick={() => navigate('offers')}
               className="flex items-center gap-1 text-amber-600 dark:text-amber-400 hover:underline cursor-pointer whitespace-nowrap"
@@ -935,7 +935,7 @@ export const Header: React.FC = () => {
               <Percent className="w-3.5 h-3.5" />
               <span>Festival Offers</span>
             </button>
-            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-slate-300 dark:text-slate-700">|</span> */}
             <button
               type="button"
               onClick={() => navigate('admin')}

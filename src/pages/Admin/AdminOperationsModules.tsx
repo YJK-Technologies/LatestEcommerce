@@ -38,6 +38,7 @@ import {
   fetchReturnStatusMaster,
   ReturnStatusOption,
   fetchFaqCategoryMaster,
+  fetchStateMaster,
 } from '../../services/attributeMasterService';
 import {
   PaymentTransactionRecord,
@@ -2865,6 +2866,29 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   const [whiteGlove, setWhiteGlove] = useState(false);
   const [codAvailable, setCodAvailable] = useState(true);
 
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [stateOptions, setStateOptions] = useState<Array<{ value: string; label: string }>>([]);
+
+  useEffect(() => {
+    if (!companyCode) return;
+    let active = true;
+    const loadStates = async () => {
+      setStatesLoading(true);
+      try {
+        const list = await fetchStateMaster(companyCode);
+        if (!active) return;
+        setStateOptions(list);
+      } finally {
+        if (active) setStatesLoading(false);
+      }
+    };
+
+    loadStates();
+    return () => {
+      active = false;
+    };
+  }, [companyCode]);
+
   const loadPincodes = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -2885,7 +2909,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
     setEditingId(null);
     setPincode('');
     setCityName('');
-    setStateName('');
+    setStateName(stateOptions[0]?.value || '');
     setExpressAir(true);
     setWhiteGlove(false);
     setCodAvailable(true);
@@ -2985,10 +3009,11 @@ export const AdminServiceablePincodesModule: React.FC = () => {
 
   const renderBadge = (enabled: boolean) => (
     <span
-      className={`px-2 py-0.5 rounded text-[10px] font-bold ${enabled
-        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-        }`}
+      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+        enabled
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+      }`}
     >
       {enabled ? 'Yes' : 'No'}
     </span>
@@ -3136,15 +3161,25 @@ export const AdminServiceablePincodesModule: React.FC = () => {
                 </div>
                 <div>
                   <label className="font-semibold block mb-1">State *</label>
-                  <input
-                    type="text"
+                  <select
                     required
-                    disabled={isSaving}
+                    disabled={isSaving || statesLoading || stateOptions.length === 0}
                     value={stateName}
                     onChange={(e) => setStateName(e.target.value)}
-                    placeholder="e.g. Tamil Nadu"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                  />
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                  >
+                    {statesLoading ? (
+                      <option value="">Loading states...</option>
+                    ) : stateOptions.length === 0 ? (
+                      <option value="">No states available</option>
+                    ) : (
+                      stateOptions.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
               </div>
 
@@ -3203,7 +3238,13 @@ export const AdminServiceablePincodesModule: React.FC = () => {
                   disabled={isSaving}
                   className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
-                  {isSaving ? 'Saving...' : editingId !== null ? 'Update Pincode' : 'Add Pincode'}
+                  {isSaving
+                    ? editingId !== null
+                      ? 'Updating...'
+                      : 'Saving...'
+                    : editingId !== null
+                      ? 'Update Pincode'
+                      : 'Save Pincode'}
                 </button>
               </div>
             </form>

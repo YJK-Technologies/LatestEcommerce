@@ -155,3 +155,32 @@ export async function deleteFaqApi(
     message: res?.message || 'FAQ deleted successfully',
   };
 }
+
+export async function searchStorefrontFaqsApi(
+  payload: FaqSearchPayload
+): Promise<FaqItem[]> {
+  const res = await apiRequest<unknown>('/searchStorefrontFaqs', {
+    method: 'POST',
+    body: JSON.stringify({
+      search_text: (payload.search_text || '').trim(),
+      faq_category: (payload.faq_category || '').trim(),
+      company_code: payload.company_code.trim(),
+      location_code: payload.location_code.trim(),
+    }),
+  });
+
+  return extractRows(res).map((row) => ({
+    faq_id: String(row.faq_id || '').trim(),
+    faq_category: String(row.faq_category || '').trim(),
+    question_text: String(row.question_text || '').trim(),
+    answer_text: String(row.answer_text || '').trim(),
+    display_order: Number(row.display_order) || 1,
+    is_active:
+      row.is_active === true ||
+      row.is_active === 1 ||
+      String(row.is_active ?? '').trim().toLowerCase() === 'true' ||
+      String(row.is_active ?? '').trim() === '1',
+    company_code: String(row.company_code || '').trim(),
+    location_code: String(row.location_code || '').trim(),
+  }));
+}

@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { faqs } from '../../data/faqs';
+import { INSERT_CONFIG } from '../../config/insertConfig';
+import {
+  fetchFaqCategoryMaster,
+  AttributeOption,
+} from '../../services/attributeMasterService';
+import { FaqItem, searchStorefrontFaqsApi } from '../../services/faqService';
 import {
   HelpCircle,
   MessageSquare,
@@ -13,6 +18,7 @@ import {
   CheckCircle2,
   Clock,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
 
 interface ChatMessage {
@@ -23,13 +29,89 @@ interface ChatMessage {
 }
 
 export const SupportPage: React.FC = () => {
-  const { userProfile, orders, showToast } = useShop();
+  const { userProfile, orders, showToast, storeSettings } = useShop();
 
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      ?.userCompanyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string })?.companyCode ||
+    (storeSettings as { company_code?: string })?.company_code ||
+    INSERT_CONFIG.company_code;
+
+  const locationCode =
+    (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
+      ?.userLocationCode ||
+    (storeSettings as { locationCode?: string; location_code?: string })?.locationCode ||
+    (storeSettings as { location_code?: string })?.location_code ||
+    INSERT_CONFIG.location_code;
+
+  const [faqCategoryOptions, setFaqCategoryOptions] = useState<AttributeOption[]>([]);
+  const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
+  const [faqsLoading, setFaqsLoading] = useState<boolean>(true);
   const [activeFaqCategory, setActiveFaqCategory] = useState<string>('All');
   const [faqSearch, setFaqSearch] = useState('');
-  const [expandedFaq, setExpandedFaq] = useState<string | null>(faqs[0].id);
+  const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
+  const prevCategoryRef = useRef<string>('All');
 
-  // Live Chat Simulation State
+  // Load FAQ Category attribute tabs from backend
+  useEffect(() => {
+    if (!companyCode) return;
+    let isMounted = true;
+
+    fetchFaqCategoryMaster(companyCode)
+      .then((list) => {
+        if (isMounted) setFaqCategoryOptions(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load FAQ categories:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
+
+  const runFaqSearch = useCallback(
+    async (searchText: string, categoryVal: string) => {
+      if (!companyCode || !locationCode) return;
+      setFaqsLoading(true);
+      try {
+        const list = await searchStorefrontFaqsApi({
+          search_text: searchText.trim(),
+          faq_category: categoryVal === 'All' ? '' : categoryVal,
+          company_code: companyCode,
+          location_code: locationCode,
+        });
+        setFaqItems(list);
+        setExpandedFaq((prev) =>
+          prev && list.some((item) => item.faq_id === prev)
+            ? prev
+            : list[0]?.faq_id || null
+        );
+      } catch (err) {
+        console.error('Failed to load storefront FAQs:', err);
+        setFaqItems([]);
+      } finally {
+        setFaqsLoading(false);
+      }
+    },
+    [companyCode, locationCode]
+  );
+
+  // Instant backend search on mount or tab switch; 250ms debounce for live typing
+  useEffect(() => {
+    const categoryChanged = prevCategoryRef.current !== activeFaqCategory;
+    prevCategoryRef.current = activeFaqCategory;
+    const delay = categoryChanged || !faqSearch.trim() ? 0 : 250;
+
+    const timer = setTimeout(() => {
+      runFaqSearch(faqSearch, activeFaqCategory);
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [faqSearch, activeFaqCategory, runFaqSearch]);
+
+  // Live Chat Simulation State (preserved for future use)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       id: 'msg-1',
@@ -41,27 +123,13 @@ export const SupportPage: React.FC = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
-  // Support Ticket Form State
+  // Support Ticket Form State (preserved for future use)
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketCategory, setTicketCategory] = useState('Order & Delivery Queries');
   const [ticketMessage, setTicketMessage] = useState('');
   const [ticketSubmitted, setTicketSubmitted] = useState(false);
 
-  const categoriesList = ['All', 'Orders & Tracking', 'Returns & Refunds', 'Payments & Offers', 'Authenticity & Warranty'];
-
-  const filteredFaqs = faqs.filter((faq) => {
-    if (activeFaqCategory !== 'All' && faq.category !== activeFaqCategory) {
-      return false;
-    }
-    if (faqSearch.trim()) {
-      const q = faqSearch.toLowerCase();
-      return (
-        faq.question.toLowerCase().includes(q) ||
-        faq.answer.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const categoriesList = ['All', ...faqCategoryOptions.map((opt) => opt.value)];
 
   const handleSendMessage = (textToSend?: string) => {
     const text = textToSend || inputMessage;
@@ -141,13 +209,14 @@ export const SupportPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left: FAQs Accordion (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Category Tabs */}
+        {/* FAQs Accordion (Full Width) */}
+        <div className="lg:col-span-12 space-y-6">
+          {/* Category Tabs (Dynamic FAQ Category Attribute Master) */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
             {categoriesList.map((cat) => (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setActiveFaqCategory(cat)}
                 className={`px-3.5 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   activeFaqCategory === cat
@@ -162,35 +231,67 @@ export const SupportPage: React.FC = () => {
 
           {/* FAQ Accordion List */}
           <div className="space-y-3">
-            {filteredFaqs.map((faq) => {
-              const isExpanded = expandedFaq === faq.id;
-              return (
-                <div
-                  key={faq.id}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs"
-                >
+            {faqsLoading ? (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+                <span>Loading FAQs...</span>
+              </div>
+            ) : faqItems.length === 0 ? (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 space-y-2">
+                <HelpCircle className="w-7 h-7 text-slate-400 mx-auto" />
+                <p>No FAQs found for this category or search query.</p>
+                {(faqSearch.trim() || activeFaqCategory !== 'All') && (
                   <button
-                    onClick={() => setExpandedFaq(isExpanded ? null : faq.id)}
-                    className="w-full p-4 text-left flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-slate-900 dark:text-white cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    type="button"
+                    onClick={() => {
+                      setFaqSearch('');
+                      setActiveFaqCategory('All');
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer"
                   >
-                    <span>{faq.question}</span>
-                    {isExpanded ? (
-                      <ChevronUp className="w-4 h-4 text-indigo-600 shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
-                    )}
+                    Show All FAQs
                   </button>
-                  {isExpanded && (
-                    <div className="px-4 pb-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-slate-800/50 pt-3">
-                      {faq.answer}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                )}
+              </div>
+            ) : (
+              faqItems.map((faq) => {
+                const isExpanded = expandedFaq === faq.faq_id;
+                return (
+                  <div
+                    key={faq.faq_id}
+                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedFaq(isExpanded ? null : faq.faq_id)}
+                      className="w-full p-4 text-left flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-slate-900 dark:text-white cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="truncate sm:whitespace-normal">{faq.question_text}</span>
+                        {activeFaqCategory === 'All' && faq.faq_category && (
+                          <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 text-[10px] font-semibold shrink-0">
+                            {faq.faq_category}
+                          </span>
+                        )}
+                      </div>
+                      {isExpanded ? (
+                        <ChevronUp className="w-4 h-4 text-indigo-600 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                      )}
+                    </button>
+                    {isExpanded && (
+                      <div className="px-4 pb-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-slate-800/50 pt-3 whitespace-pre-line">
+                        {faq.answer_text}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
 
-          {/* Submit Support Ticket Card */}
+          {/* Submit Support Ticket Card (Commented out for later use)
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2">
               Generate a Concierge Support Ticket
@@ -257,12 +358,12 @@ export const SupportPage: React.FC = () => {
               </form>
             )}
           </div>
+          */}
         </div>
 
-        {/* Right: Live Concierge Chat Simulation (5 cols) */}
+        {/* Right: Live Concierge Chat Simulation (Commented out for later use)
         <div className="lg:col-span-5">
           <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xl sticky top-28 flex flex-col h-[560px]">
-            {/* Chat Header */}
             <div className="p-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-indigo-400">
@@ -278,7 +379,6 @@ export const SupportPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Action Chips */}
             <div className="p-2.5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 flex gap-1.5 overflow-x-auto text-[10px]">
               {['Track my order', 'Return policy', 'Apply coupon', 'Delivery times'].map((prompt, i) => (
                 <button
@@ -291,7 +391,6 @@ export const SupportPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Chat Body */}
             <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs bg-slate-50/50 dark:bg-slate-950/30">
               {chatMessages.map((msg) => (
                 <div
@@ -323,7 +422,6 @@ export const SupportPage: React.FC = () => {
               )}
             </div>
 
-            {/* Chat Input */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -348,6 +446,7 @@ export const SupportPage: React.FC = () => {
             </form>
           </div>
         </div>
+        */}
       </div>
     </div>
   );

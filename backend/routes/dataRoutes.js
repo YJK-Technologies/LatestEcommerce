@@ -297,6 +297,7 @@ router.post("/deleteFaq", dataController.deleteFaq);
 router.post("/getState", dataController.getState);
 router.post("/getEcommerceInventoryCards", dataController.getEcommerceInventoryCards);
 router.post("/searchFaqs", dataController.searchFaqs);
+router.post("/searchStorefrontFaqs", dataController.searchStorefrontFaqs);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

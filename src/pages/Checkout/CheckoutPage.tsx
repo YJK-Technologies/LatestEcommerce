@@ -40,7 +40,7 @@ import {
   CountryOption,
 } from '../../services/attributeMasterService';
 import { fetchSuggestedCouponsApi } from '../../services/couponService';
-import paymentQrImg from '../../assets/payment-qr.png';
+import { resolveImageLocation } from '../../services/imageLocationService';
 
 export const CheckoutPage: React.FC = () => {
   const {
@@ -88,6 +88,11 @@ export const CheckoutPage: React.FC = () => {
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
     'PON001';
+
+  const rawPaymentQr = (storeSettings as { paymentQrUrl?: string })?.paymentQrUrl || '';
+  const paymentQrSrc = rawPaymentQr
+    ? resolveImageLocation(rawPaymentQr, 'store_settings')
+    : '';
 
   const isDirectBuyNow = Boolean(buyNowItem);
   const checkoutItems = buyNowItem ? [buyNowItem] : cart;
@@ -765,11 +770,18 @@ const resolvedAddressId = (addresses.find((a) => a.id === selectedAddressId) || 
                   {/* QR Code Card (White padding guarantees scannability in Dark Mode) */}
                   <div className="md:col-span-5 flex flex-col items-center justify-center p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
                     <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
-                      <img
-                        src={paymentQrImg}
-                        alt="Merchant UPI Payment QR Code"
-                        className="w-44 h-44 object-contain"
-                      />
+                      {paymentQrSrc ? (
+                        <img
+                          src={paymentQrSrc}
+                          alt="Merchant UPI Payment QR Code"
+                          className="w-44 h-44 object-contain"
+                        />
+                      ) : (
+                        <div className="w-44 h-44 flex flex-col items-center justify-center gap-2 text-center text-[11px] text-slate-400 p-3">
+                          <QrCode className="w-8 h-8 text-slate-300" />
+                          <span>Payment QR code not configured. Please upload it in Store Settings.</span>
+                        </div>
+                      )}
                     </div>
                     <div className="text-center">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">

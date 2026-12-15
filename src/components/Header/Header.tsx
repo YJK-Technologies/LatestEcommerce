@@ -948,93 +948,104 @@ export const Header: React.FC = () => {
       </div>
 
       {/* Mega Menu Modal / Full Catalog Drawer */}
-      {isMegaMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-start justify-center sm:pt-16 p-0 sm:p-4">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-6xl max-h-[85vh] rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-            <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display truncate">
-                  Categories
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  Browse over {visibleCategoriesCount} luxury curated Categories and premium international brand boutiques.
-                </p>
+      {isMegaMenuOpen &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsMegaMenuOpen(false);
+            }}
+            className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-slate-900 w-full max-w-5xl h-[75vh] sm:h-[580px] max-h-[85vh] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden"
+            >
+              <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-start sm:items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display">
+                    Categories
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
+                    Browse over {visibleCategoriesCount} luxury curated Categories and premium international brand boutiques.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMegaMenuOpen(false)}
+                  className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer shrink-0"
+                  aria-label="Close categories"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsMegaMenuOpen(false)}
-                className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer shrink-0"
-                aria-label="Close categories"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <div className="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {categoriesList
-                .filter((c) => c.status !== 'Hidden')
-                .map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="group p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedCategorySlug(cat.slug);
-                        setIsMegaMenuOpen(false);
-                        navigate('products', { cat: cat.name });
-                      }}
-                      className="flex items-center gap-3 w-full text-left cursor-pointer mb-2"
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 content-start">
+                {categoriesList
+                  .filter((c) => c.status !== 'Hidden')
+                  .map((cat) => (
+                    <div
+                      key={cat.id}
+                      className="group p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                     >
-                      {cat.image && cat.image.trim() && !failedCatImages[cat.id] ? (
-                        <img
-                          src={cat.image}
-                          alt={cat.name}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setFailedCatImages((prev) => ({ ...prev, [cat.id]: true }))
-                          }
-                          className="w-10 h-10 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
-                          <ShoppingBag className="w-4 h-4" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCategorySlug(cat.slug);
+                          setIsMegaMenuOpen(false);
+                          navigate('products', { cat: cat.name });
+                        }}
+                        className="flex items-center gap-3 w-full text-left cursor-pointer mb-2"
+                      >
+                        {cat.image && cat.image.trim() && !failedCatImages[cat.id] ? (
+                          <img
+                            src={cat.image}
+                            alt={cat.name}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedCatImages((prev) => ({ ...prev, [cat.id]: true }))
+                            }
+                            className="w-10 h-10 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
+                            <ShoppingBag className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                            {cat.name}
+                          </h4>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                            {cat.productCount} Items
+                          </span>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
-                          {cat.name}
-                        </h4>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                          {cat.productCount} Items
-                        </span>
-                      </div>
-                    </button>
+                      </button>
 
-                    <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
-                      {cat.subcategories.slice(0, 4).map((sub, i) => (
-                        <li key={i}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedCategorySlug(cat.slug);
-                              setIsMegaMenuOpen(false);
-                              navigate('products', { cat: cat.name, sub });
-                            }}
-                            className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left block truncate w-full"
-                          >
-                            {sub}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                      <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
+                        {cat.subcategories.slice(0, 4).map((sub, i) => (
+                          <li key={i}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCategorySlug(cat.slug);
+                                setIsMegaMenuOpen(false);
+                                navigate('products', { cat: cat.name, sub });
+                              }}
+                              className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left block truncate w-full"
+                            >
+                              {sub}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Location Modal */}
       {isLocationModalOpen &&

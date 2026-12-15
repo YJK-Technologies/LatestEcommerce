@@ -556,6 +556,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ...prev,
           ...saved,
           storeName: saved.storeName || prev.storeName,
+          paymentQrUrl: saved.paymentQrUrl || prev.paymentQrUrl || '',
           companyLogo: saved.companyLogo || (prev as { companyLogo?: string }).companyLogo || '',
           companyDescription:
             saved.companyDescription ||
@@ -1784,6 +1785,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
         });
 
+        const orderUserId = String(h.user_id || '').trim();
+        const orderModifiedBy = String(h.modified_by || '').trim();
+        const isCancelledByUser =
+          h.is_cancelled_by_user === true ||
+          h.is_cancelled_by_user === 1 ||
+          (status.toLowerCase() === 'cancelled' &&
+            ((orderUserId !== '' &&
+              orderModifiedBy.toLowerCase() === orderUserId.toLowerCase()) ||
+              orderModifiedBy.toLowerCase() === 'customer'));
+
         return {
           id: oid,
           orderNumber: String(h.order_number || oid).trim(),
@@ -1808,6 +1819,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
             estimatedDelivery,
             modDate
           ),
+          userId: orderUserId,
+          modifiedBy: orderModifiedBy,
+          isCancelledByUser,
         };
       });
 
@@ -2114,6 +2128,14 @@ const placeOrder = async (
 
   const adminUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
     const targetOrder = orders.find((o) => o.id === orderId);
+    if (targetOrder?.isCancelledByUser) {
+      showToast(
+        'Action Blocked',
+        'This order was cancelled by the customer and its status cannot be changed.',
+        'error'
+      );
+      return;
+    }
     const nextPaymentStatus =
       status === 'Refunded'
         ? 'Refunded'
@@ -2872,7 +2894,7 @@ const placeOrder = async (
         modified_date: new Date().toISOString(),
       });
       await refreshCoupons();
-      showToast('Coupon Updated', `${code} is now ${nextActive ? 'Active' : 'Paused'}`, 'info');
+      showToast('Coupon Updated', `${code} is now ${nextActive ? 'Active' : 'Close'}`, 'info');
     } catch (err) {
       console.error('Error updating coupon:', err);
       showToast('Update Failed', (err as Error).message || 'Could not update coupon', 'error');
@@ -2971,7 +2993,7 @@ const placeOrder = async (
         avg_delivery_days: Number(carrier.avgDeliveryDays) || 1,
         active_shipments: Number(carrier.activeShipments) || 1,
         on_time_rate: carrier.onTimeRate.trim(),
-        carrier_status: carrier.status || 'Active',
+        carrier_status: carrier.status === 'Active' ? 'Active' : 'Close',
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
         created_by: authUser?.id || 'admin',
@@ -2998,7 +3020,7 @@ const placeOrder = async (
         avg_delivery_days: Number(carrier.avgDeliveryDays) || 1,
         active_shipments: Number(carrier.activeShipments) || 1,
         on_time_rate: carrier.onTimeRate.trim(),
-        carrier_status: carrier.status || 'Active',
+        carrier_status: carrier.status === 'Active' ? 'Active' : 'Close',
         company_code: activeCompanyCode,
         location_code: activeLocationCode,
         modified_by: authUser?.id || 'admin',
@@ -3038,7 +3060,7 @@ const placeOrder = async (
   const adminToggleCarrierStatus = async (id: string) => {
     const target = deliveryCarriers.find((c) => c.id === id);
     if (!target) return;
-    const nextStatus: 'Active' | 'Paused' = target.status === 'Active' ? 'Paused' : 'Active';
+    const nextStatus: 'Active' | 'Close' = target.status === 'Active' ? 'Close' : 'Active';
     await adminUpdateCarrier({ ...target, status: nextStatus });
   };
 

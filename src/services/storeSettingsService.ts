@@ -1,6 +1,7 @@
 // storeSettingsService.ts
 import { apiRequest } from "./apiClient";
 import { updateInsertConfig } from '../config/insertConfig';
+import { resolveImageLocation } from "./imageLocationService";
 
 export interface StoreSettingsData {
   storeName: string;
@@ -11,6 +12,7 @@ export interface StoreSettingsData {
   enableCod: boolean;
   enableGuestCheckout: boolean;
   maintenanceMode: boolean;
+  paymentQrUrl?: string;
   companyCode?: string;
   locationCode?: string;
   companyName?: string;
@@ -30,6 +32,8 @@ export interface StoreSettingsInsertPayload {
   enable_cod: number;
   enable_guest_checkout: number;
   maintenance_mode: number;
+  payment_qr_url?: string;
+  old_payment_qr_url?: string;
   company_code: string;
   location_code: string;
   company_name?: string;
@@ -59,6 +63,7 @@ interface StoreSettingsApiRow {
   enable_cod?: boolean | number;
   enable_guest_checkout?: boolean | number;
   maintenance_mode?: boolean | number;
+  payment_qr_url?: string | null;
   company_code?: string;
   location_code?: string;
   company_name?: string;
@@ -155,6 +160,9 @@ export async function getStoreSettingsApi(
         row.enable_guest_checkout === true || row.enable_guest_checkout === 1,
       maintenanceMode:
         row.maintenance_mode === true || row.maintenance_mode === 1,
+      paymentQrUrl: row.payment_qr_url
+        ? resolveImageLocation(row.payment_qr_url, 'store_settings')
+        : '',
       companyCode: String(row.company_code || '').trim(),
       locationCode: String(row.location_code || '').trim(),
       companyName: String(row.company_name || '').trim(),

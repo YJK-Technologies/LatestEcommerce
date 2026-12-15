@@ -75,7 +75,7 @@ export async function fetchStateMaster(
       .filter((row) => row && typeof row.attributedetails_name === "string")
       .map((row) => ({
         value: row.attributedetails_name.trim(),
-        label: (row.descriptions || row.attributedetails_name).trim(),
+        label: (row.attributedetails_name || row.attributedetails_name).trim(),
       }))
       .filter((opt) => opt.value.length > 0);
   } catch (err) {
@@ -740,6 +740,120 @@ export async function fetchFaqCategoryMaster(
   } catch (err) {
     const apiErr = err as ApiError;
     console.error("Error in fetchFaqCategoryMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchDiscountTypeMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  if (!companyCode.trim()) return [];
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getDiscountTypes", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: (CountryAttributeRow & { order_no?: number | string })[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0))
+      .map((row) => {
+        const cleanVal = row.attributedetails_name.trim();
+        return {
+          value: cleanVal,
+          label: cleanVal,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchDiscountTypeMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchLoyaltyTierMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  if (!companyCode.trim()) return [];
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getLoyaltyTiers", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: (CountryAttributeRow & { order_no?: number | string })[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0))
+      .map((row) => {
+        const cleanVal = row.attributedetails_name.trim();
+        return {
+          value: cleanVal,
+          label: cleanVal,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchLoyaltyTierMaster:", apiErr?.message || err);
+    return [];
+  }
+}
+
+export async function fetchCampaignTypeMaster(
+  companyCode: string
+): Promise<AttributeOption[]> {
+  if (!companyCode.trim()) return [];
+  try {
+    const res = await apiRequest<GetCountryApiResponse>("/getCampaignTypes", {
+      method: "POST",
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+      }),
+    });
+
+    const rows: (CountryAttributeRow & { order_no?: number | string })[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter((row) => row && typeof row.attributedetails_name === "string")
+      .sort((a, b) => Number(a.order_no ?? 0) - Number(b.order_no ?? 0))
+      .map((row) => {
+        const cleanVal = row.attributedetails_name.trim();
+        return {
+          value: cleanVal,
+          label: cleanVal,
+        };
+      })
+      .filter((opt) => opt.value.length > 0);
+  } catch (err) {
+    const apiErr = err as ApiError;
+    console.error("Error in fetchCampaignTypeMaster:", apiErr?.message || err);
     return [];
   }
 }

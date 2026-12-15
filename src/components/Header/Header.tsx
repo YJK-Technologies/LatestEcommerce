@@ -954,7 +954,7 @@ export const Header: React.FC = () => {
             <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display truncate">
-                  {brandName} Categories
+                  Categories
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   Browse over {visibleCategoriesCount} luxury curated Categories and premium international brand boutiques.

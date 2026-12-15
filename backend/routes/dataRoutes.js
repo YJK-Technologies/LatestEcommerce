@@ -299,6 +299,9 @@ router.post("/getEcommerceInventoryCards", dataController.getEcommerceInventoryC
 router.post("/searchFaqs", dataController.searchFaqs);
 router.post("/searchStorefrontFaqs", dataController.searchStorefrontFaqs);
 router.post("/getCodeGeneration", dataController.getCodeGeneration);
+router.post("/getDiscountTypes", dataController.getDiscountTypes);
+router.post("/getLoyaltyTiers", dataController.getLoyaltyTiers);
+router.post("/getCampaignTypes", dataController.getCampaignTypes);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

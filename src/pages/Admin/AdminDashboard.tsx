@@ -188,7 +188,7 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
     subtitle: 'Inspect manifests and transition orders across all 11 lifecycle statuses.',
   },
   customers: {
-    title: 'Customer Directory & VIP Tiers',
+    title: 'Customer Directory & Tiers',
     subtitle: 'Manage registered shoppers, loyalty tiers, and account access permissions.',
   },
   coupons: {

@@ -207,6 +207,13 @@ const loadProductReviews = async () => {
   const averageRating = ratingSummary.average_rating;
   const ratingBars = ratingSummary.breakdown;
 
+  const effectiveReviewsCount =
+    totalReviewsCount > 0 ? totalReviewsCount : Number(product?.reviewsCount) || 0;
+  const effectiveRating =
+    averageRating > 0 ? averageRating : Number(product?.rating) || 0;
+  const hasRating = effectiveReviewsCount > 0 && effectiveRating > 0;
+  const displayRating = hasRating ? effectiveRating : 5;
+
   const isFavorited = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
 
@@ -351,15 +358,28 @@ const loadProductReviews = async () => {
             {/* Ratings & Reviews summary */}
             <div className="flex items-center gap-3 mt-3 text-xs">
               <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 px-2.5 py-1 rounded-md font-bold">
-                <Star className="w-4 h-4 fill-current" />
-                <span>{product.rating}</span>
+                {hasRating ? (
+                  <>
+                    <Star className="w-4 h-4 fill-current" />
+                    <span>{displayRating}</span>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-0.5" aria-label="5 out of 5 stars">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                    ))}
+                  </div>
+                )}
               </div>
-              <a
-                href="#reviews"
-                className="text-slate-500 dark:text-slate-400 hover:text-indigo-600 underline font-medium"
-              >
-                {product.reviewsCount.toLocaleString()} Verified Customer Reviews
-              </a>
+              {hasRating && (
+                <a
+                  href="#reviews"
+                  className="text-slate-500 dark:text-slate-400 hover:text-indigo-600 underline font-medium"
+                >
+                  {effectiveReviewsCount.toLocaleString()} Verified Customer{' '}
+                  {effectiveReviewsCount === 1 ? 'Review' : 'Reviews'}
+                </a>
+              )}
               <span className="text-slate-300 dark:text-slate-700">·</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                 <Check className="w-3.5 h-3.5" /> In Stock ({product.stockCount} units available)
@@ -708,21 +728,24 @@ const loadProductReviews = async () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-8">
           <div className="text-center md:border-r border-slate-200 dark:border-slate-800 pr-6 flex flex-col justify-center">
             <span className="text-5xl font-black text-slate-900 dark:text-white font-display">
-              {averageRating}
+              {displayRating}
             </span>
             <div className="flex justify-center gap-1 my-2 text-amber-400">
               {[...Array(5)].map((_, i) => (
                 <Star
                   key={i}
                   className={`w-5 h-5 ${
-                    i < Math.round(averageRating) ? 'fill-current' : 'text-slate-300 dark:text-slate-700'
+                    i < Math.round(displayRating) ? 'fill-current' : 'text-slate-300 dark:text-slate-700'
                   }`}
                 />
               ))}
             </div>
-            <span className="text-xs text-slate-400">
-              Based on {totalReviewsCount} verified {totalReviewsCount === 1 ? 'review' : 'reviews'}
-            </span>
+            {hasRating && (
+              <span className="text-xs text-slate-400">
+                Based on {effectiveReviewsCount} verified{' '}
+                {effectiveReviewsCount === 1 ? 'review' : 'reviews'}
+              </span>
+            )}
           </div>
 
           <div className="col-span-2 space-y-2 text-xs">
@@ -799,7 +822,7 @@ const loadProductReviews = async () => {
       </section>
 
       {/* Similar Products Recommendation Slider */}
-      {similarProducts.length > 0 && (
+      {/* {similarProducts.length > 0 && (
         <section className="mt-16 pt-12 border-t border-slate-200 dark:border-slate-800">
           <h3 className="text-xl font-bold text-slate-900 dark:text-white font-display mb-6">
             Similar Masterpieces in {product.categoryName || product.category}
@@ -810,7 +833,7 @@ const loadProductReviews = async () => {
             ))}
           </div>
         </section>
-      )}
+      )} */}
 
       {/* Write Review Modal */}
       {isReviewModalOpen && (

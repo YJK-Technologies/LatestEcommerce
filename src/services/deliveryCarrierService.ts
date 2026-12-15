@@ -38,9 +38,9 @@ export async function fetchAllDeliveryCarriersApi(
     activeShipments: Number(row.active_shipments) || 0,
     onTimeRate: String(row.on_time_rate || "").trim(),
     status:
-      String(row.carrier_status || "").trim().toLowerCase() === "paused"
-        ? "Paused"
-        : "Active",
+      String(row.carrier_status || "").trim().toLowerCase() === "active"
+        ? "Active"
+        : "Close",
   }));
 }
 

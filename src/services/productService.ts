@@ -11,6 +11,7 @@ export function normalizeGalleryImage(rawImage: unknown): string {
 export interface ProductInsertPayload {
   company_code: string;
   location_code: string;
+  Item_code?: string;
   Item_variant: string;
   Item_name: string;
   Item_wigh: number;
@@ -243,6 +244,7 @@ export async function insertProductApi(
   const body = {
     company_code: trimStr(payload.company_code),
     location_code: trimStr(payload.location_code),
+    Item_code: trimStr(payload.Item_code),
     Item_variant: trimStr(payload.Item_variant),
     Item_name: trimStr(payload.Item_name),
     Item_wigh: Number(payload.Item_wigh) || 0,

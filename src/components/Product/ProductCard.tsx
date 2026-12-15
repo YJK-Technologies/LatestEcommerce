@@ -37,6 +37,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const isFavorited = isInWishlist(product.id);
   const isCompared = isInCompare(product.id);
   const cartItem = cart.find((item) => item.product.id === product.id);
+  const hasRating = Number(product.reviewsCount) > 0 && Number(product.rating) > 0;
 
   const handleWishlistClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -161,12 +162,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
             <div className="flex items-center gap-2 mt-1.5 text-xs">
               <div className="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-md font-bold">
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span>{product.rating}</span>
+                {hasRating ? (
+                  <>
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    <span>{product.rating}</span>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-0.5" aria-label="5 out of 5 stars">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                    ))}
+                  </div>
+                )}
               </div>
-              <span className="text-slate-500 dark:text-slate-400">
-                ({product.reviewsCount.toLocaleString()} reviews)
-              </span>
+              {hasRating && (
+                <span className="text-slate-500 dark:text-slate-400">
+                  ({product.reviewsCount.toLocaleString()}{' '}
+                  {product.reviewsCount === 1 ? 'review' : 'reviews'})
+                </span>
+              )}
               <span className="text-slate-300 dark:text-slate-700">·</span>
               <span className="text-slate-500 dark:text-slate-400">{product.subcategory}</span>
             </div>
@@ -313,11 +327,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span className="font-bold uppercase tracking-wider text-slate-400">
               {product.brand}
             </span>
-            <div className="flex items-center gap-1 text-amber-500 font-bold">
-              <Star className="w-3 h-3 fill-current" />
-              <span>{product.rating}</span>
-              <span className="text-slate-400 font-normal">({product.reviewsCount})</span>
-            </div>
+            {hasRating ? (
+              <div className="flex items-center gap-1 text-amber-500 font-bold">
+                <Star className="w-3 h-3 fill-current" />
+                <span>{product.rating}</span>
+                <span className="text-slate-400 font-normal">({product.reviewsCount})</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-0.5 text-amber-500" aria-label="5 out of 5 stars">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-3 h-3 fill-current" />
+                ))}
+              </div>
+            )}
           </div>
 
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 min-h-[2.5rem] leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">

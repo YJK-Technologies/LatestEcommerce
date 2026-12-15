@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar, Eye, HelpCircle } from 'lucide-react';
+import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar, Eye, HelpCircle, Upload, QrCode } from 'lucide-react';
 import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi, UserCompanyMappingRow, } from '../../services/storeSettingsService';
 import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
 import { NotificationMasterItem, fetchAllNotificationMastersApi, insertNotificationMasterApi, updateNotificationMasterApi, deleteNotificationMasterApi, } from '../../services/notificationMasterService';
@@ -53,6 +53,7 @@ import {
   updateFaqApi,
   deleteFaqApi,
 } from '../../services/faqService';
+import { resolveImageLocation } from '../../services/imageLocationService';
 
 export const AdminReviewsModule: React.FC = () => {
   const { storeSettings, authUser, showToast } = useShop();
@@ -1536,27 +1537,64 @@ export const AdminPaymentsModule: React.FC = () => {
 export const AdminDeliveryModule: React.FC = () => {
   const {
     deliveryCarriers,
+    storeSettings,
     adminAddCarrier,
     adminUpdateCarrier,
     adminDeleteCarrier,
     adminToggleCarrierStatus,
   } = useShop();
 
+  const companyCode =
+    (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
+      ?.userCompanyCode ||
+    (storeSettings as { companyCode?: string; company_code?: string })?.companyCode ||
+    (storeSettings as { company_code?: string })?.company_code ||
+    INSERT_CONFIG.company_code;
+
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [statusesLoading, setStatusesLoading] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [serviceType, setServiceType] = useState('Express Air');
   const [avgDeliveryDays, setAvgDeliveryDays] = useState('2');
   const [activeShipments, setActiveShipments] = useState(1);
   const [onTimeRate, setOnTimeRate] = useState('98.5%');
-  const [status, setStatus] = useState<'Active' | 'Paused'>('Active');
+  const [status, setStatus] = useState<string>('');
 
   const [pincode, setPincode] = useState('400026');
   const [pinStatus, setPinStatus] = useState<string | null>(
     'Serviceable: Express Air Next-Day & White-Glove Installation available for 400026.'
   );
+
+  useEffect(() => {
+    if (!companyCode) return;
+    let isMounted = true;
+    setStatusesLoading(true);
+
+    fetchStatusMaster(companyCode)
+      .then((list) => {
+        if (!isMounted) return;
+        setStatusOptions(list);
+        if (list.length > 0) {
+          setStatus((prev) => prev || list[0].value);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load carrier status master:', err);
+      })
+      .finally(() => {
+        if (isMounted) setStatusesLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [companyCode]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -1565,9 +1603,23 @@ export const AdminDeliveryModule: React.FC = () => {
     setAvgDeliveryDays('2');
     setActiveShipments(1);
     setOnTimeRate('98.5%');
-    setStatus('Active');
+    setStatus(statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
+
+  // Always save 'Active' or 'Close' to backend (never 'Paused')
+  const normalizeToDbStatus = (rawStatus: string): string => {
+    const clean = String(rawStatus || '').trim().toLowerCase();
+    const activeOpt =
+      statusOptions.find((opt) => opt.value.toLowerCase() === 'active')?.value || 'Active';
+    const closeOpt =
+      statusOptions.find((opt) => opt.value.toLowerCase() === 'close')?.value || 'Close';
+    return clean === 'active' ? activeOpt : closeOpt;
+  };
+
+  // Display 'Paused' on screen whenever backend status is 'Close' (or legacy 'Paused')
+  const getDisplayCarrierStatus = (rawStatus: string): 'Active' | 'Paused' =>
+    String(rawStatus || '').trim().toLowerCase() === 'active' ? 'Active' : 'Paused';
 
   const openEditModal = (car: (typeof deliveryCarriers)[number]) => {
     setEditingId(car.id);
@@ -1576,13 +1628,39 @@ export const AdminDeliveryModule: React.FC = () => {
     setAvgDeliveryDays(String(car.avgDeliveryDays || '1'));
     setActiveShipments(Number(car.activeShipments) || 1);
     setOnTimeRate(car.onTimeRate);
-    setStatus(car.status);
+    // If partner is paused, dropdown selects 'Close' from STATUS attribute master
+    setStatus(normalizeToDbStatus(car.status));
     setIsModalOpen(true);
+  };
+
+  const handleToggleStatus = async (car: (typeof deliveryCarriers)[number]) => {
+    if (togglingId === car.id) return;
+    const isCurrentlyActive = String(car.status || '').trim().toLowerCase() === 'active';
+    const nextDbStatus = normalizeToDbStatus(isCurrentlyActive ? 'Close' : 'Active');
+
+    setTogglingId(car.id);
+    try {
+      await adminUpdateCarrier({
+        id: car.id,
+        name: car.name,
+        serviceType: car.serviceType,
+        avgDeliveryDays: String(car.avgDeliveryDays || '1'),
+        activeShipments: Number(car.activeShipments) || 1,
+        onTimeRate: car.onTimeRate,
+        status: nextDbStatus as (typeof deliveryCarriers)[number]['status'],
+      });
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !serviceType.trim() || isSaving) return;
+    if (!name.trim() || !serviceType.trim() || !status.trim() || isSaving) return;
+
+    const resolvedStatus = normalizeToDbStatus(
+      status
+    ) as (typeof deliveryCarriers)[number]['status'];
 
     setIsSaving(true);
     try {
@@ -1594,7 +1672,7 @@ export const AdminDeliveryModule: React.FC = () => {
           avgDeliveryDays: String(avgDeliveryDays),
           activeShipments: Number(activeShipments) || 1,
           onTimeRate: onTimeRate.trim(),
-          status,
+          status: resolvedStatus,
         });
       } else {
         await adminAddCarrier({
@@ -1603,7 +1681,7 @@ export const AdminDeliveryModule: React.FC = () => {
           avgDeliveryDays: String(avgDeliveryDays),
           activeShipments: Number(activeShipments) || 1,
           onTimeRate: onTimeRate.trim(),
-          status,
+          status: resolvedStatus,
         });
       }
       setIsModalOpen(false);
@@ -1663,13 +1741,17 @@ export const AdminDeliveryModule: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => adminToggleCarrierStatus(car.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${car.status === 'Active'
-                  ? 'bg-emerald-100 text-emerald-700'
-                  : 'bg-slate-200 text-slate-600'
-                  }`}
+                disabled={togglingId === car.id}
+                onClick={() => handleToggleStatus(car)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
+                  getDisplayCarrierStatus(car.status) === 'Active'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-slate-200 text-slate-600'
+                }`}
               >
-                {car.status}
+                {togglingId === car.id
+                  ? 'Updating...'
+                  : getDisplayCarrierStatus(car.status)}
               </button>
             </div>
 
@@ -1696,7 +1778,7 @@ export const AdminDeliveryModule: React.FC = () => {
       </div>
 
       {/* Pincode Serviceability Checker */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+      {/* <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
           <MapPin className="w-4 h-4 text-indigo-600" />
           Pincode Logistics Serviceability Lookup
@@ -1718,7 +1800,7 @@ export const AdminDeliveryModule: React.FC = () => {
           </button>
         </form>
         {pinStatus && <p className="text-xs text-emerald-600 font-medium">{pinStatus}</p>}
-      </div>
+      </div> */}
 
       {/* Add / Edit Delivery Partner Modal */}
       {isModalOpen && (
@@ -1822,13 +1904,23 @@ export const AdminDeliveryModule: React.FC = () => {
                 <div>
                   <label className="font-semibold block mb-1">Status *</label>
                   <select
-                    disabled={isSaving}
+                    required
+                    disabled={isSaving || (statusesLoading && statusOptions.length === 0)}
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as 'Active' | 'Paused')}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    onChange={(e) => setStatus(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                   >
-                    <option value="Active">Active</option>
-                    <option value="Paused">Paused</option>
+                    {statusesLoading && statusOptions.length === 0 ? (
+                      <option value="">Loading statuses...</option>
+                    ) : statusOptions.length === 0 ? (
+                      <option value="">No statuses available</option>
+                    ) : (
+                      statusOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -2006,16 +2098,31 @@ export const AdminSettingsModule: React.FC = () => {
 
   const [form, setForm] = useState({
     ...storeSettings,
+    paymentQrUrl: storeSettings.paymentQrUrl || '',
     companyCode: String(INSERT_CONFIG.company_code),
     locationCode: String(INSERT_CONFIG.location_code),
     userCompanyCode: '',
     userLocationCode: '',
   });
+  const [originalPaymentQrUrl, setOriginalPaymentQrUrl] = useState('');
 
   const [userMappings, setUserMappings] = useState<UserCompanyMappingRow[]>([]);
   const [mappingsLoading, setMappingsLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  const handleQrFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setForm((prev) => ({ ...prev, paymentQrUrl: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const updateSettingsRef = useRef(adminUpdateStoreSettings);
   updateSettingsRef.current = adminUpdateStoreSettings;
@@ -2071,15 +2178,20 @@ export const AdminSettingsModule: React.FC = () => {
         locCode || INSERT_CONFIG.location_code
       );
       if (saved) {
+        const resolvedQr = saved.paymentQrUrl
+          ? resolveImageLocation(saved.paymentQrUrl, 'store_settings')
+          : '';
+        setOriginalPaymentQrUrl(resolvedQr);
         setForm((prev) => ({
           ...prev,
           ...saved,
+          paymentQrUrl: resolvedQr,
           companyCode: saved.companyCode || INSERT_CONFIG.company_code,
           locationCode: saved.locationCode || INSERT_CONFIG.location_code,
           userCompanyCode: saved.userCompanyCode || prev.userCompanyCode,
           userLocationCode: saved.userLocationCode || prev.userLocationCode,
         }));
-        updateSettingsRef.current(saved);
+        updateSettingsRef.current({ ...saved, paymentQrUrl: resolvedQr });
       }
     } finally {
       setIsLoading(false);
@@ -2122,6 +2234,8 @@ export const AdminSettingsModule: React.FC = () => {
         enable_cod: form.enableCod ? 1 : 0,
         enable_guest_checkout: form.enableGuestCheckout ? 1 : 0,
         maintenance_mode: form.maintenanceMode ? 1 : 0,
+        payment_qr_url: form.paymentQrUrl || '',
+        old_payment_qr_url: originalPaymentQrUrl || '',
         company_code: form.companyCode.trim(),
         location_code: form.locationCode.trim(),
         company_name: selectedMapping?.company_name || form.companyCode.trim(),
@@ -2145,11 +2259,16 @@ export const AdminSettingsModule: React.FC = () => {
     }
   };
 
+  const resolvedQrPreview = form.paymentQrUrl
+    ? resolveImageLocation(form.paymentQrUrl, 'store_settings')
+    : '';
+
   return (
     <form
       onSubmit={handleSave}
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-w-3xl space-y-5 text-xs"
+      className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start text-xs"
     >
+      <div className="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
       <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sliders className="w-4 h-4 text-indigo-600" />
@@ -2360,6 +2479,76 @@ export const AdminSettingsModule: React.FC = () => {
           <span>{isSaving ? 'Saving...' : 'Save Store Configuration'}</span>
         </button>
       </div>
+      </div>
+
+      {/* Right Column: Large Checkout Payment QR Code Upload & Preview */}
+      <div className="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <QrCode className="w-4 h-4 text-indigo-600" />
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Checkout Payment QR Code
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Displayed to customers on Step 2 of Checkout for UPI payments.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {resolvedQrPreview ? (
+          <div className="space-y-4">
+            <div className="relative aspect-square w-full max-w-[360px] mx-auto rounded-2xl bg-white p-5 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center">
+              <img
+                src={resolvedQrPreview}
+                alt="Merchant UPI Payment QR Code"
+                className="w-full h-full object-contain"
+              />
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => setForm((prev) => ({ ...prev, paymentQrUrl: '' }))}
+                title="Remove QR image"
+                className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-slate-900/80 text-white hover:bg-rose-600 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <label className="w-full py-2.5 px-4 rounded-xl border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+              <Upload className="w-4 h-4" />
+              <span>Replace QR Code Image</span>
+              <input
+                type="file"
+                accept="image/*"
+                disabled={isSaving}
+                onChange={handleQrFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
+        ) : (
+          <label className="aspect-square w-full max-w-[360px] mx-auto rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 flex flex-col items-center justify-center gap-2 p-6 text-center cursor-pointer transition-colors">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <Upload className="w-6 h-6" />
+            </div>
+            <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+              Upload Payment QR Code
+            </span>
+            <span className="text-[11px] text-slate-400">
+              Click to browse · PNG, JPG, or WEBP
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={isSaving}
+              onChange={handleQrFileChange}
+              className="hidden"
+            />
+          </label>
+        )}
+      </div>
     </form>
   );
 };
@@ -2382,6 +2571,9 @@ export const AdminNotificationsModule: React.FC = () => {
   const [notificationCodeOptions, setNotificationCodeOptions] = useState<AttributeOption[]>([]);
   const [codesLoading, setCodesLoading] = useState(false);
 
+  const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
+  const [statusesLoading, setStatusesLoading] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -2392,26 +2584,36 @@ export const AdminNotificationsModule: React.FC = () => {
   const [message, setMessage] = useState('');
   const [type, setType] = useState('');
   const [targetRouteLink, setTargetRouteLink] = useState('');
-  const [status, setStatus] = useState('Active');
+  const [status, setStatus] = useState('');
 
   useEffect(() => {
     if (!companyCode) return;
     let isMounted = true;
 
     setTypesLoading(true);
-    fetchNotificationTypeMaster(companyCode)
-      .then((list) => {
+    setStatusesLoading(true);
+    Promise.all([
+      fetchNotificationTypeMaster(companyCode),
+      fetchStatusMaster(companyCode),
+    ])
+      .then(([typeList, statusList]) => {
         if (!isMounted) return;
-        setNotificationTypeOptions(list);
-        if (list.length > 0) {
-          setType((prev) => prev || list[0].value);
+        setNotificationTypeOptions(typeList);
+        setStatusOptions(statusList);
+        if (typeList.length > 0) {
+          setType((prev) => prev || typeList[0].value);
+        }
+        if (statusList.length > 0) {
+          setStatus((prev) => prev || statusList[0].value);
         }
       })
       .catch((err) => {
-        console.error('Failed to load notification types:', err);
+        console.error('Failed to load notification types/statuses:', err);
       })
       .finally(() => {
-        if (isMounted) setTypesLoading(false);
+        if (!isMounted) return;
+        setTypesLoading(false);
+        setStatusesLoading(false);
       });
 
     return () => {
@@ -2480,7 +2682,7 @@ export const AdminNotificationsModule: React.FC = () => {
     setTitle('');
     setMessage('');
     setTargetRouteLink('');
-    setStatus('Active');
+    setStatus(statusOptions[0]?.value || '');
     setIsModalOpen(true);
   };
 
@@ -2493,13 +2695,21 @@ export const AdminNotificationsModule: React.FC = () => {
       notificationTypeOptions[0]?.value ||
       '';
 
+    const matchedStatus =
+      statusOptions.find(
+        (opt) => opt.value.toLowerCase() === String(item.status || '').toLowerCase()
+      )?.value ||
+      item.status ||
+      statusOptions[0]?.value ||
+      '';
+
     setEditingId(item.notification_master_id);
     setCode(item.notification_code);
     setTitle(item.notification_title);
     setMessage(item.notification_message);
     setType(matchedType);
     setTargetRouteLink(item.target_route_link || '');
-    setStatus(item.status || 'Active');
+    setStatus(matchedStatus);
     setIsModalOpen(true);
   };
 
@@ -2804,13 +3014,30 @@ export const AdminNotificationsModule: React.FC = () => {
                 <div>
                   <label className="font-semibold block mb-1">Status *</label>
                   <select
-                    disabled={isSaving}
+                    required
+                    disabled={isSaving || (statusesLoading && statusOptions.length === 0)}
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
                   >
-                    <option value="Active">Active</option>
-                    <option value="Close">Close</option>
+                    {statusesLoading && statusOptions.length === 0 ? (
+                      <option value="">Loading statuses...</option>
+                    ) : statusOptions.length === 0 ? (
+                      <option value="">No statuses available</option>
+                    ) : (
+                      <>
+                        {editingId &&
+                          status &&
+                          !statusOptions.some(
+                            (opt) => opt.value.toLowerCase() === status.toLowerCase()
+                          ) && <option value={status}>{status}</option>}
+                        {statusOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </>
+                    )}
                   </select>
                 </div>
               </div>

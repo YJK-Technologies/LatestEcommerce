@@ -391,7 +391,7 @@ export const AccountPage: React.FC = () => {
       )}
 
       {/* VIP Perks Strip */}
-      <div className="p-6 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/40 text-xs">
+      {/* <div className="p-6 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/40 text-xs">
         <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-3 flex items-center gap-2">
           <Crown className="w-4 h-4 text-amber-500" />
           Active Diamond VIP Privileges
@@ -422,7 +422,7 @@ export const AccountPage: React.FC = () => {
             </span>
           </div>
         </div>
-      </div>
+      </div> */}
 
       {/* Saved Addresses Section */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">

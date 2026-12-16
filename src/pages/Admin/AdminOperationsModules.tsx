@@ -185,18 +185,19 @@ export const AdminReviewsModule: React.FC = () => {
           ))}
         </div> */}
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500">
+        <div className="flex items-center justify-between gap-3 w-full">
+          <span className="text-xs text-slate-500 font-medium">
             {reviews.length} total customer reviews
           </span>
           <button
             type="button"
             disabled={loading}
             onClick={loadReviews}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            title="Refresh Reviews"
+            aria-label="Refresh Reviews"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -623,24 +624,36 @@ export const AdminReturnsModule: React.FC = () => {
       </div> */}
 
       {/* Live Search & Status Filter Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search return ID, order ID, customer, product, or reason..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
-          />
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 w-full lg:flex-1 lg:max-w-md">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search return ID, order ID, customer, product, or reason..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => runReturnSearch(searchTerm, statusFilter, typeFilter)}
+            title="Refresh Return Requests"
+            aria-label="Refresh Return Requests"
+            className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 lg:flex lg:items-center gap-2 w-full lg:w-auto">
           <select
             disabled={returnTypesLoading && returnTypeOptions.length === 0}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="w-full lg:w-auto px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             <option value="All">All Types</option>
             {returnTypeOptions.map((opt) => (
@@ -653,9 +666,9 @@ export const AdminReturnsModule: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+            className="w-full lg:w-auto px-2.5 sm:px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
           >
-            <option value="All">All Return Statuses ({requests.length})</option>
+            <option value="All">All Statuses ({requests.length})</option>
             {returnStatusOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -667,10 +680,11 @@ export const AdminReturnsModule: React.FC = () => {
             type="button"
             disabled={loading}
             onClick={() => runReturnSearch(searchTerm, statusFilter, typeFilter)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+            title="Refresh Return Requests"
+            aria-label="Refresh Return Requests"
+            className="hidden lg:inline-flex p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -949,7 +963,7 @@ export const AdminReturnsModule: React.FC = () => {
         <div
           role="alertdialog"
           aria-live="assertive"
-          className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-sm bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl shadow-2xl p-4 text-xs"
+          className="fixed bottom-4 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-[70] sm:w-full sm:max-w-sm bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl shadow-2xl p-4 text-xs"
         >
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
@@ -1259,7 +1273,7 @@ export const AdminPaymentsModule: React.FC = () => {
 
       {/* Live Search & Status Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative w-full md:flex-1 md:max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -1270,12 +1284,12 @@ export const AdminPaymentsModule: React.FC = () => {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <select
             disabled={paymentStatusesLoading && paymentStatusOptions.length === 0}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="flex-1 md:flex-initial px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             <option value="All">All Statuses ({payments.length})</option>
             {paymentStatusOptions.map((opt) => (
@@ -1289,10 +1303,11 @@ export const AdminPaymentsModule: React.FC = () => {
             type="button"
             disabled={loading}
             onClick={() => runPaymentSearch(searchTerm, statusFilter)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+            title="Refresh Payments"
+            aria-label="Refresh Payments"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -1537,12 +1552,24 @@ export const AdminPaymentsModule: React.FC = () => {
 export const AdminDeliveryModule: React.FC = () => {
   const {
     deliveryCarriers,
+    refreshDeliveryCarriers,
     storeSettings,
     adminAddCarrier,
     adminUpdateCarrier,
     adminDeleteCarrier,
     adminToggleCarrierStatus,
   } = useShop();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefreshCarriers = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await refreshDeliveryCarriers();
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const companyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
@@ -1704,18 +1731,30 @@ export const AdminDeliveryModule: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="flex justify-between items-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
         <div className="text-xs text-slate-500">
           Manage authorized logistics carriers, transit SLAs, and active shipment partners.
         </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Delivery Partner</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Delivery Partner</span>
+          </button>
+          <button
+            type="button"
+            disabled={isRefreshing}
+            onClick={handleRefreshCarriers}
+            title="Refresh Delivery Partners"
+            aria-label="Refresh Delivery Partners"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Carrier Cards */}
@@ -2269,14 +2308,26 @@ export const AdminSettingsModule: React.FC = () => {
       className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start text-xs"
     >
       <div className="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
-      <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Sliders className="w-4 h-4 text-indigo-600" />
+      <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Sliders className="w-4 h-4 text-indigo-600 shrink-0" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Global Store Configuration & Checkout Rules
           </h3>
         </div>
-        {isLoading && <span className="text-[11px] text-slate-400">Syncing...</span>}
+        <button
+          type="button"
+          disabled={isLoading || mappingsLoading}
+          onClick={() => {
+            loadUserCompanyMappings();
+            loadStoreSettings(form.companyCode.trim(), form.locationCode.trim());
+          }}
+          title="Refresh Store Settings"
+          aria-label="Refresh Store Settings"
+          className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading || mappingsLoading ? 'animate-spin' : ''}`} />
+        </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2776,24 +2827,36 @@ export const AdminNotificationsModule: React.FC = () => {
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative w-full sm:flex-1 sm:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notification code, title, type..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
           />
         </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Notification</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Notification</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={loadNotifications}
+            title="Refresh Notifications"
+            aria-label="Refresh Notifications"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -3250,24 +3313,36 @@ export const AdminServiceablePincodesModule: React.FC = () => {
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative w-full sm:flex-1 sm:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search pincode, city, state..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
           />
         </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Pincode</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Pincode</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={loadPincodes}
+            title="Refresh Pincodes"
+            aria-label="Refresh Pincodes"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -3769,24 +3844,24 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search title, message, type, or coupon..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+              className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === 'ALL'
                 ? 'bg-indigo-600 text-white'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
@@ -3798,7 +3873,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                 key={st.value}
                 type="button"
                 onClick={() => setStatusFilter(st.value)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
+                className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === st.value
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
@@ -3809,14 +3884,26 @@ export const AdminAnnouncementBarModule: React.FC = () => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Announcement</span>
-        </button>
+        <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 lg:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>New Announcement</span>
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => loadAnnouncements(searchTerm)}
+            title="Refresh Announcements"
+            aria-label="Refresh Announcements"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -4353,24 +4440,24 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search footer section title..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+              className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === 'ALL'
                 ? 'bg-indigo-600 text-white'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
@@ -4382,7 +4469,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
                 key={st.value}
                 type="button"
                 onClick={() => setStatusFilter(st.value)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
+                className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === st.value
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
@@ -4393,14 +4480,26 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Footer Section</span>
-        </button>
+        <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 lg:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>New Footer Section</span>
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => loadSections(searchTerm)}
+            title="Refresh Footer Sections"
+            aria-label="Refresh Footer Sections"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -4878,38 +4977,40 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search link label, section, or route..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
-            />
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
+            <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-xs">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search link label, section, or route..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <select
+              disabled={dropdownsLoading}
+              value={sectionFilter}
+              onChange={(e) => setSectionFilter(Number(e.target.value))}
+              className="w-full lg:w-auto px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+            >
+              <option value={0}>All Sections ({sectionOptions.length})</option>
+              {sectionOptions.map((sec) => (
+                <option key={sec.section_id} value={sec.section_id}>
+                  {sec.section_title}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <select
-            disabled={dropdownsLoading}
-            value={sectionFilter}
-            onChange={(e) => setSectionFilter(Number(e.target.value))}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
-          >
-            <option value={0}>All Sections ({sectionOptions.length})</option>
-            {sectionOptions.map((sec) => (
-              <option key={sec.section_id} value={sec.section_id}>
-                {sec.section_title}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs w-full lg:w-auto">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+              className={`flex-1 lg:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === 'ALL'
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
@@ -4921,7 +5022,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                 key={st.value}
                 type="button"
                 onClick={() => setStatusFilter(st.value)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
+                className={`flex-1 lg:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === st.value
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
@@ -4932,14 +5033,26 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Footer Item</span>
-        </button>
+        <div className="flex items-center gap-2 w-full xl:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 xl:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>New Footer Item</span>
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => loadFooterMenuItems(searchTerm)}
+            title="Refresh Footer Items"
+            aria-label="Refresh Footer Items"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -5494,24 +5607,24 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search title, description, or icon name..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === 'ALL'
+              className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === 'ALL'
                   ? 'bg-indigo-600 text-white'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
@@ -5523,7 +5636,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                 key={st.value}
                 type="button"
                 onClick={() => setStatusFilter(st.value)}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${statusFilter === st.value
+                className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${statusFilter === st.value
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
@@ -5534,14 +5647,26 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Trust Pillar</span>
-        </button>
+        <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 lg:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>New Trust Pillar</span>
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => loadPillars(searchTerm)}
+            title="Refresh Trust Pillars"
+            aria-label="Refresh Trust Pillars"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -5996,9 +6121,9 @@ export const AdminFaqsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
+          <div className="relative lg:flex-1 lg:min-w-[220px] lg:max-w-sm">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -6013,7 +6138,7 @@ export const AdminFaqsModule: React.FC = () => {
             disabled={categoriesLoading && categoryOptions.length === 0}
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="w-full lg:w-auto px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             <option value="ALL">All Categories ({faqs.length})</option>
             {categoryOptions.map((opt) => (
@@ -6024,24 +6149,24 @@ export const AdminFaqsModule: React.FC = () => {
           </select>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 lg:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>New FAQ</span>
+          </button>
           <button
             type="button"
             disabled={loading}
             onClick={() => runFaqSearch(searchTerm, categoryFilter)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+            title="Refresh FAQs"
+            aria-label="Refresh FAQs"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New FAQ</span>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -6271,7 +6396,7 @@ export const AdminFaqsModule: React.FC = () => {
         <div
           role="alertdialog"
           aria-live="assertive"
-          className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-sm bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl shadow-2xl p-4 text-xs"
+          className="fixed bottom-4 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-[70] sm:w-full sm:max-w-sm bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl shadow-2xl p-4 text-xs"
         >
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">

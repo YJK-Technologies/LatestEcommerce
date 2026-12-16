@@ -496,7 +496,7 @@ export const HomePage: React.FC = () => {
         )
       )}
 
-      {/* 2. Featured Department Story Tiles (Shop by Department) */}
+      {/* 2. Featured Department Story Tiles (Shop by Category) */}
       {(homeCategoriesLoading || visibleCategoriesCount > 0) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
           {homeCategoriesLoading ? (
@@ -532,7 +532,7 @@ export const HomePage: React.FC = () => {
                     Curated Ateliers
                   </span>
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
-                    Shop by Department
+                    Shop by Categories
                   </h2>
                 </div>
                 <button

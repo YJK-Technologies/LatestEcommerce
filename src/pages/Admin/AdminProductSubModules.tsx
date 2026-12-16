@@ -21,7 +21,7 @@ import {
   fetchMeasurementTypeMaster,
   AttributeOption,
 } from '../../services/attributeMasterService';
-import { Plus, Edit, Trash2, X, Upload, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, X, Upload, Search, RefreshCw } from 'lucide-react';
 import {
   ProductSpecRow,
   fetchProductSpecifications,
@@ -281,7 +281,7 @@ export const AdminProductGalleryTab: React.FC = () => {
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
           disabled={isSaving}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
+          className="w-full sm:flex-1 sm:max-w-sm px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium disabled:opacity-60"
         >
           <option value="All">All Products ({galleryRows.length} images)</option>
           {itemOptions.map((item) => (
@@ -291,15 +291,27 @@ export const AdminProductGalleryTab: React.FC = () => {
           ))}
         </select>
 
-        <button
-          type="button"
-          onClick={openAdd}
-          disabled={isSaving}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Gallery Image</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={openAdd}
+            disabled={isSaving}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Gallery Image</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoadingGallery || isSaving}
+            onClick={() => fetchGallery(productFilter)}
+            title="Refresh Gallery"
+            aria-label="Refresh Gallery"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingGallery ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -695,23 +707,23 @@ export const AdminProductHighlightsTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
+          <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-xs">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search highlights..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
             />
           </div>
           <select
             value={productFilter}
             disabled={isSaving}
             onChange={(e) => setProductFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs disabled:opacity-60"
+            className="w-full lg:w-auto lg:max-w-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium disabled:opacity-60"
           >
             <option value="All">All Products ({itemOptions.length})</option>
             {itemOptions.map((item) => (
@@ -722,15 +734,27 @@ export const AdminProductHighlightsTab: React.FC = () => {
           </select>
         </div>
 
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={openAdd}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Highlight</span>
-        </button>
+        <div className="flex items-center gap-2 w-full lg:w-auto">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={openAdd}
+            className="flex-1 lg:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Highlight</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoadingHighlights || isSaving}
+            onClick={() => fetchHighlights(search, productFilter)}
+            title="Refresh Highlights"
+            aria-label="Refresh Highlights"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingHighlights ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -1092,23 +1116,23 @@ export const AdminProductSpecsTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
+          <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-xs">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search specs..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
             />
           </div>
           <select
             value={productFilter}
             disabled={isSaving}
             onChange={(e) => setProductFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-xs disabled:opacity-60"
+            className="w-full lg:w-auto lg:max-w-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium disabled:opacity-60"
           >
             <option value="All">All Products ({itemOptions.length})</option>
             {itemOptions.map((item) => (
@@ -1119,15 +1143,27 @@ export const AdminProductSpecsTab: React.FC = () => {
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={openAdd}
-          disabled={isSaving}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Specification</span>
-        </button>
+        <div className="flex items-center gap-2 w-full lg:w-auto">
+          <button
+            type="button"
+            onClick={openAdd}
+            disabled={isSaving}
+            className="flex-1 lg:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Specification</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoadingSpecs || isSaving}
+            onClick={() => loadSpecifications(productFilter, search)}
+            title="Refresh Specifications"
+            aria-label="Refresh Specifications"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingSpecs ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -1503,7 +1539,7 @@ export const AdminProductColorsTab: React.FC = () => {
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
           disabled={isSaving}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
+          className="w-full sm:flex-1 sm:max-w-sm px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium disabled:opacity-60"
         >
           <option value="All">All Products ({colorRows.length} colors)</option>
           {itemOptions.map((item) => (
@@ -1513,15 +1549,27 @@ export const AdminProductColorsTab: React.FC = () => {
           ))}
         </select>
 
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={openAdd}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Color Variant</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={openAdd}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Color Variant</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoadingColors || isSaving}
+            onClick={() => fetchColors(productFilter)}
+            title="Refresh Colors"
+            aria-label="Refresh Colors"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingColors ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -1949,7 +1997,7 @@ export const AdminProductMeasurementsTab: React.FC = () => {
           value={productFilter}
           onChange={(e) => setProductFilter(e.target.value)}
           disabled={isSaving}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium max-w-sm disabled:opacity-60"
+          className="w-full sm:flex-1 sm:max-w-sm px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium disabled:opacity-60"
         >
           <option value="All">All Products ({itemOptions.length} measurements)</option>
           {itemOptions.map((item) => (
@@ -1959,15 +2007,27 @@ export const AdminProductMeasurementsTab: React.FC = () => {
           ))}
         </select>
 
-        <button
-          type="button"
-          disabled={isSaving || isLoadingTypes}
-          onClick={openAdd}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Measurement</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            disabled={isSaving || isLoadingTypes}
+            onClick={openAdd}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Add Measurement</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoadingVariants || isSaving}
+            onClick={() => fetchVariants(productFilter)}
+            title="Refresh Measurements"
+            aria-label="Refresh Measurements"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingVariants ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">

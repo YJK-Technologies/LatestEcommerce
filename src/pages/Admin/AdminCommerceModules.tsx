@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil } from 'lucide-react';
+import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil, RefreshCw } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner, CartItem, Address } from '../../types';
 import { getHeroBannersApi, insertHeroBannerApi, deleteHeroBannerApi, } from '../../services/heroBannerService';
@@ -227,31 +227,44 @@ export const AdminOrdersModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative w-full md:flex-1 md:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search order ID, order #, or customer..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
           />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
-        >
-          <option value="All">All Order Statuses ({displayedOrders.length})</option>
-          {!orderStatusOptions.some((opt) => opt.value === 'Order Placed') && (
-            <option value="Order Placed">Order Placed</option>
-          )}
-          {orderStatusOptions.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="flex-1 md:flex-initial px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+          >
+            <option value="All">All Order Statuses ({displayedOrders.length})</option>
+            {!orderStatusOptions.some((opt) => opt.value === 'Order Placed') && (
+              <option value="Order Placed">Order Placed</option>
+            )}
+            {orderStatusOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={isSearching}
+            onClick={() => runOrderSearch(search, statusFilter)}
+            title="Refresh Orders"
+            aria-label="Refresh Orders"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isSearching ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -573,19 +586,31 @@ export const AdminCustomersModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative w-full sm:flex-1 sm:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search customers by name, email, phone, or code..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
           />
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Users className="w-4 h-4 text-indigo-600" />
-          <span className="font-semibold">{customers.length} Registered Accounts</span>
+        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <Users className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span className="font-semibold">{customers.length} Registered Accounts</span>
+          </div>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => loadCustomers(search)}
+            title="Refresh Customers"
+            aria-label="Refresh Customers"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 
@@ -729,6 +754,7 @@ export const AdminCustomersModule: React.FC = () => {
 export const AdminCouponsModule: React.FC = () => {
   const {
     couponsList,
+    refreshCoupons,
     categoriesList,
     storeSettings,
     adminAddCoupon,
@@ -737,6 +763,17 @@ export const AdminCouponsModule: React.FC = () => {
     adminDeleteCoupon,
     formatPrice,
   } = useShop();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefreshCoupons = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await refreshCoupons();
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const companyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
@@ -882,18 +919,30 @@ export const AdminCouponsModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex justify-between items-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
         <div className="text-xs text-slate-500">
           Active promo codes sync immediately with Storefront Cart & Offers hub.
         </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Create Coupon</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Create Coupon</span>
+          </button>
+          <button
+            type="button"
+            disabled={isRefreshing}
+            onClick={handleRefreshCoupons}
+            title="Refresh Coupons"
+            aria-label="Refresh Coupons"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1452,19 +1501,31 @@ export const AdminOffersModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex justify-between items-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
         <div className="text-xs text-slate-500">
           Manage Flash Sales, Festival Galas, Bank Rebates, and BOGO Merchandising Campaigns.
         </div>
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={openCreateModal}
-          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Campaign</span>
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={openCreateModal}
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>New Campaign</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={loadCampaigns}
+            title="Refresh Campaigns"
+            aria-label="Refresh Campaigns"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -1848,9 +1909,9 @@ export const AdminBannersModule: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Top Toolbar (Brand Screen Style: Search + Refresh + Add) */}
+      {/* Top Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative w-full sm:flex-1 sm:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -1861,23 +1922,25 @@ export const AdminBannersModule: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={isLoadingBanners || isSaving}
-            onClick={loadBanners}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-          >
-            {isLoadingBanners ? 'Refreshing...' : 'Refresh'}
-          </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             disabled={isSaving}
             onClick={() => setIsAddOpen(true)}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="flex-1 sm:flex-initial justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span>Add Hero Banner</span>
+          </button>
+          <button
+            type="button"
+            disabled={isLoadingBanners || isSaving}
+            onClick={loadBanners}
+            title="Refresh Hero Banners"
+            aria-label="Refresh Hero Banners"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingBanners ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>

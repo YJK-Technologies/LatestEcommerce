@@ -117,7 +117,7 @@ export const WishlistPage: React.FC = () => {
             matchedProduct?.title ||
             prodId,
           brand: row.brand_name || matchedProduct?.brand || 'YJK Luxury',
-          category: row.Item_variant || matchedProduct?.category || 'General',
+          category: row.item_category || matchedProduct?.category || 'General',
           image: resolvedDbImage || matchedProduct?.image || '',
           price,
           originalPrice,

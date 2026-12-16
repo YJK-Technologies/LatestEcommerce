@@ -183,6 +183,7 @@ interface ShopContextType {
   applyCoupon: (code: string) => { success: boolean; message: string };
   removeCoupon: () => void;
   couponsList: Coupon[];
+  refreshCoupons: () => Promise<void>;
 
   // Addresses
   addresses: Address[];
@@ -327,6 +328,7 @@ interface ShopContextType {
   adminUpdateReturnStatus: (id: string, status: ReturnRequest['status']) => void;
   transactions: PaymentTransaction[];
   deliveryCarriers: DeliveryCarrier[];
+  refreshDeliveryCarriers: () => Promise<void>;
   adminAddCarrier: (carrier: Omit<DeliveryCarrier, 'id'>) => Promise<void>;
   adminUpdateCarrier: (carrier: DeliveryCarrier) => Promise<void>;
   adminDeleteCarrier: (id: string) => Promise<void>;
@@ -3482,6 +3484,7 @@ const placeOrder = async (
         applyCoupon,
         removeCoupon,
         couponsList,
+        refreshCoupons,
         addresses,
         addressesLoading,
         refreshAddresses,
@@ -3551,6 +3554,7 @@ const placeOrder = async (
         adminUpdateReturnStatus,
         transactions,
         deliveryCarriers,
+        refreshDeliveryCarriers,
         adminAddCarrier,
         adminUpdateCarrier,
         adminDeleteCarrier,

@@ -1389,7 +1389,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           id,
           title: String(row.Item_name || id).trim(),
           brand: String(row.brand_name || '').trim(),
-          category: String(row.Item_variant || '').trim(),
+          category: String(row.item_category || '').trim(),
           subcategory: '',
           price,
           originalPrice: mrp,

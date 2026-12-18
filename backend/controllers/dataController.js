@@ -2567,9 +2567,7 @@ const getItemCode = async (req, res) => {
       .input("mode", sql.VarChar(10), "OI")
       .input("company_code", sql.VarChar(18), company_code)
       .query(`EXEC sp_item_brand_info @mode, @company_code,
-      '', '', '', '',  0, '', '', '',  0,  0,  0,  0, '', '', '', '', '', '', '', '', '', '', '',
-       '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', 
-       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL `);
+      '', '', '', '',  0, '', '', '',  0,  0,  0,  0, '', '', '', '', '', '', '', '', '', '', '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL `);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset);
@@ -2767,12 +2765,12 @@ const gettaxitempur = async (req, res) => {
 };
 
 const productInsert = async (req, res) => {
-  const { company_code, location_code, Item_code, Item_variant, Item_name, Item_wigh, Item_BaseUOM, Item_SecondaryUOM, Item_short_name, 
+  const { company_code, location_code, Item_code, Item_name, Item_wigh, Item_BaseUOM, Item_SecondaryUOM, Item_short_name, 
     Item_Last_salesRate_ExTax, Item_Last_salesRate_IncludingTax, Item_std_purch_price, Item_std_sales_price, 
     Item_purch_tax_type, Item_sales_tax_type, hsn, Item_Register_Brand, Item_Our_Brand, status, item_images, 
     Item_other_purch_taxtype, Item_other_sales_taxtype, MRP_Price, discount_Percentage, item_group_code, 
     brand_id, subcategory_id, in_stock, stock_count, is_best_seller, is_new_arrival, is_limited_offer, 
-    free_delivery, delivery_estimate, product_description, tag_name, created_by,
+    free_delivery, delivery_estimate, product_description, tag_name, item_category, created_by,
   } = req.body;
 
   try {
@@ -2784,7 +2782,6 @@ const productInsert = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("Item_code", sql.NVarChar, Item_code)
-      .input("Item_variant", sql.NVarChar, Item_variant)
       .input("Item_name", sql.NVarChar, Item_name)
       .input("Item_wigh", sql.Decimal(10, 2), Item_wigh || 0)
       .input("Item_BaseUOM", sql.NVarChar, Item_BaseUOM || "")
@@ -2817,13 +2814,14 @@ const productInsert = async (req, res) => {
       .input("delivery_estimate", sql.NVarChar, delivery_estimate || "")
       .input("product_description", sql.NVarChar, product_description || "")
       .input("tag_name", sql.NVarChar, tag_name || "")
+      .input("item_category", sql.NVarChar, item_category)
       .input("created_by", sql.NVarChar, created_by)
-      .query(`EXEC [dbo].[sp_item_brand_info]  @mode, @company_code, @location_code, @Item_code, @Item_variant, @Item_name,
+      .query(`EXEC [dbo].[sp_item_brand_info]  @mode, @company_code, @location_code, @Item_code, '', @Item_name,
       @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
       @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
       @Item_Our_Brand, @status, @item_images, '', @Item_other_purch_taxtype, @Item_other_sales_taxtype, @MRP_Price, @discount_Percentage, '', 
       '', @item_group_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer,
-      @free_delivery, @delivery_estimate, @product_description, @tag_name, @created_by, '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      @free_delivery, @delivery_estimate, @product_description, @tag_name, @item_category, @created_by, '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     res.status(200).json({ success: true, message: "product inserted successfully" });
   } catch (err) {
@@ -2837,7 +2835,6 @@ const productUpdate = async (req, res) => {
     company_code,
     location_code,
     Item_code,
-    Item_variant,
     Item_name,
     Item_wigh,
     Item_BaseUOM,
@@ -2872,6 +2869,7 @@ const productUpdate = async (req, res) => {
     product_description,
     tag_name,
     modified_by,
+    item_category
   } = req.body;
 
   try {
@@ -2884,7 +2882,6 @@ const productUpdate = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("Item_code", sql.NVarChar, Item_code)
-      .input("Item_variant", sql.NVarChar, Item_variant)
       .input("Item_name", sql.NVarChar, Item_name)
       .input("Item_wigh", sql.Decimal(10, 2), Item_wigh || 0)
       .input("Item_BaseUOM", sql.NVarChar, Item_BaseUOM || "")
@@ -2917,14 +2914,15 @@ const productUpdate = async (req, res) => {
       .input("delivery_estimate", sql.NVarChar, delivery_estimate || "")
       .input("product_description", sql.NVarChar, product_description || "")
       .input("tag_name", sql.NVarChar, tag_name || "")
+      .input("item_category", sql.NVarChar, item_category)
       .input("modified_by", sql.NVarChar, modified_by)
       .query(
-        `EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, @Item_code, @Item_variant, @Item_name,
+        `EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, @Item_code, '', @Item_name,
         @Item_wigh, @Item_BaseUOM, @Item_SecondaryUOM, @Item_short_name, @Item_Last_salesRate_ExTax, @Item_Last_salesRate_IncludingTax,
         @Item_std_purch_price, @Item_std_sales_price, '', @Item_purch_tax_type, @Item_sales_tax_type, '', '', @hsn, @Item_Register_Brand,
         @Item_Our_Brand, @status, @item_images, '', @Item_other_purch_taxtype, @Item_other_sales_taxtype, @MRP_Price, @discount_Percentage, '',
         '', @item_group_code, @brand_id, @subcategory_id, @in_stock, @stock_count, @is_best_seller, @is_new_arrival, @is_limited_offer,
-        @free_delivery, @delivery_estimate, @product_description, @tag_name, '', @modified_by, '', '', '', '', NULL, NULL, NULL, NULL`
+        @free_delivery, @delivery_estimate, @product_description, @tag_name, @item_category, '', @modified_by, '', '', '', '', NULL, NULL, NULL, NULL`
       );
 
     res.status(200).json({
@@ -2952,7 +2950,7 @@ const productDelete = async (req, res) => {
       .query(
         `EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, @Item_code, '', '', 0, '', '',
         '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '',
-        '', '', '', '', '', '', NULL, NULL, NULL, NULL`
+        '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL`
       );
 
     deleteImageFile("product", item_images || image_url || "");
@@ -4333,7 +4331,7 @@ const store_settingsLoopDelete = async (req, res) => {
 //Code ended By SakthiGanesh J on 05-12-2026
 
 const productSearch = async (req, res) => {
-  const { Item_name, Item_variant, stock_level, company_code, location_code } = req.body;
+  const { Item_name, item_category, stock_level, company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
@@ -4342,9 +4340,9 @@ const productSearch = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code || "")
       .input("location_code", sql.NVarChar, location_code || "")
       .input("Item_name", sql.NVarChar, Item_name || "")
-      .input("Item_variant", sql.NVarChar, Item_variant || "")
+      .input("item_category", sql.NVarChar, item_category || "")
       .input("stock_level", sql.NVarChar, stock_level || "")
-      .query(`EXEC sp_item_brand_info @mode, @company_code, @location_code, '', @Item_variant, @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', @stock_level, '', '', '', NULL, NULL, NULL, NULL`);
+      .query(`EXEC sp_item_brand_info @mode, @company_code, @location_code, '', '', @Item_name, 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', @item_category, '', '', @stock_level, '', '', '', NULL, NULL, NULL, NULL`);
 
     if (result.recordset.length > 0) {
       res.status(200).json(result.recordset); 
@@ -5358,7 +5356,7 @@ const productStorefrontGetAll = async (req, res) => {
       .input("Item_code", sql.NVarChar, Item_code || "")
       .query(`EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, @Item_code, '', 
         '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', 
-        '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+        '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     if (result.recordsets && result.recordsets[0]?.length > 0) {
       return res.status(200).json(result.recordsets);
@@ -5560,7 +5558,7 @@ const productBestSellersGetAll = async (req, res) => {
       .input("mode", sql.NVarChar, "BS")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .query(`EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
@@ -5578,7 +5576,7 @@ const productNewArrivalsGetAll = async (req, res) => {
       .input("mode", sql.NVarChar, "NA")
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code || "")
-      .query(`EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+      .query(`EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {

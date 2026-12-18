@@ -39,7 +39,7 @@ export interface RawWishlistItemRow {
   location_code?: string;
   created_date?: string;
   Item_name?: string;
-  Item_variant?: string;
+  item_category?: string;
   Item_short_name?: string;
   Item_std_sales_price?: number | string;
   MRP_Price?: number | string;

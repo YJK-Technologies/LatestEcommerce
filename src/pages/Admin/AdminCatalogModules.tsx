@@ -348,43 +348,8 @@ export const AdminProductsModule: React.FC = () => {
 
   useEffect(() => {
     if (activeTab !== 'product') return;
-    let cancelled = false;
-    const delay = search.trim() ? 250 : 0;
-
-    const timer = setTimeout(async () => {
-      setIsSearchingProducts(true);
-      try {
-        const results = await searchProductsAdmin({
-          searchText: search.trim(),
-          category: catFilter === 'All' ? '' : catFilter,
-          stockLevel: stockFilter === 'All' ? '' : stockFilter,
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        });
-        if (!cancelled) {
-          setSearchedProducts(
-            results.map((p) => ({
-              ...p,
-              image: resolveProductImageLocation(p.image),
-            }))
-          );
-        }
-      } catch (err) {
-        console.error('Error in live product search:', err);
-        if (!cancelled) setSearchedProducts([]);
-      } finally {
-        if (!cancelled) {
-          setIsSearchingProducts(false);
-          setHasLoadedProducts(true);
-        }
-      }
-    }, delay);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [activeTab, search, catFilter, stockFilter]);
+    runLiveProductSearch(search, catFilter, stockFilter);
+  }, [activeTab, catFilter, stockFilter, runLiveProductSearch]);
 
   const filtered = searchedProducts;
 
@@ -719,18 +684,33 @@ export const AdminProductsModule: React.FC = () => {
           {/* Toolbar */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="grid grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-              <div className="relative col-span-2 lg:flex-1 lg:min-w-[220px] lg:max-w-sm">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="col-span-2 lg:flex-1 lg:min-w-[220px] lg:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
                 <input
                   type="text"
                   value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      setPage(1);
+                      runLiveProductSearch(search, catFilter, stockFilter);
+                    }
                   }}
                   placeholder="Search SKU, product title, brand..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+                  className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    runLiveProductSearch(search, catFilter, stockFilter);
+                  }}
+                  title="Search"
+                  aria-label="Search products"
+                  className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
               </div>
 
               <select

@@ -148,11 +148,11 @@ const { navigate, showToast, storeSettings } = useShop();
   };
 
   return (
-    <footer className="bg-slate-950 text-slate-400 text-xs border-t border-slate-800 transition-colors pb-24 md:pb-10">
+    <footer className="bg-pink-950 text-pink-100/75 text-xs border-t border-pink-900 transition-colors pb-24 md:pb-10">
       {/* Back to Top */}
       <button
         onClick={scrollToTop}
-        className="w-full py-3 bg-slate-900/80 hover:bg-slate-900 text-slate-300 hover:text-white flex items-center justify-center gap-1.5 font-semibold text-xs transition-colors border-b border-slate-800 cursor-pointer"
+        className="w-full py-3 bg-pink-900/80 hover:bg-pink-900 text-pink-100 hover:text-white flex items-center justify-center gap-1.5 font-semibold text-xs transition-colors border-b border-pink-900 cursor-pointer"
       >
         <span>Back to top</span>
         <ChevronUp className="w-4 h-4" />
@@ -160,19 +160,19 @@ const { navigate, showToast, storeSettings } = useShop();
 
       {/* Trust Pillar Strip */}
       {trustPillars.length > 0 && (
-        <div className="border-b border-slate-900 py-8 px-4 sm:px-6">
+        <div className="border-b border-pink-900 py-8 px-4 sm:px-6">
           <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
             {trustPillars.map((pillar) => {
               const IconComponent = TRUST_ICON_MAP[pillar.icon_name] || ShieldCheck;
               return (
                 <div key={pillar.trust_pillar_id} className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-xl bg-indigo-950/60 text-indigo-400 border border-indigo-900/50 shrink-0">
+                  <div className="p-2.5 rounded-xl bg-pink-900/70 text-pink-200 border border-pink-800 shrink-0">
                     <IconComponent className="w-5 h-5" />
                   </div>
                   <div>
                     <h4 className="text-white font-bold text-sm">{pillar.pillar_title}</h4>
                     {pillar.pillar_description && (
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-pink-200/60 mt-0.5">
                         {pillar.pillar_description}
                       </p>
                     )}
@@ -197,7 +197,7 @@ const { navigate, showToast, storeSettings } = useShop();
                   className="w-8 h-8 rounded-lg object-contain bg-white p-0.5"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base">
+                <div className="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center font-bold text-base">
                   {brandName.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -206,7 +206,7 @@ const { navigate, showToast, storeSettings } = useShop();
               </span>
             </div>
             {brandDescription && (
-              <p className="text-xs text-slate-400 leading-relaxed mb-4 max-w-sm">
+              <p className="text-xs text-pink-100/75 leading-relaxed mb-4 max-w-sm">
                 {brandDescription}
               </p>
             )}
@@ -227,7 +227,7 @@ const { navigate, showToast, storeSettings } = useShop();
                         onClick={() => handleMenuItemClick(item)}
                         className={
                           item.highlight_flag
-                            ? 'text-indigo-400 hover:text-indigo-300 font-bold transition-colors cursor-pointer flex items-center gap-1.5 text-left'
+                            ? 'text-pink-200 hover:text-pink-100 font-bold transition-colors cursor-pointer flex items-center gap-1.5 text-left'
                             : 'hover:text-white transition-colors cursor-pointer text-left'
                         }
                       >
@@ -241,14 +241,14 @@ const { navigate, showToast, storeSettings } = useShop();
                         rel="noopener noreferrer"
                         className={
                           item.highlight_flag
-                            ? 'text-amber-400 hover:text-amber-300 font-semibold transition-colors inline-flex items-center gap-1'
+                            ? 'text-pink-200 hover:text-pink-100 font-semibold transition-colors inline-flex items-center gap-1'
                             : 'hover:text-white transition-colors'
                         }
                       >
                         {item.item_text}
                       </a>
                     ) : (
-                      <span className="text-slate-500">{item.item_text}</span>
+                      <span className="text-pink-200/60">{item.item_text}</span>
                     )}
                   </li>
                 ))}

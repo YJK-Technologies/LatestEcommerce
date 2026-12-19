@@ -121,7 +121,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
   {
     label: 'Catalog & Stock',
     items: [
-      { id: 'products', label: 'Products', icon: Package }, 
+      { id: 'products', label: 'Products', icon: Package },
       { id: 'categories', label: 'Categories', icon: Layers },
       { id: 'subcategories', label: 'Subcategories', icon: ListTree },
       { id: 'brands', label: 'Brands', icon: Award },
@@ -168,12 +168,12 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
     subtitle: 'Create, edit, inspect, filter, and export all marketplace SKUs.',
   },
   categories: {
-    title: 'Department & Category Hierarchy',
+    title: 'Category Hierarchy',
     subtitle: 'Manage all 28+ storefront categories, subcategories, and visibility.',
   },
   subcategories: {
     title: 'Subcategory Management',
-    subtitle: 'Create, organize, and assign subcategories under parent departments.',
+    subtitle: 'Create, organize, and assign subcategories under parent categories.',
   },
   brands: {
     title: 'Authorized Brand Partners',
@@ -256,6 +256,7 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
     subtitle: 'Create, organize, and publish frequently asked questions by category.',
   },
 };
+
 export const AdminDashboard: React.FC = () => {
   const {
     isAdmin,
@@ -379,10 +380,10 @@ export const AdminDashboard: React.FC = () => {
       <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-8 space-y-6">
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-pink-600/20 border border-pink-500/40 text-pink-400 flex items-center justify-center mx-auto">
               <ShieldCheck className="w-6 h-6" />
             </div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400">
+            <span className="text-[10px] font-black uppercase tracking-widest text-pink-400">
               YJK Enterprise Operations
             </span>
             <h1 className="text-xl font-bold font-display">Admin Console Access</h1>
@@ -407,7 +408,7 @@ export const AdminDashboard: React.FC = () => {
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
                 placeholder="Enter admin email address"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-pink-500 disabled:opacity-60"
               />
             </div>
             <div>
@@ -419,13 +420,13 @@ export const AdminDashboard: React.FC = () => {
                 value={adminPass}
                 onChange={(e) => setAdminPass(e.target.value)}
                 placeholder="Enter admin password"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-indigo-500 disabled:opacity-60"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white outline-none focus:border-pink-500 disabled:opacity-60"
               />
             </div>
             <button
               type="submit"
               disabled={isAuthenticating}
-              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
               <span>{isAuthenticating ? 'Authenticating...' : 'Authenticate & Enter Console'}</span>
@@ -433,14 +434,6 @@ export const AdminDashboard: React.FC = () => {
           </form>
 
           <div className="pt-4 border-t border-slate-800 space-y-2.5">
-            <button
-              type="button"
-              onClick={() => quickDemoLogin('admin')}
-              className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-indigo-300 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>1-Click Demo Admin (Arjun Malhotra)</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
             <button
               type="button"
               onClick={() => navigate('home')}
@@ -486,7 +479,7 @@ export const AdminDashboard: React.FC = () => {
           type="button"
           disabled={dashboardLoading}
           onClick={loadDashboardData}
-          className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="px-3.5 py-1.5 rounded-xl border border-pink-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-pink-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${dashboardLoading ? 'animate-spin' : ''}`} />
           <span>{dashboardLoading ? 'Refreshing...' : 'Refresh Metrics'}</span>
@@ -507,7 +500,7 @@ export const AdminDashboard: React.FC = () => {
                   ? 'text-rose-500 font-semibold'
                   : 'text-slate-400',
             icon: IndianRupee,
-            tone: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50',
+            tone: 'text-pink-600 bg-pink-50 dark:bg-pink-950/50',
           },
           {
             label: 'Total Orders',
@@ -526,7 +519,7 @@ export const AdminDashboard: React.FC = () => {
           {
             label: 'Active Catalog SKUs',
             value: activeCatalogSkus.toString(),
-            delta: `${categoriesList.length} Departments`,
+            delta: `${categoriesList.length} Categories`,
             icon: Package,
             tone: 'text-sky-600 bg-sky-50 dark:bg-sky-950/50',
           },
@@ -556,14 +549,14 @@ export const AdminDashboard: React.FC = () => {
             value: formatPrice(netCapturedSales),
             delta: `${totalPaymentTxns} paid orders`,
             icon: TrendingUp,
-            tone: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50',
+            tone: 'text-pink-600 bg-pink-50 dark:bg-pink-950/50',
           },
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
             <div
               key={kpi.label}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-start justify-between gap-3"
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex items-start justify-between gap-3"
             >
               <div>
                 <span className="text-[11px] font-semibold text-slate-500 block">
@@ -590,7 +583,7 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Charts Row: Monthly Revenue (EMR) & Payment Distribution (EPMD) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div className="lg:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -635,9 +628,9 @@ export const AdminDashboard: React.FC = () => {
                     <span className="text-[10px] font-semibold text-slate-400 tabular-nums truncate max-w-full">
                       {formatPrice(m.Monthly_Revenue)}
                     </span>
-                    <div className="w-full max-w-[44px] bg-slate-100 dark:bg-slate-800 rounded-t-xl flex-1 flex items-end overflow-hidden">
+                    <div className="w-full max-w-[44px] bg-pink-100 dark:bg-slate-800 rounded-t-xl flex-1 flex items-end overflow-hidden">
                       <div
-                        className="w-full bg-indigo-600 rounded-t-xl transition-all"
+                        className="w-full bg-pink-600 rounded-t-xl transition-all"
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
@@ -649,7 +642,7 @@ export const AdminDashboard: React.FC = () => {
           )}
         </div>
 
-        {/* <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        {/* <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-5 space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Payment Instrument Distribution
           </h3>
@@ -674,9 +667,9 @@ export const AdminDashboard: React.FC = () => {
                         {item.Transaction_Count} txns ({pct}%) · {formatPrice(item.Payment_Amount)}
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div className="h-2 rounded-full bg-pink-100 dark:bg-slate-800 overflow-hidden">
                       <div
-                        className="h-full bg-indigo-600 rounded-full transition-all"
+                        className="h-full bg-pink-600 rounded-full transition-all"
                         style={{ width: `${Math.max(pct, 4)}%` }}
                       />
                     </div>
@@ -690,14 +683,14 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Bottom Row: Top Selling Products (ETSP) & Recent Orders (ERO) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Top Flagship Products
             </h3>
             <button
               onClick={() => setActiveModule('products')}
-              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-pink-600 hover:underline cursor-pointer"
             >
               Manage Catalog →
             </button>
@@ -707,7 +700,7 @@ export const AdminDashboard: React.FC = () => {
               {dashboardLoading ? 'Loading top products...' : 'No paid product sales yet.'}
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-pink-100 dark:divide-slate-800">
               {topProductsData.slice(0, 5).map((p) => {
                 const matchedProd = allProducts.find(
                   (ap) => ap.id.toLowerCase() === p.product_id.toLowerCase()
@@ -752,14 +745,14 @@ export const AdminDashboard: React.FC = () => {
           )}
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Recent Customer Orders
             </h3>
             <button
               onClick={() => setActiveModule('orders')}
-              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="text-xs font-semibold text-pink-600 hover:underline cursor-pointer"
             >
               Open Order Queue →
             </button>
@@ -769,21 +762,21 @@ export const AdminDashboard: React.FC = () => {
               {dashboardLoading ? 'Loading recent orders...' : 'No orders found.'}
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-pink-100 dark:divide-slate-800">
               {recentOrdersData.slice(0, 5).map((ord) => (
                 <div
                   key={ord.order_id}
                   className="py-2.5 flex items-center justify-between gap-3 text-xs"
                 >
                   <div>
-                    <div className="font-mono font-bold text-indigo-600">{ord.order_id}</div>
+                    <div className="font-mono font-bold text-pink-600">{ord.order_id}</div>
                     <div className="text-[11px] text-slate-500">
                       {ord.recipient_name || ord.user_id} · {ord.order_date}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="font-bold tabular-nums">{formatPrice(ord.total_amount)}</div>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                       {ord.order_status}
                     </span>
                   </div>
@@ -831,7 +824,7 @@ export const AdminDashboard: React.FC = () => {
       case 'reports':
         return <AdminReportsModule />;
       case 'settings':
-        return <AdminSettingsModule />;  
+        return <AdminSettingsModule />;
       case 'notifications':
         return <AdminNotificationsModule />;
       case 'pincodes':
@@ -855,14 +848,14 @@ export const AdminDashboard: React.FC = () => {
     <div className="flex flex-col h-full bg-slate-950 text-slate-300 border-r border-slate-800">
       <div className="h-16 px-5 border-b border-slate-800 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-black flex items-center justify-center text-sm">
+          <div className="w-8 h-8 rounded-lg bg-pink-600 text-white font-black flex items-center justify-center text-sm">
             Y
           </div>
           <div>
             <div className="text-sm font-black tracking-wide text-white leading-none">
               YJK ADMIN
             </div>
-            <span className="text-[10px] text-indigo-400 font-semibold">Enterprise Console</span>
+            <span className="text-[10px] text-pink-400 font-semibold">Enterprise Console</span>
           </div>
         </div>
         <button
@@ -891,7 +884,7 @@ export const AdminDashboard: React.FC = () => {
                   }}
                   className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-pink-600 text-white'
                       : 'text-slate-400 hover:text-white hover:bg-slate-900'
                   }`}
                 >
@@ -909,7 +902,7 @@ export const AdminDashboard: React.FC = () => {
           onClick={() => navigate('home')}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-900 cursor-pointer"
         >
-          <ExternalLink className="w-4 h-4 text-indigo-400" />
+          <ExternalLink className="w-4 h-4 text-pink-400" />
           <span>View Customer Storefront</span>
         </button>
         <button
@@ -924,7 +917,7 @@ export const AdminDashboard: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen flex bg-pink-50 dark:bg-slate-950">
       {/* Desktop Fixed Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -944,11 +937,11 @@ export const AdminDashboard: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Breadcrumb Bar */}
-        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-16 bg-white dark:bg-slate-900 border-b border-pink-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+              className="lg:hidden p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -965,21 +958,21 @@ export const AdminDashboard: React.FC = () => {
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => navigate('home')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-pink-200 dark:border-slate-700 text-xs font-semibold hover:bg-pink-50 dark:hover:bg-slate-800 cursor-pointer"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-indigo-600" />
+              <ExternalLink className="w-3.5 h-3.5 text-pink-600" />
               <span>Storefront</span>
             </button>
 
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
-              <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center">
+            <div className="flex items-center gap-2 pl-2 border-l border-pink-200 dark:border-slate-800">
+              <div className="w-8 h-8 rounded-full bg-pink-600 text-white font-bold text-xs flex items-center justify-center">
                 {authUser?.name?.charAt(0) || 'A'}
               </div>
               <div className="hidden md:block text-left">
                 <div className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
                   {authUser?.name || 'Admin Executive'}
                 </div>
-                <div className="text-[10px] text-indigo-600 font-semibold">Executive Admin</div>
+                <div className="text-[10px] text-pink-600 font-semibold">Executive Admin</div>
               </div>
             </div>
 
@@ -988,7 +981,7 @@ export const AdminDashboard: React.FC = () => {
               disabled={isLoggingOut}
               onClick={handleLogout}
               title={isLoggingOut ? 'Signing Out...' : 'Sign Out'}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-50 cursor-pointer"
+              className="p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-50 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>

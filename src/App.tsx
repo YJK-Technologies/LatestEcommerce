@@ -118,7 +118,7 @@ const AppContent: React.FC = () => {
 
   if (activeRoute === 'admin') {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <div className="min-h-screen bg-pink-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
         <AdminDashboard />
         <ToastContainer />
       </div>
@@ -126,7 +126,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen flex flex-col bg-pink-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       <Header />
       <main className="flex-1 pb-16 md:pb-0">{renderActiveRoute()}</main>
       <Footer />

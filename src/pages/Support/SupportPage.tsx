@@ -185,7 +185,7 @@ export const SupportPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12">
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 flex items-center justify-center gap-1.5">
+        <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400 flex items-center justify-center gap-1.5">
           <Sparkles className="w-4 h-4" /> 24/7 Client Assistance
         </span>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white font-display">
@@ -203,7 +203,7 @@ export const SupportPage: React.FC = () => {
             placeholder="Search FAQs (e.g. delivery time, returns, warranty)..."
             value={faqSearch}
             onChange={(e) => setFaqSearch(e.target.value)}
-            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl pl-10 pr-4 py-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs"
+            className="w-full bg-white dark:bg-slate-900 border border-pink-200 dark:border-slate-700 rounded-2xl pl-10 pr-4 py-3 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 shadow-xs"
           />
         </div>
       </div>
@@ -221,7 +221,7 @@ export const SupportPage: React.FC = () => {
                 className={`px-3.5 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   activeFaqCategory === cat
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                    : 'bg-white dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {cat}
@@ -232,12 +232,12 @@ export const SupportPage: React.FC = () => {
           {/* FAQ Accordion List */}
           <div className="space-y-3">
             {faqsLoading ? (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
-                <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
                 <span>Loading FAQs...</span>
               </div>
             ) : faqItems.length === 0 ? (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 space-y-2">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 space-y-2">
                 <HelpCircle className="w-7 h-7 text-slate-400 mx-auto" />
                 <p>No FAQs found for this category or search query.</p>
                 {(faqSearch.trim() || activeFaqCategory !== 'All') && (
@@ -247,7 +247,7 @@ export const SupportPage: React.FC = () => {
                       setFaqSearch('');
                       setActiveFaqCategory('All');
                     }}
-                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-pink-600 text-white font-semibold cursor-pointer"
                   >
                     Show All FAQs
                   </button>
@@ -259,29 +259,29 @@ export const SupportPage: React.FC = () => {
                 return (
                   <div
                     key={faq.faq_id}
-                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs"
+                    className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden shadow-xs"
                   >
                     <button
                       type="button"
                       onClick={() => setExpandedFaq(isExpanded ? null : faq.faq_id)}
-                      className="w-full p-4 text-left flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-slate-900 dark:text-white cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                      className="w-full p-4 text-left flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-slate-900 dark:text-white cursor-pointer hover:bg-pink-50 dark:hover:bg-slate-800/40 transition-colors"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="truncate sm:whitespace-normal">{faq.question_text}</span>
                         {activeFaqCategory === 'All' && faq.faq_category && (
-                          <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 text-[10px] font-semibold shrink-0">
+                          <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 text-[10px] font-semibold shrink-0">
                             {faq.faq_category}
                           </span>
                         )}
                       </div>
                       {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <ChevronUp className="w-4 h-4 text-pink-600 shrink-0" />
                       ) : (
                         <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                       )}
                     </button>
                     {isExpanded && (
-                      <div className="px-4 pb-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-slate-800/50 pt-3 whitespace-pre-line">
+                      <div className="px-4 pb-4 text-xs text-slate-600 dark:text-slate-400 leading-relaxed border-t border-pink-100 dark:border-slate-800/50 pt-3 whitespace-pre-line">
                         {faq.answer_text}
                       </div>
                     )}
@@ -292,7 +292,7 @@ export const SupportPage: React.FC = () => {
           </div>
 
           {/* Submit Support Ticket Card (Commented out for later use)
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-6 shadow-xs">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2">
               Generate a Concierge Support Ticket
             </h3>
@@ -316,7 +316,7 @@ export const SupportPage: React.FC = () => {
                     <select
                       value={ticketCategory}
                       onChange={(e) => setTicketCategory(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5"
+                      className="w-full bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl p-2.5"
                     >
                       <option>Order & Delivery Queries</option>
                       <option>Returns & Doorstep Pickup</option>
@@ -332,7 +332,7 @@ export const SupportPage: React.FC = () => {
                       placeholder="e.g. Schedule technician delivery"
                       value={ticketSubject}
                       onChange={(e) => setTicketSubject(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5"
+                      className="w-full bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl p-2.5"
                     />
                   </div>
                 </div>
@@ -345,13 +345,13 @@ export const SupportPage: React.FC = () => {
                     placeholder="Provide order number or specifics..."
                     value={ticketMessage}
                     onChange={(e) => setTicketMessage(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5"
+                    className="w-full bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl p-2.5"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs cursor-pointer shadow-xs"
                 >
                   Submit Ticket
                 </button>
@@ -363,10 +363,10 @@ export const SupportPage: React.FC = () => {
 
         {/* Right: Live Concierge Chat Simulation (Commented out for later use)
         <div className="lg:col-span-5">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xl sticky top-28 flex flex-col h-[560px]">
-            <div className="p-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-pink-200 dark:border-slate-800 overflow-hidden shadow-xl sticky top-28 flex flex-col h-[560px]">
+            <div className="p-4 bg-gradient-to-r from-slate-900 to-pink-950 text-white flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-indigo-400">
+                <div className="w-9 h-9 rounded-full bg-pink-600 flex items-center justify-center font-bold text-sm shadow-sm ring-2 ring-pink-400">
                   Y
                 </div>
                 <div>
@@ -379,19 +379,19 @@ export const SupportPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800 flex gap-1.5 overflow-x-auto text-[10px]">
+            <div className="p-2.5 bg-pink-50 dark:bg-slate-800/50 border-b border-pink-100 dark:border-slate-800 flex gap-1.5 overflow-x-auto text-[10px]">
               {['Track my order', 'Return policy', 'Apply coupon', 'Delivery times'].map((prompt, i) => (
                 <button
                   key={i}
                   onClick={() => handleSendMessage(prompt)}
-                  className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 whitespace-nowrap cursor-pointer"
+                  className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-700 border border-pink-200 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-pink-50 whitespace-nowrap cursor-pointer"
                 >
                   {prompt}
                 </button>
               ))}
             </div>
 
-            <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs bg-slate-50/50 dark:bg-slate-950/30">
+            <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs bg-pink-50/50 dark:bg-slate-950/30">
               {chatMessages.map((msg) => (
                 <div
                   key={msg.id}
@@ -402,8 +402,8 @@ export const SupportPage: React.FC = () => {
                   <div
                     className={`max-w-[85%] p-3 rounded-2xl leading-relaxed ${
                       msg.sender === 'user'
-                        ? 'bg-indigo-600 text-white rounded-br-xs'
-                        : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-bl-xs shadow-xs'
+                        ? 'bg-pink-600 text-white rounded-br-xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-pink-200 dark:border-slate-700 rounded-bl-xs shadow-xs'
                     }`}
                   >
                     {msg.text}
@@ -427,18 +427,18 @@ export const SupportPage: React.FC = () => {
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex gap-2"
+              className="p-3 border-t border-pink-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex gap-2"
             >
               <input
                 type="text"
                 placeholder="Type your message here..."
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
-                className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="flex-1 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-pink-500"
               />
               <button
                 type="submit"
-                className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer transition-colors"
+                className="p-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white cursor-pointer transition-colors"
                 aria-label="Send message"
               >
                 <Send className="w-4 h-4" />

@@ -31,34 +31,34 @@ const ProductCardSkeleton: React.FC<{ dark?: boolean }> = ({ dark = false }) => 
   <div
     className={`rounded-2xl border p-3.5 space-y-3 animate-pulse ${dark
       ? 'bg-white/5 border-white/10'
-      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+      : 'bg-white dark:bg-pink-950 border-pink-200 dark:border-pink-900'
       }`}
   >
     <div
-      className={`aspect-[4/3] w-full rounded-xl ${dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
+      className={`aspect-[4/3] w-full rounded-xl ${dark ? 'bg-white/10' : 'bg-pink-100 dark:bg-slate-800'
         }`}
     />
     <div className="space-y-2">
       <div
-        className={`h-3 w-20 rounded ${dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
+        className={`h-3 w-20 rounded ${dark ? 'bg-white/10' : 'bg-pink-100 dark:bg-slate-800'
           }`}
       />
       <div
-        className={`h-4 w-5/6 rounded ${dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
+        className={`h-4 w-5/6 rounded ${dark ? 'bg-white/15' : 'bg-pink-100 dark:bg-slate-800'
           }`}
       />
       <div
-        className={`h-4 w-2/3 rounded ${dark ? 'bg-white/10' : 'bg-slate-200 dark:bg-slate-800'
+        className={`h-4 w-2/3 rounded ${dark ? 'bg-white/10' : 'bg-pink-100 dark:bg-slate-800'
           }`}
       />
     </div>
     <div className="pt-1 flex items-center justify-between gap-2">
       <div
-        className={`h-5 w-24 rounded ${dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
+        className={`h-5 w-24 rounded ${dark ? 'bg-white/15' : 'bg-pink-100 dark:bg-slate-800'
           }`}
       />
       <div
-        className={`h-8 w-20 rounded-xl ${dark ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
+        className={`h-8 w-20 rounded-xl ${dark ? 'bg-white/15' : 'bg-pink-100 dark:bg-slate-800'
           }`}
       />
     </div>
@@ -125,7 +125,7 @@ export const HomePage: React.FC = () => {
     const loadBestSellers = async () => {
       try {
         const list = await fetchBestSellerProducts(
-          INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.company_code,
           INSERT_CONFIG.location_code
         );
         if (isMounted) {
@@ -154,7 +154,7 @@ export const HomePage: React.FC = () => {
     const loadNewArrivals = async () => {
       try {
         const list = await fetchNewArrivalProducts(
-          INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.company_code,
           INSERT_CONFIG.location_code
         );
         if (isMounted) {
@@ -189,7 +189,7 @@ export const HomePage: React.FC = () => {
       try {
         const list = await fetchRecentlyViewedProducts(
           authUser.id,
-          INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.company_code,
           INSERT_CONFIG.location_code
         );
         if (isMounted) {
@@ -209,7 +209,7 @@ export const HomePage: React.FC = () => {
       isMounted = false;
     };
   }, [isAuthenticated, authUser?.id, recentlyViewed]);
-  
+
   // Sync productsLoading & brandsLoading state with allProducts availability
   useEffect(() => {
     if (Array.isArray(allProducts) && allProducts.length > 0) {
@@ -227,7 +227,7 @@ export const HomePage: React.FC = () => {
   }, [allProducts]);
 
   // Check / load hero banners via getHeroBannersApi until resolved
- useEffect(() => {
+  useEffect(() => {
     let isMounted = true;
 
     const loadHeroBanners = async () => {
@@ -276,7 +276,7 @@ export const HomePage: React.FC = () => {
       setHomeCategoriesLoading(true);
       try {
         const masterCats = await getCategoriesMasterApi(
-          INSERT_CONFIG.company_code, 
+          INSERT_CONFIG.company_code,
           INSERT_CONFIG.location_code
         );
         if (isMounted) {
@@ -342,7 +342,7 @@ export const HomePage: React.FC = () => {
       });
     }, 1000);
     return () => clearInterval(countdown);
-  }, []); 
+  }, []);
   */
 
   const featuredRecentlyViewed = isAuthenticated ? recentViewedItems.slice(0, 4) : [];
@@ -364,10 +364,10 @@ export const HomePage: React.FC = () => {
       {bannersLoading ? (
         <section
           aria-label="Loading banners"
-          className="relative overflow-hidden bg-slate-950"
+          className="relative overflow-hidden bg-pink-100"
         >
           <div className="relative h-[440px] sm:h-[500px] lg:h-[560px] w-full animate-pulse">
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-800/80 to-slate-900" />
+            <div className="absolute inset-0 bg-gradient-to-r from-pink-200 via-pink-100 to-rose-100" />
             <div className="relative z-10 h-full max-w-7xl mx-auto px-6 sm:px-12 flex items-center">
               <div className="max-w-2xl w-full text-left space-y-4">
                 <div className="h-6 w-36 rounded-md bg-white/10" />
@@ -389,7 +389,7 @@ export const HomePage: React.FC = () => {
         </section>
       ) : (
         heroBanners.length > 0 && (
-          <section className="relative overflow-hidden bg-slate-950">
+          <section className="relative overflow-hidden bg-pink-100">
             <div className="relative h-[440px] sm:h-[500px] lg:h-[560px] w-full">
               {heroBanners.map((banner, index) => {
                 const isActive = index === currentSlide;
@@ -406,13 +406,13 @@ export const HomePage: React.FC = () => {
                       alt={banner.title}
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-black/20" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-pink-950/90 via-pink-900/65 to-pink-800/10" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-pink-950/75 via-transparent to-pink-900/10" />
 
                     <div className="absolute inset-0 max-w-7xl mx-auto px-6 sm:px-12 flex items-center">
                       <div className="max-w-2xl text-left space-y-4">
                         {banner.badge && (
-                          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 text-amber-300 backdrop-blur-md text-xs font-bold uppercase tracking-widest border border-white/10">
+                          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-pink-100/15 text-pink-100 backdrop-blur-md text-xs font-bold uppercase tracking-widest border border-white/10">
                             <Sparkles className="w-3.5 h-3.5" />
                             {banner.badge}
                           </span>
@@ -423,7 +423,7 @@ export const HomePage: React.FC = () => {
                         </h1>
 
                         {banner.subtitle && (
-                          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+                          <p className="text-sm sm:text-base text-pink-50/90 leading-relaxed max-w-xl">
                             {banner.subtitle}
                           </p>
                         )}
@@ -434,7 +434,7 @@ export const HomePage: React.FC = () => {
                               setSelectedCategorySlug(banner.categoryLink);
                               navigate('products');
                             }}
-                            className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-indigo-600/30 flex items-center gap-2 cursor-pointer group"
+                            className="px-6 py-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-pink-600/30 flex items-center gap-2 cursor-pointer group"
                           >
                             <span>{banner.ctaText || 'Shop Now'}</span>
                             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -496,29 +496,29 @@ export const HomePage: React.FC = () => {
         )
       )}
 
-      {/* 2. Featured Department Story Tiles (Shop by Category) */}
+      {/* 2. Featured Category Story Tiles (Shop by Category) */}
       {(homeCategoriesLoading || visibleCategoriesCount > 0) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
           {homeCategoriesLoading ? (
             <div className="space-y-6 animate-pulse">
               <div className="flex items-center justify-between">
                 <div className="space-y-2">
-                  <div className="h-3 w-28 rounded bg-slate-200 dark:bg-slate-800" />
-                  <div className="h-6 w-52 rounded-lg bg-slate-200 dark:bg-slate-800" />
+                  <div className="h-3 w-28 rounded bg-pink-100 dark:bg-slate-800" />
+                  <div className="h-6 w-52 rounded-lg bg-pink-100 dark:bg-slate-800" />
                 </div>
-                <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800" />
+                <div className="h-4 w-32 rounded bg-pink-100 dark:bg-slate-800" />
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
                 {Array.from({ length: 6 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-3"
+                    className="rounded-2xl border border-pink-200 dark:border-pink-900 bg-white dark:bg-pink-950 p-3 space-y-3"
                   >
-                    <div className="aspect-square w-full rounded-xl bg-slate-200 dark:bg-slate-800" />
+                    <div className="aspect-square w-full rounded-xl bg-pink-100 dark:bg-slate-800" />
                     <div className="space-y-1.5 text-center">
-                      <div className="h-3.5 w-3/4 mx-auto rounded bg-slate-200 dark:bg-slate-800" />
-                      <div className="h-2.5 w-1/2 mx-auto rounded bg-slate-200 dark:bg-slate-800" />
+                      <div className="h-3.5 w-3/4 mx-auto rounded bg-pink-100 dark:bg-slate-800" />
+                      <div className="h-2.5 w-1/2 mx-auto rounded bg-pink-100 dark:bg-slate-800" />
                     </div>
                   </div>
                 ))}
@@ -528,7 +528,7 @@ export const HomePage: React.FC = () => {
             <>
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+                  <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400">
                     Curated Ateliers
                   </span>
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
@@ -537,7 +537,7 @@ export const HomePage: React.FC = () => {
                 </div>
                 <button
                   onClick={() => navigate('products')}
-                  className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <span>View All {visibleCategoriesCount} Categories</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -557,7 +557,7 @@ export const HomePage: React.FC = () => {
       {/* 3. Flash Sale Deal Strip Section */}
       {/* {productsLoading ? (
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 rounded-3xl p-6 sm:p-8 border border-indigo-800/40 shadow-xl animate-pulse">
+          <div className="bg-gradient-to-br from-pink-950 via-pink-900 to-pink-950 rounded-3xl p-6 sm:p-8 border border-pink-800/40 shadow-xl animate-pulse">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2">
@@ -588,19 +588,19 @@ export const HomePage: React.FC = () => {
       ) : (
         flashSaleItems.length > 0 && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 rounded-3xl p-6 sm:p-8 border border-indigo-800/40 text-white shadow-xl relative overflow-hidden">
+            <div className="bg-gradient-to-br from-pink-950 via-pink-900 to-pink-950 rounded-3xl p-6 sm:p-8 border border-pink-800/40 text-white shadow-xl relative overflow-hidden">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-1 rounded bg-rose-600 text-white font-extrabold text-[10px] uppercase tracking-wider flex items-center gap-1">
                       <Zap className="w-3 h-3 fill-current" /> Lightning Deal
                     </span>
-                    <span className="text-xs text-amber-300 font-semibold">Ends In:</span>
+                    <span className="text-xs text-pink-200 font-semibold">Ends In:</span>
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-bold font-display text-white">
                     Today&apos;s Exclusive Flash Deals
                   </h2>
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-pink-50/90">
                     Guaranteed lowest prices of the season on limited stock inventory.
                   </p>
                 </div>
@@ -610,7 +610,7 @@ export const HomePage: React.FC = () => {
                     <span className="text-2xl font-black tabular-nums text-white">
                       {String(timeLeft.hours).padStart(2, '0')}
                     </span>
-                    <span className="text-[9px] uppercase tracking-wider text-slate-300 font-semibold">
+                    <span className="text-[9px] uppercase tracking-wider text-pink-50/90 font-semibold">
                       Hours
                     </span>
                   </div>
@@ -619,16 +619,16 @@ export const HomePage: React.FC = () => {
                     <span className="text-2xl font-black tabular-nums text-white">
                       {String(timeLeft.minutes).padStart(2, '0')}
                     </span>
-                    <span className="text-[9px] uppercase tracking-wider text-slate-300 font-semibold">
+                    <span className="text-[9px] uppercase tracking-wider text-pink-50/90 font-semibold">
                       Mins
                     </span>
                   </div>
                   <span className="text-xl font-bold text-slate-400">:</span>
                   <div className="flex flex-col items-center p-2.5 rounded-xl bg-white/10 backdrop-blur-md min-w-[56px] border border-white/10">
-                    <span className="text-2xl font-black tabular-nums text-amber-400">
+                    <span className="text-2xl font-black tabular-nums text-pink-200">
                       {String(timeLeft.seconds).padStart(2, '0')}
                     </span>
-                    <span className="text-[9px] uppercase tracking-wider text-slate-300 font-semibold">
+                    <span className="text-[9px] uppercase tracking-wider text-pink-50/90 font-semibold">
                       Secs
                     </span>
                   </div>
@@ -650,7 +650,7 @@ export const HomePage: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400 flex items-center gap-1.5">
                 <History className="w-3.5 h-3.5" /> Your Browsing History
               </span>
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
@@ -659,7 +659,7 @@ export const HomePage: React.FC = () => {
             </div>
             <button
               onClick={() => navigate('products')}
-              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>Explore All</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -679,10 +679,10 @@ export const HomePage: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6 animate-pulse">
           <div className="flex items-center justify-between">
             <div className="space-y-2">
-              <div className="h-3 w-28 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="h-6 w-60 rounded-lg bg-slate-200 dark:bg-slate-800" />
+              <div className="h-3 w-28 rounded bg-pink-100 dark:bg-slate-800" />
+              <div className="h-6 w-60 rounded-lg bg-pink-100 dark:bg-slate-800" />
             </div>
-            <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-4 w-24 rounded bg-pink-100 dark:bg-slate-800" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -696,7 +696,7 @@ export const HomePage: React.FC = () => {
           <section className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400 flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5" /> Most Desired
                 </span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
@@ -705,7 +705,7 @@ export const HomePage: React.FC = () => {
               </div>
               <button
                 onClick={() => navigate('products')}
-                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <span>Explore All</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -723,25 +723,25 @@ export const HomePage: React.FC = () => {
 
       {/* 5. Luxury Brand Atelier Strip Section */}
       {(brandsLoading || authorizedBrands.length > 0) && (
-        <section className="bg-slate-100 dark:bg-slate-900/60 py-12 border-y border-slate-200 dark:border-slate-800">
+        <section className="bg-pink-100 dark:bg-pink-950/60 py-12 border-y border-pink-200 dark:border-pink-900">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             {brandsLoading ? (
               <div className="animate-pulse">
                 <div className="text-center max-w-xl mx-auto mb-8 space-y-2.5">
-                  <div className="h-3 w-40 mx-auto rounded bg-slate-200 dark:bg-slate-800" />
-                  <div className="h-7 w-64 mx-auto rounded-lg bg-slate-200 dark:bg-slate-800" />
-                  <div className="h-3.5 w-80 max-w-full mx-auto rounded bg-slate-200 dark:bg-slate-800" />
+                  <div className="h-3 w-40 mx-auto rounded bg-pink-100 dark:bg-slate-800" />
+                  <div className="h-7 w-64 mx-auto rounded-lg bg-pink-100 dark:bg-slate-800" />
+                  <div className="h-3.5 w-80 max-w-full mx-auto rounded bg-pink-100 dark:bg-slate-800" />
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2"
+                      className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-pink-200 dark:border-slate-700 space-y-2"
                     >
-                      <div className="h-4 w-24 mx-auto rounded bg-slate-200 dark:bg-slate-700" />
-                      <div className="h-3 w-28 mx-auto rounded bg-slate-200 dark:bg-slate-700" />
-                      <div className="h-3 w-14 mx-auto rounded bg-slate-200 dark:bg-slate-700 mt-1" />
+                      <div className="h-4 w-24 mx-auto rounded bg-pink-100 dark:bg-slate-700" />
+                      <div className="h-3 w-28 mx-auto rounded bg-pink-100 dark:bg-slate-700" />
+                      <div className="h-3 w-14 mx-auto rounded bg-pink-100 dark:bg-slate-700 mt-1" />
                     </div>
                   ))}
                 </div>
@@ -749,7 +749,7 @@ export const HomePage: React.FC = () => {
             ) : (
               <>
                 <div className="text-center max-w-xl mx-auto mb-8">
-                  <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+                  <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400">
                     Authorized Brand Boutiques
                   </span>
                   <h2 className="text-2xl font-bold text-slate-900 dark:text-white font-display mt-1">
@@ -765,7 +765,7 @@ export const HomePage: React.FC = () => {
                     <div
                       key={brand.id}
                       onClick={() => navigate('products', { q: brand.name })}
-                      className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-center hover:border-indigo-500 hover:shadow-md transition-all cursor-pointer"
+                      className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-pink-200 dark:border-slate-700 text-center hover:border-pink-500 hover:shadow-md transition-all cursor-pointer"
                     >
                       <div className="text-sm font-bold text-slate-900 dark:text-white">
                         {brand.name}
@@ -773,7 +773,7 @@ export const HomePage: React.FC = () => {
                       <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {brand.category}
                       </div>
-                      <span className="inline-block mt-2 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                      <span className="inline-block mt-2 text-[10px] font-semibold text-pink-600 dark:text-pink-400">
                         {brand.productCount} {brand.productCount === 1 ? 'Item' : 'Items'}
                       </span>
                     </div>
@@ -790,10 +790,10 @@ export const HomePage: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6 animate-pulse">
           <div className="flex items-center justify-between">
             <div className="space-y-2">
-              <div className="h-3 w-28 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="h-6 w-64 rounded-lg bg-slate-200 dark:bg-slate-800" />
+              <div className="h-3 w-28 rounded bg-pink-100 dark:bg-slate-800" />
+              <div className="h-6 w-64 rounded-lg bg-pink-100 dark:bg-slate-800" />
             </div>
-            <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-4 w-32 rounded bg-pink-100 dark:bg-slate-800" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -807,7 +807,7 @@ export const HomePage: React.FC = () => {
           <section className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400 flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5" /> Latest Releases
                 </span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
@@ -816,7 +816,7 @@ export const HomePage: React.FC = () => {
               </div>
               <button
                 onClick={() => navigate('products')}
-                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <span>See New Collection</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -831,7 +831,7 @@ export const HomePage: React.FC = () => {
           </section>
         )
       )}
-      
+
     </div>
   );
 };

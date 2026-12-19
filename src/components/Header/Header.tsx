@@ -272,7 +272,7 @@ export const Header: React.FC = () => {
     if (!isSearchFocused) return null;
 
     return (
-      <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 z-50">
+      <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-pink-200 dark:border-slate-800 p-3.5 sm:p-4 z-50">
         {isAuthenticated && recentSearches.length > 0 && (
           <div className="mb-4">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
@@ -291,7 +291,7 @@ export const Header: React.FC = () => {
               {recentSearches.map((item) => (
                 <div
                   key={item.search_id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-pink-100 dark:bg-slate-800 hover:bg-pink-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg transition-colors"
                 >
                   <button
                     type="button"
@@ -328,7 +328,7 @@ export const Header: React.FC = () => {
 
         <div>
           <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-indigo-500" /> Trending Searches
+            <TrendingUp className="w-3.5 h-3.5 text-pink-500" /> Trending Searches
           </div>
 
           {trendingLoading && trendingSearches.length === 0 ? (
@@ -347,7 +347,7 @@ export const Header: React.FC = () => {
                     setIsSearchFocused(false);
                     navigate('products', { q: item.search_query });
                   }}
-                  className="text-left py-1.5 px-2 rounded-md hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate cursor-pointer"
+                  className="text-left py-1.5 px-2 rounded-md hover:bg-pink-50 dark:hover:bg-pink-950/40 hover:text-pink-600 dark:hover:text-pink-400 transition-colors truncate cursor-pointer"
                 >
                   {item.search_query}
                 </button>
@@ -360,10 +360,10 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-pink-200 dark:border-slate-800 transition-colors">
       {/* Top Announcement Bar */}
       {currentAnnouncement && (
-        <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-6">
+        <div className="bg-gradient-to-r from-slate-950 via-pink-950 to-slate-950 text-white text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-6">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
               {currentAnnouncement.announcement_title && (
@@ -444,15 +444,15 @@ export const Header: React.FC = () => {
                   className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain bg-white p-1 shadow-md group-hover:scale-105 transition-transform"
                 />
               ) : (
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-bold text-lg sm:text-xl shadow-md group-hover:scale-105 transition-transform">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-pink-900 via-pink-700 to-pink-500 text-white flex items-center justify-center font-bold text-lg sm:text-xl shadow-md group-hover:scale-105 transition-transform">
                   {brandName.charAt(0).toUpperCase()}
                 </div>
               )}
               <div>
-                <span className="text-xl sm:text-2xl font-extrabold tracking-tight font-display bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-slate-200 bg-clip-text text-transparent leading-none block">
+                <span className="text-xl sm:text-2xl font-extrabold tracking-tight font-display bg-gradient-to-r from-slate-900 via-pink-950 to-slate-800 dark:from-white dark:via-pink-200 dark:to-pink-100 bg-clip-text text-transparent leading-none block">
                   {brandName}
                 </span>
-                <span className="block text-[8px] sm:text-[9px] uppercase tracking-widest font-semibold text-indigo-800 dark:text-indigo-400 mt-0.5">
+                <span className="block text-[8px] sm:text-[9px] uppercase tracking-widest font-semibold text-pink-800 dark:text-pink-400 mt-0.5">
                   Grand Luxury
                 </span>
               </div>
@@ -465,9 +465,9 @@ export const Header: React.FC = () => {
                 setIsLocationModalOpen(true);
                 loadUserAddresses();
               }}
-              className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+              className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
             >
-              <MapPin className="w-4 h-4 text-indigo-700 dark:text-indigo-400 shrink-0" />
+              <MapPin className="w-4 h-4 text-pink-700 dark:text-pink-400 shrink-0" />
               <div className="text-xs leading-tight">
                 <span className="text-slate-500 dark:text-slate-400 block text-[10px]">
                   Deliver to {deliverToLabel}
@@ -483,9 +483,9 @@ export const Header: React.FC = () => {
           <div ref={desktopSearchRef} className="hidden sm:block flex-1 max-w-2xl relative min-w-0">
             <form
               onSubmit={handleSearchSubmit}
-              className="flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all overflow-hidden shadow-xs"
+              className="flex items-center rounded-xl border border-pink-200 dark:border-slate-700 bg-pink-50 dark:bg-slate-800/80 focus-within:border-pink-600 focus-within:ring-2 focus-within:ring-pink-600/20 transition-all overflow-hidden shadow-xs"
             >
-              <div className="hidden md:block border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0">
+              <div className="hidden md:block border-r border-pink-200 dark:border-slate-700 bg-pink-100 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0">
                 <select
                   value={selectedSearchCat}
                   onChange={(e) => setSelectedSearchCat(e.target.value)}
@@ -522,7 +522,7 @@ export const Header: React.FC = () => {
 
               <button
                 type="submit"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 transition-colors flex items-center justify-center cursor-pointer shrink-0"
+                className="bg-pink-600 hover:bg-pink-700 text-white px-4 py-2.5 transition-colors flex items-center justify-center cursor-pointer shrink-0"
                 aria-label="Search"
               >
                 <Search className="w-4 h-4" />
@@ -539,7 +539,7 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('compare')}
-                className="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold hover:bg-indigo-100 transition-colors cursor-pointer"
+                className="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-pink-50 dark:bg-pink-950/60 text-pink-600 dark:text-pink-400 text-xs font-semibold hover:bg-pink-100 transition-colors cursor-pointer"
                 title="Compare Products"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -551,7 +551,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               aria-label="Toggle Dark Mode"
             >
               {theme === 'dark' ? (
@@ -565,7 +565,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('wishlist')}
-              className="hidden xs:flex sm:flex p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
+              className="hidden xs:flex sm:flex p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
               title="Wishlist"
               aria-label="Wishlist"
             >
@@ -582,25 +582,25 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNotifOpen(!isNotifOpen)}
-                className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
+                className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
                 title="Notifications"
                 aria-label="Notifications"
               >
                 <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-indigo-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+                  <span className="absolute top-0.5 right-0.5 w-4 h-4 bg-pink-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
                     {unreadNotificationsCount}
                   </span>
                 )}
               </button>
 
               {isNotifOpen && (
-                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 mt-2 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-50">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 mt-2 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 p-4 z-50">
+                  <div className="flex items-center justify-between pb-3 border-b border-pink-100 dark:border-slate-800">
                     <div className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                       Notifications
                       {unreadNotificationsCount > 0 && (
-                        <span className="text-xs bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full font-bold">
+                        <span className="text-xs bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 px-2 py-0.5 rounded-full font-bold">
                           {unreadNotificationsCount} new
                         </span>
                       )}
@@ -609,14 +609,14 @@ export const Header: React.FC = () => {
                       <button
                         type="button"
                         onClick={markAllNotificationsAsRead}
-                        className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                        className="text-xs text-pink-600 dark:text-pink-400 hover:underline cursor-pointer"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
 
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto mt-2">
+                  <div className="divide-y divide-pink-100 dark:divide-slate-800 max-h-80 overflow-y-auto mt-2">
                     {notifications.length === 0 ? (
                       <p className="py-6 text-center text-xs text-slate-400">
                         No notifications yet.
@@ -634,8 +634,8 @@ export const Header: React.FC = () => {
                           }}
                           className={`py-3 px-2 rounded-lg cursor-pointer transition-colors ${
                             !item.read
-                              ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                              ? 'bg-pink-50/50 dark:bg-pink-950/20'
+                              : 'hover:bg-pink-50 dark:hover:bg-slate-800/40'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -661,7 +661,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('cart')}
-              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 transition-all shadow-xs cursor-pointer group shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-pink-100 transition-all shadow-xs cursor-pointer group shrink-0"
               title="Shopping Cart"
               aria-label="Shopping Cart"
             >
@@ -685,15 +685,15 @@ export const Header: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('auth', { mode: 'signin' })}
-                  className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <LogIn className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />
                   <span>Sign In</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('auth', { mode: 'signup' })}
-                  className="hidden md:flex items-center px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+                  className="hidden md:flex items-center px-3 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
                 >
                   Register
                 </button>
@@ -703,16 +703,16 @@ export const Header: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAccountOpen(!isAccountOpen)}
-                  className="flex items-center gap-1.5 p-1 sm:px-2.5 sm:py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 p-1 sm:px-2.5 sm:py-1.5 rounded-xl hover:bg-pink-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   {userProfile?.avatar ? (
                     <img
                       src={userProfile.avatar}
                       alt={userProfile.name}
-                      className="w-7 h-7 rounded-full object-cover ring-2 ring-indigo-600/30"
+                      className="w-7 h-7 rounded-full object-cover ring-2 ring-pink-600/30"
                     />
                   ) : (
-                    <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center ring-2 ring-indigo-600/30">
+                    <div className="w-7 h-7 rounded-full bg-pink-600 text-white font-bold text-xs flex items-center justify-center ring-2 ring-pink-600/30">
                       {userProfile?.name?.trim()?.charAt(0)?.toUpperCase() || 'A'}
                     </div>
                   )}
@@ -725,15 +725,15 @@ export const Header: React.FC = () => {
                 </button>
 
                 {isAccountOpen && (
-                  <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 mt-2 sm:w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-3 z-50">
-                    <div className="p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/40 dark:to-purple-950/40 rounded-xl mb-2">
+                  <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 mt-2 sm:w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 p-3 z-50">
+                    <div className="p-3 bg-gradient-to-r from-pink-50 to-purple-50 dark:from-pink-950/40 dark:to-purple-950/40 rounded-xl mb-2">
                       <div className="text-xs font-bold text-slate-900 dark:text-white">
                         {userProfile.name}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {userProfile.email}
                       </div>
-                      <span className="inline-block mt-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                      <span className="inline-block mt-1 text-[10px] font-semibold text-pink-600 dark:text-pink-400 uppercase tracking-wider">
                         {isAdmin ? 'Admin Executive' : userProfile.tier}
                       </span>
                     </div>
@@ -745,9 +745,9 @@ export const Header: React.FC = () => {
                           setIsAccountOpen(false);
                           navigate('account');
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
                       >
-                        <User className="w-4 h-4 text-indigo-500" />
+                        <User className="w-4 h-4 text-pink-500" />
                         My Profile & Settings
                       </button>
                       <button
@@ -756,9 +756,9 @@ export const Header: React.FC = () => {
                           setIsAccountOpen(false);
                           navigate('orders');
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
                       >
-                        <Package className="w-4 h-4 text-indigo-500" />
+                        <Package className="w-4 h-4 text-pink-500" />
                         My Orders & Live Tracking
                       </button>
                       <button
@@ -767,9 +767,9 @@ export const Header: React.FC = () => {
                           setIsAccountOpen(false);
                           navigate('wishlist');
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
                       >
-                        <Heart className="w-4 h-4 text-indigo-500" />
+                        <Heart className="w-4 h-4 text-pink-500" />
                         My Wishlist ({wishlist.length})
                       </button>
                       <button
@@ -778,9 +778,9 @@ export const Header: React.FC = () => {
                           setIsAccountOpen(false);
                           navigate('offers');
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
                       >
-                        <Percent className="w-4 h-4 text-indigo-500" />
+                        <Percent className="w-4 h-4 text-pink-500" />
                         Coupons & Privileges
                       </button>
                       <button
@@ -789,20 +789,20 @@ export const Header: React.FC = () => {
                           setIsAccountOpen(false);
                           navigate('support');
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-left transition-colors cursor-pointer"
                       >
-                        <HelpCircle className="w-4 h-4 text-indigo-500" />
+                        <HelpCircle className="w-4 h-4 text-pink-500" />
                         Help & Concierge Support
                       </button>
 
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                      <div className="pt-2 border-t border-pink-100 dark:border-slate-800 space-y-1.5">
                         <button
                           type="button"
                           onClick={() => {
                             setIsAccountOpen(false);
                             navigate('admin');
                           }}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-600 text-white font-semibold text-xs hover:bg-indigo-700 transition-colors cursor-pointer shadow-xs"
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-pink-600 text-white font-semibold text-xs hover:bg-pink-700 transition-colors cursor-pointer shadow-xs"
                         >
                           <span className="flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4" />
@@ -834,7 +834,7 @@ export const Header: React.FC = () => {
                 onClick={handleCloseToHome}
                 title="Close & Return to Home"
                 aria-label="Close and return to Home"
-                className="p-1.5 sm:p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 dark:hover:border-rose-900/60 transition-colors cursor-pointer shrink-0"
+                className="p-1.5 sm:p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 dark:hover:border-rose-900/60 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -850,10 +850,10 @@ export const Header: React.FC = () => {
               setIsLocationModalOpen(true);
               loadUserAddresses();
             }}
-            className="flex items-center gap-1 px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 max-w-[110px]"
+            className="flex items-center gap-1 px-2 py-2 rounded-xl bg-pink-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shrink-0 max-w-[110px]"
             title="Select Delivery Location"
           >
-            <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400 shrink-0" />
             <span className="truncate">
               {currentAddress?.city || 'Location'}
             </span>
@@ -861,7 +861,7 @@ export const Header: React.FC = () => {
 
           <form
             onSubmit={handleSearchSubmit}
-            className="flex-1 min-w-0 flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-600/20 transition-all overflow-hidden"
+            className="flex-1 min-w-0 flex items-center rounded-xl border border-pink-200 dark:border-slate-700 bg-pink-50 dark:bg-slate-800/80 focus-within:border-pink-600 focus-within:ring-2 focus-within:ring-pink-600/20 transition-all overflow-hidden"
           >
             <input
               type="text"
@@ -883,7 +883,7 @@ export const Header: React.FC = () => {
             )}
             <button
               type="submit"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 transition-colors flex items-center justify-center cursor-pointer shrink-0"
+              className="bg-pink-600 hover:bg-pink-700 text-white px-3 py-2 transition-colors flex items-center justify-center cursor-pointer shrink-0"
               aria-label="Search"
             >
               <Search className="w-3.5 h-3.5" />
@@ -895,15 +895,15 @@ export const Header: React.FC = () => {
       </div>
 
       {/* Mega Menu Navigation Bar */}
-      <div className="border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50">
+      <div className="border-t border-pink-200/80 dark:border-slate-800/80 bg-pink-50/50 dark:bg-slate-900/50">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between text-[11px] sm:text-xs font-semibold overflow-x-auto no-scrollbar py-2 gap-3 sm:gap-4">
           <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
             <button
               type="button"
               onClick={() => setIsMegaMenuOpen(true)}
-              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-pink-100/70 dark:bg-slate-800 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
             >
-              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-indigo-400" />
+              <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-pink-600 dark:text-pink-400" />
               <span>All {visibleCategoriesCount} Categories</span>
               <ChevronDown className="w-3.5 h-3.5 opacity-70" />
             </button>
@@ -919,7 +919,7 @@ export const Header: React.FC = () => {
                     setSelectedCategorySlug(cat.slug);
                     navigate('products', { cat: cat.name });
                   }}
-                  className="whitespace-nowrap px-2 py-1 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                  className="whitespace-nowrap px-2 py-1 text-slate-700 dark:text-slate-300 hover:text-pink-600 dark:hover:text-pink-400 transition-colors cursor-pointer"
                 >
                   {cat.name}
                 </button>
@@ -939,7 +939,7 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('admin')}
-              className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-bold whitespace-nowrap"
+              className="text-pink-600 dark:text-pink-400 hover:underline cursor-pointer font-bold whitespace-nowrap"
             >
               Admin Dashboard
             </button>
@@ -949,6 +949,8 @@ export const Header: React.FC = () => {
 
       {/* Mega Menu Modal / Full Catalog Drawer */}
       {isMegaMenuOpen &&
+        typeof document !== 'undefined' &&
+        document.body &&
         createPortal(
           <div
             onClick={(e) => {
@@ -959,9 +961,9 @@ export const Header: React.FC = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 w-full max-w-5xl h-[75vh] sm:h-[580px] max-h-[85vh] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden"
+              className="bg-white dark:bg-slate-900 w-full max-w-5xl h-[75vh] sm:h-[580px] max-h-[85vh] rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 flex flex-col overflow-hidden"
             >
-              <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-start sm:items-center justify-between gap-3 shrink-0">
+              <div className="p-4 sm:p-6 border-b border-pink-200 dark:border-slate-800 flex items-start sm:items-center justify-between gap-3 shrink-0">
                 <div className="min-w-0">
                   <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display">
                     Categories
@@ -973,7 +975,7 @@ export const Header: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsMegaMenuOpen(false)}
-                  className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer shrink-0"
+                  className="p-2 rounded-xl hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer shrink-0"
                   aria-label="Close categories"
                 >
                   <X className="w-5 h-5" />
@@ -986,7 +988,7 @@ export const Header: React.FC = () => {
                   .map((cat) => (
                     <div
                       key={cat.id}
-                      className="group p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+                      className="group p-3 rounded-xl hover:bg-pink-50 dark:hover:bg-slate-800/60 transition-all border border-transparent hover:border-pink-200 dark:hover:border-slate-700"
                     >
                       <button
                         type="button"
@@ -1008,12 +1010,12 @@ export const Header: React.FC = () => {
                             className="w-10 h-10 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
+                          <div className="w-10 h-10 rounded-lg bg-pink-100 dark:bg-slate-800 ring-1 ring-slate-200 dark:ring-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0">
                             <ShoppingBag className="w-4 h-4" />
                           </div>
                         )}
                         <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors truncate">
                             {cat.name}
                           </h4>
                           <span className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -1022,7 +1024,7 @@ export const Header: React.FC = () => {
                         </div>
                       </button>
 
-                      <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
+                      <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-pink-200 dark:border-slate-800">
                         {cat.subcategories.slice(0, 4).map((sub, i) => (
                           <li key={i}>
                             <button
@@ -1061,17 +1063,17 @@ export const Header: React.FC = () => {
               onClick={(e) => e.stopPropagation()}
               className={`bg-white dark:bg-slate-900 w-full max-w-md ${
                 backendAddresses.length > 0 ? 'h-[460px]' : ''
-              } max-h-[85vh] flex flex-col rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6`}
+              } max-h-[85vh] flex flex-col rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 p-4 sm:p-6`}
             >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-3 shrink-0">
+              <div className="flex items-center justify-between pb-4 border-b border-pink-100 dark:border-slate-800 mb-3 shrink-0">
                 <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-indigo-600" />
+                  <MapPin className="w-5 h-5 text-pink-600" />
                   Select Delivery Destination
                 </h3>
                 <button
                   type="button"
                   onClick={() => setIsLocationModalOpen(false)}
-                  className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+                  className="p-1 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
                   aria-label="Close location modal"
                 >
                   <X className="w-5 h-5" />
@@ -1098,8 +1100,8 @@ export const Header: React.FC = () => {
                         }}
                         className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                           currentAddress?.id === addr.id
-                            ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-1 ring-indigo-600'
-                            : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                            ? 'border-pink-600 bg-pink-50/50 dark:bg-pink-950/30 ring-1 ring-pink-600'
+                            : 'border-pink-200 dark:border-slate-800 hover:border-pink-200 dark:hover:border-slate-700'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -1107,7 +1109,7 @@ export const Header: React.FC = () => {
                             {addr.name} ({addr.type})
                           </span>
                           {addr.isDefault && (
-                            <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-medium shrink-0">
+                            <span className="text-[10px] bg-pink-600 text-white px-1.5 py-0.5 rounded font-medium shrink-0">
                               Default
                             </span>
                           )}
@@ -1132,7 +1134,7 @@ export const Header: React.FC = () => {
                   setIsLocationModalOpen(false);
                   navigate('account');
                 }}
-                className="w-full py-2.5 rounded-xl border border-dashed border-indigo-400 dark:border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                className="w-full py-2.5 rounded-xl border border-dashed border-pink-400 dark:border-pink-600 text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
                 + Add or Manage Saved Addresses
               </button>

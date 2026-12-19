@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar, Eye, HelpCircle, Upload, QrCode } from 'lucide-react';
+import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar, Eye, HelpCircle, Upload, QrCode, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi, UserCompanyMappingRow, } from '../../services/storeSettingsService';
 import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
 import { NotificationMasterItem, fetchAllNotificationMastersApi, insertNotificationMasterApi, updateNotificationMasterApi, deleteNotificationMasterApi, } from '../../services/notificationMasterService';
@@ -54,6 +54,8 @@ import {
   deleteFaqApi,
 } from '../../services/faqService';
 import { resolveImageLocation } from '../../services/imageLocationService';
+
+const PRODUCTS_PER_PAGE = 10;
 
 export const AdminReviewsModule: React.FC = () => {
   const { storeSettings, authUser, showToast } = useShop();
@@ -371,6 +373,7 @@ export const AdminReturnsModule: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [typeFilter, setTypeFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [page, setPage] = useState<number>(1);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<ReturnRequestRecord | null>(null);
@@ -378,6 +381,10 @@ export const AdminReturnsModule: React.FC = () => {
   const [returnStatusOptions, setReturnStatusOptions] = useState<ReturnStatusOption[]>([]);
   const [returnTypeOptions, setReturnTypeOptions] = useState<AttributeOption[]>([]);
   const [returnTypesLoading, setReturnTypesLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, typeFilter, statusFilter]);
 
   // Fetch return status & return type options when Admin opens Returns & Refunds
   useEffect(() => {
@@ -474,10 +481,10 @@ export const AdminReturnsModule: React.FC = () => {
         'success'
       );
       await Promise.all([
-   runReturnSearch(searchTerm, statusFilter, typeFilter),
-   refreshOrders(),
-   refreshNotifications(),
- ]);
+        runReturnSearch(searchTerm, statusFilter, typeFilter),
+        refreshOrders(),
+        refreshNotifications(),
+      ]);
     } catch (err) {
       console.error('Error updating return status:', err);
       showToast(
@@ -571,6 +578,13 @@ export const AdminReturnsModule: React.FC = () => {
   const totalReplacementValue = replaceOnlyList.reduce(
     (sum, r) => sum + (Number(r.refund_amount) || 0),
     0
+  );
+
+  const totalPages = Math.max(1, Math.ceil(requests.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRequests = requests.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
   );
 
   return (
@@ -682,7 +696,7 @@ export const AdminReturnsModule: React.FC = () => {
             onClick={() => runReturnSearch(searchTerm, statusFilter, typeFilter)}
             title="Refresh Return Requests"
             aria-label="Refresh Return Requests"
-            className="hidden lg:inline-flex p-2 rounded-xl border  border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="hidden lg:inline-flex p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -715,120 +729,150 @@ export const AdminReturnsModule: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-4">Return / Order ID</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Product & Reason</th>
-                  <th className="py-3 px-4">Amount / Type</th>
-                  <th className="py-3 px-4">Requested</th>
-                  <th className="py-3 px-4">Response / Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
-                {requests.map((req) => {
-                  const reqType = getReturnRequestType(req.return_reason);
-                  const cleanReason = stripReturnTypePrefix(req.return_reason);
-                  const allowedStatuses = getAllowedStatusOptions(req);
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Return / Order ID</th>
+                    <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Product & Reason</th>
+                    <th className="py-3 px-4">Amount / Type</th>
+                    <th className="py-3 px-4">Requested</th>
+                    <th className="py-3 px-4">Response / Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
+                  {paginatedRequests.map((req) => {
+                    const reqType = getReturnRequestType(req.return_reason);
+                    const cleanReason = stripReturnTypePrefix(req.return_reason);
+                    const allowedStatuses = getAllowedStatusOptions(req);
 
-                  return (
-                    <tr
-                      key={req.return_id}
-                      className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
-                    >
-                      <td className="py-3 px-4 font-mono">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-pink-600 dark:text-pink-400">
-                            {req.return_id}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[9px] font-sans font-bold uppercase ${
-                              reqType === 'Replace'
-                                ? 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300'
-                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                            }`}
+                    return (
+                      <tr
+                        key={req.return_id}
+                        className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
+                      >
+                        <td className="py-3 px-4 font-mono">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-pink-600 dark:text-pink-400">
+                              {req.return_id}
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-sans font-bold uppercase ${
+                                reqType === 'Replace'
+                                  ? 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300'
+                                  : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                              }`}
+                            >
+                              {reqType}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            Order: {req.order_id}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {req.customer_name}
+                          </div>
+                          <div className="text-[10px] text-slate-400 font-mono">
+                            {req.created_by}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 max-w-xs">
+                          <div className="font-semibold text-slate-900 dark:text-white line-clamp-1">
+                            {req.product_title}
+                          </div>
+                          <div className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
+                            {cleanReason}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="font-bold tabular-nums text-slate-900 dark:text-white">
+                            {formatPrice(req.refund_amount)}
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            {reqType === 'Replace' ? 'Item Value' : 'Cash Refund'}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
+                          {req.requested_date || '—'}
+                        </td>
+                        <td className="py-3 px-4">
+                          <select
+                            disabled={updatingId === req.return_id}
+                            value={req.return_status}
+                            onChange={(e) => handleStatusUpdate(req, e.target.value)}
+                            className="px-2.5 py-1.5 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
                           >
-                            {reqType}
-                          </span>
-                        </div>
-                        <div className="text-[10px] text-slate-500">
-                          Order: {req.order_id}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900 dark:text-white">
-                          {req.customer_name}
-                        </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          {req.created_by}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 max-w-xs">
-                        <div className="font-semibold text-slate-900 dark:text-white line-clamp-1">
-                          {req.product_title}
-                        </div>
-                        <div className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
-                          {cleanReason}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-bold tabular-nums text-slate-900 dark:text-white">
-                          {formatPrice(req.refund_amount)}
-                        </div>
-                        <div className="text-[10px] text-slate-500">
-                          {reqType === 'Replace' ? 'Item Value' : 'Cash Refund'}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
-                        {req.requested_date || '—'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <select
-                          disabled={updatingId === req.return_id}
-                          value={req.return_status}
-                          onChange={(e) => handleStatusUpdate(req, e.target.value)}
-                          className="px-2.5 py-1.5 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                        >
-                          {!allowedStatuses.some((opt) => opt.value === req.return_status) && (
-                            <option value={req.return_status}>{req.return_status}</option>
-                          )}
-                          {allowedStatuses.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedRequest(req)}
-                            className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Review</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={deletingId === req.return_id}
-                            onClick={() => setConfirmDeleteItem(req)}
-                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
-                            title="Delete Request"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                            {!allowedStatuses.some((opt) => opt.value === req.return_status) && (
+                              <option value={req.return_status}>{req.return_status}</option>
+                            )}
+                            {allowedStatuses.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedRequest(req)}
+                              className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Review</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingId === req.return_id}
+                              onClick={() => setConfirmDeleteItem(req)}
+                              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                              title="Delete Request"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {requests.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, requests.length)} of {requests.length} requests
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -1059,11 +1103,16 @@ export const AdminPaymentsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [page, setPage] = useState<number>(1);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<PaymentTransactionRecord | null>(null);
   const [paymentStatusOptions, setPaymentStatusOptions] = useState<AttributeOption[]>([]);
   const [paymentStatusesLoading, setPaymentStatusesLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, statusFilter]);
 
   // Fetch Payment Status options from Attribute Master when Admin opens Payments
   useEffect(() => {
@@ -1233,6 +1282,13 @@ export const AdminPaymentsModule: React.FC = () => {
     0
   );
 
+  const totalPages = Math.max(1, Math.ceil(payments.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPayments = payments.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   return (
     <div className="space-y-5">
       {/* Summary KPI Strip */}
@@ -1337,98 +1393,131 @@ export const AdminPaymentsModule: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-4">Payment / Transaction ID</th>
-                  <th className="py-3 px-4">Order ID</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Method</th>
-                  <th className="py-3 px-4">Amount</th>
-                  <th className="py-3 px-4">Verification Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
-                {payments.map((tx) => (
-                  <tr
-                    key={tx.payment_id}
-                    className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
-                  >
-                    <td className="py-3 px-4 font-mono">
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {tx.transaction_ref}
-                      </div>
-                      <div className="text-[10px] text-slate-400">{tx.payment_id}</div>
-                    </td>
-                    <td className="py-3 px-4 font-mono font-bold text-pink-600 dark:text-pink-400">
-                      {tx.order_id}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {tx.customer_name}
-                      </div>
-                      <div className="text-[11px] text-slate-400 tabular-nums">
-                        {tx.transaction_date || '—'}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px]">
-                        {tx.payment_method}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 tabular-nums font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                      {formatPrice(tx.transaction_amount)}
-                      <span className="block text-[10px] font-normal text-slate-400">
-                        {tx.currency}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <select
-                        disabled={updatingId === tx.payment_id || (paymentStatusesLoading && paymentStatusOptions.length === 0)}
-                        value={tx.transaction_status}
-                        onChange={(e) => handleStatusUpdate(tx, e.target.value)}
-                        className="px-2.5 py-1.5 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                      >
-                        {!paymentStatusOptions.some((opt) => opt.value === tx.transaction_status) && (
-                          <option value={tx.transaction_status}>
-                            {tx.transaction_status}
-                          </option>
-                        )}
-                        {paymentStatusOptions.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPayment(tx)}
-                          className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Verify</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingId === tx.payment_id}
-                          onClick={() => handleDelete(tx)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
-                          title="Delete Payment Record"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Payment / Transaction ID</th>
+                    <th className="py-3 px-4">Order ID</th>
+                    <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Method</th>
+                    <th className="py-3 px-4">Amount</th>
+                    <th className="py-3 px-4">Verification Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
+                  {paginatedPayments.map((tx) => (
+                    <tr
+                      key={tx.payment_id}
+                      className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-3 px-4 font-mono">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {tx.transaction_ref}
+                        </div>
+                        <div className="text-[10px] text-slate-400">{tx.payment_id}</div>
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold text-pink-600 dark:text-pink-400">
+                        {tx.order_id}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {tx.customer_name}
+                        </div>
+                        <div className="text-[11px] text-slate-400 tabular-nums">
+                          {tx.transaction_date || '—'}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px]">
+                          {tx.payment_method}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 tabular-nums font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                        {formatPrice(tx.transaction_amount)}
+                        <span className="block text-[10px] font-normal text-slate-400">
+                          {tx.currency}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          disabled={
+                            updatingId === tx.payment_id ||
+                            (paymentStatusesLoading && paymentStatusOptions.length === 0)
+                          }
+                          value={tx.transaction_status}
+                          onChange={(e) => handleStatusUpdate(tx, e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {!paymentStatusOptions.some((opt) => opt.value === tx.transaction_status) && (
+                            <option value={tx.transaction_status}>
+                              {tx.transaction_status}
+                            </option>
+                          )}
+                          {paymentStatusOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPayment(tx)}
+                            className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Verify</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === tx.payment_id}
+                            onClick={() => handleDelete(tx)}
+                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                            title="Delete Payment Record"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {payments.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, payments.length)} of {payments.length} transactions
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -2615,6 +2704,7 @@ export const AdminNotificationsModule: React.FC = () => {
   const [items, setItems] = useState<NotificationMasterItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
   const [notificationTypeOptions, setNotificationTypeOptions] = useState<AttributeOption[]>([]);
   const [typesLoading, setTypesLoading] = useState(false);
@@ -2636,6 +2726,10 @@ export const AdminNotificationsModule: React.FC = () => {
   const [type, setType] = useState('');
   const [targetRouteLink, setTargetRouteLink] = useState('');
   const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
 
   useEffect(() => {
     if (!companyCode) return;
@@ -2823,6 +2917,13 @@ export const AdminNotificationsModule: React.FC = () => {
     );
   });
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = filtered.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   return (
     <div className="space-y-5">
       {/* Toolbar */}
@@ -2880,14 +2981,14 @@ export const AdminNotificationsModule: React.FC = () => {
                     Loading notifications...
                   </td>
                 </tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-500">
                     No notification templates found. Click &quot;Add Notification&quot; to create one.
                   </td>
                 </tr>
               ) : (
-                filtered.map((item) => (
+                paginatedItems.map((item) => (
                   <tr key={item.notification_master_id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
                     <td className="py-3 px-4">
                       <div className="font-mono font-bold text-pink-600 dark:text-pink-400">
@@ -2949,6 +3050,35 @@ export const AdminNotificationsModule: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {filtered.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+            {Math.min(safePage * PRODUCTS_PER_PAGE, filtered.length)} of {filtered.length} notifications
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -3143,6 +3273,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   const [items, setItems] = useState<ServiceablePincodeItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -3158,6 +3289,10 @@ export const AdminServiceablePincodesModule: React.FC = () => {
 
   const [statesLoading, setStatesLoading] = useState(true);
   const [stateOptions, setStateOptions] = useState<Array<{ value: string; label: string }>>([]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
 
   useEffect(() => {
     if (!companyCode) return;
@@ -3297,6 +3432,13 @@ export const AdminServiceablePincodesModule: React.FC = () => {
     );
   });
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = filtered.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   const renderBadge = (enabled: boolean) => (
     <span
       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -3366,14 +3508,14 @@ export const AdminServiceablePincodesModule: React.FC = () => {
                     Loading serviceable pincodes...
                   </td>
                 </tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-500">
                     No serviceable pincodes found. Click &quot;Add Pincode&quot; to create one.
                   </td>
                 </tr>
               ) : (
-                filtered.map((item) => (
+                paginatedItems.map((item) => (
                   <tr key={item.pincode_id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
                     <td className="py-3 px-4 font-mono font-bold text-pink-600 dark:text-pink-400">
                       {item.pincode}
@@ -3411,6 +3553,35 @@ export const AdminServiceablePincodesModule: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {filtered.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+            {Math.min(safePage * PRODUCTS_PER_PAGE, filtered.length)} of {filtered.length} pincodes
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -3568,6 +3739,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [page, setPage] = useState<number>(1);
 
   const [announcementTypeOptions, setAnnouncementTypeOptions] = useState<AttributeOption[]>([]);
   const [linkRouteOptions, setLinkRouteOptions] = useState<AttributeOption[]>([]);
@@ -3591,6 +3763,10 @@ export const AdminAnnouncementBarModule: React.FC = () => {
 
   const [couponOptions, setCouponOptions] = useState<ValidCouponOption[]>([]);
   const [couponsLoading, setCouponsLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, statusFilter]);
 
   const loadAnnouncements = useCallback(
     async (query: string = '') => {
@@ -3841,6 +4017,13 @@ export const AdminAnnouncementBarModule: React.FC = () => {
     );
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = filteredItems.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   return (
     <div className="space-y-6">
       {/* Toolbar */}
@@ -3917,113 +4100,144 @@ export const AdminAnnouncementBarModule: React.FC = () => {
             No announcements found. Click &quot;New Announcement&quot; to create one.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="py-3 px-4">Order</th>
-                  <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4">Title & Message</th>
-                  <th className="py-3 px-4">Coupon</th>
-                  <th className="py-3 px-4">Link / Route</th>
-                  <th className="py-3 px-4">Schedule</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
-                {filteredItems.map((item) => (
-                  <tr key={item.announcement_id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
-                      #{item.display_order}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 font-bold text-[10px] uppercase">
-                        {item.announcement_type}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 max-w-xs">
-                      <div className="font-bold text-slate-900 dark:text-white line-clamp-1">
-                        {item.announcement_title || '—'}
-                      </div>
-                      <div className="text-[11px] text-slate-500 line-clamp-2">
-                        {item.announcement_message}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      {item.coupon_code ? (
-                        <div>
-                          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                            {item.coupon_code}
-                          </span>
-                          {item.coupon_description && (
-                            <p className="text-[10px] text-slate-400 line-clamp-1">
-                              {item.coupon_description}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      {item.link_text || item.link_route ? (
-                        <div className="text-[11px]">
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">
-                            {item.link_text || 'Link'}
-                          </span>
-                          {item.link_route && (
-                            <span className="text-slate-400 block font-mono text-[10px]">
-                              /{item.link_route}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap">
-                      {item.start_date || item.end_date
-                        ? `${item.start_date || 'Now'} → ${item.end_date || 'No Expiry'}`
-                        : 'Always On'}
-                    </td>
-                    <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                          : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
-                          }`}
-                      >
-                        {item.status}
-                      </button>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item.announcement_id)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">Type</th>
+                    <th className="py-3 px-4">Title & Message</th>
+                    <th className="py-3 px-4">Coupon</th>
+                    <th className="py-3 px-4">Link / Route</th>
+                    <th className="py-3 px-4">Schedule</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
+                  {paginatedItems.map((item) => (
+                    <tr key={item.announcement_id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        #{item.display_order}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 font-bold text-[10px] uppercase">
+                          {item.announcement_type}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 max-w-xs">
+                        <div className="font-bold text-slate-900 dark:text-white line-clamp-1">
+                          {item.announcement_title || '—'}
+                        </div>
+                        <div className="text-[11px] text-slate-500 line-clamp-2">
+                          {item.announcement_message}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        {item.coupon_code ? (
+                          <div>
+                            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                              {item.coupon_code}
+                            </span>
+                            {item.coupon_description && (
+                              <p className="text-[10px] text-slate-400 line-clamp-1">
+                                {item.coupon_description}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        {item.link_text || item.link_route ? (
+                          <div className="text-[11px]">
+                            <span className="font-semibold text-slate-800 dark:text-slate-200">
+                              {item.link_text || 'Link'}
+                            </span>
+                            {item.link_route && (
+                              <span className="text-slate-400 block font-mono text-[10px]">
+                                /{item.link_route}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-[11px] text-slate-500 whitespace-nowrap">
+                        {item.start_date || item.end_date
+                          ? `${item.start_date || 'Now'} → ${item.end_date || 'No Expiry'}`
+                          : 'Always On'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
+                            }`}
+                        >
+                          {item.status}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.announcement_id)}
+                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredItems.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, filteredItems.length)} of {filteredItems.length} announcements
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -4257,6 +4471,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [page, setPage] = useState<number>(1);
 
   const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
   const [statusLoading, setStatusLoading] = useState<boolean>(false);
@@ -4267,6 +4482,10 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   const [sectionTitle, setSectionTitle] = useState('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [status, setStatus] = useState<string>('');
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, statusFilter]);
 
   const loadSections = useCallback(
     async (query: string = '') => {
@@ -4437,6 +4656,13 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
     return item.section_title.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredSections.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedSections = filteredSections.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   return (
     <div className="space-y-6">
       {/* Toolbar */}
@@ -4513,66 +4739,97 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
             No footer sections found. Click &quot;New Footer Section&quot; to create one.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="py-3 px-4">Order</th>
-                  <th className="py-3 px-4">Section ID</th>
-                  <th className="py-3 px-4">Section Title</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
-                {filteredSections.map((item) => (
-                  <tr key={item.section_id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
-                      #{item.display_order}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-slate-500">
-                      {item.section_id}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
-                      {item.section_title}
-                    </td>
-                    <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                          : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
-                          }`}
-                      >
-                        {item.status}
-                      </button>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item.section_id)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">Section ID</th>
+                    <th className="py-3 px-4">Section Title</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
+                  {paginatedSections.map((item) => (
+                    <tr key={item.section_id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        #{item.display_order}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-500">
+                        {item.section_id}
+                      </td>
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        {item.section_title}
+                      </td>
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
+                            }`}
+                        >
+                          {item.status}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.section_id)}
+                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredSections.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, filteredSections.length)} of {filteredSections.length} sections
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -4686,6 +4943,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [sectionFilter, setSectionFilter] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [page, setPage] = useState<number>(1);
 
   const [navTypeOptions, setNavTypeOptions] = useState<AttributeOption[]>([]);
   const [linkRouteOptions, setLinkRouteOptions] = useState<AttributeOption[]>([]);
@@ -4705,6 +4963,10 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [highlightFlag, setHighlightFlag] = useState<boolean>(false);
   const [status, setStatus] = useState<string>('');
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, sectionFilter, statusFilter]);
 
   const normalizeRouteValue = (rawVal: string) =>
     rawVal.trim().toLowerCase() === 'none' ? '' : rawVal.trim();
@@ -4974,6 +5236,13 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
     );
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = filteredItems.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   return (
     <div className="space-y-6">
       {/* Toolbar */}
@@ -5066,110 +5335,141 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
             No footer menu items found. Click &quot;New Footer Item&quot; to add one.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="py-3 px-4">Order</th>
-                  <th className="py-3 px-4">Section</th>
-                  <th className="py-3 px-4">Item Text</th>
-                  <th className="py-3 px-4">Navigation</th>
-                  <th className="py-3 px-4">Destination / Params</th>
-                  <th className="py-3 px-4">Highlight</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
-                {filteredItems.map((item) => {
-                  const secLabel =
-                    item.section_title ||
-                    sectionNameMap.get(item.section_id) ||
-                    `Section #${item.section_id}`;
-                  const isItemRoute =
-                    String(item.navigation_type || '').trim().toUpperCase() === 'ROUTE';
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">Section</th>
+                    <th className="py-3 px-4">Item Text</th>
+                    <th className="py-3 px-4">Navigation</th>
+                    <th className="py-3 px-4">Destination / Params</th>
+                    <th className="py-3 px-4">Highlight</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
+                  {paginatedItems.map((item) => {
+                    const secLabel =
+                      item.section_title ||
+                      sectionNameMap.get(item.section_id) ||
+                      `Section #${item.section_id}`;
+                    const isItemRoute =
+                      String(item.navigation_type || '').trim().toUpperCase() === 'ROUTE';
 
-                  return (
-                    <tr
-                      key={item.menu_item_id}
-                      className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
-                    >
-                      <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
-                        #{item.display_order}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
-                          {secLabel}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
-                        {item.item_text}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isItemRoute
-                              ? 'bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400'
-                              : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                            }`}
-                        >
-                          {item.navigation_type}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">
-                        {isItemRoute
-                          ? `/${item.link_route || ''}${item.route_param_key
-                            ? `?${item.route_param_key}=${item.route_param_value}`
-                            : ''
-                          }`
-                          : 'Static Text'}
-                      </td>
-                      <td className="py-3 px-4">
-                        {item.highlight_flag ? (
-                          <span className="px-2 py-0.5 rounded bg-pink-600 text-white text-[10px] font-bold">
-                            Highlighted
+                    return (
+                      <tr
+                        key={item.menu_item_id}
+                        className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
+                      >
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                          #{item.display_order}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
+                            {secLabel}
                           </span>
-                        ) : (
-                          <span className="text-slate-400 text-[11px]">Normal</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(item)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
-                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
-                            }`}
-                        >
-                          {item.status}
-                        </button>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                        </td>
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                          {item.item_text}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isItemRoute
+                                ? 'bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400'
+                                : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                              }`}
+                          >
+                            {item.navigation_type}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-xs truncate">
+                          {isItemRoute
+                            ? `/${item.link_route || ''}${item.route_param_key
+                              ? `?${item.route_param_key}=${item.route_param_value}`
+                              : ''
+                            }`
+                            : 'Static Text'}
+                        </td>
+                        <td className="py-3 px-4">
+                          {item.highlight_flag ? (
+                            <span className="px-2 py-0.5 rounded bg-pink-600 text-white text-[10px] font-bold">
+                              Highlighted
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 text-[11px]">Normal</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
                           <button
                             type="button"
-                            onClick={() => openEditModal(item)}
-                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                            title="Edit"
+                            onClick={() => handleToggleStatus(item)}
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                                : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
+                              }`}
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            {item.status}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(item.menu_item_id)}
-                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(item)}
+                              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
+                              title="Edit"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(item.menu_item_id)}
+                              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                              title="Delete"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredItems.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, filteredItems.length)} of {filteredItems.length} items
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -5387,6 +5687,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [page, setPage] = useState<number>(1);
 
   const [iconOptions, setIconOptions] = useState<AttributeOption[]>([]);
   const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
@@ -5400,6 +5701,10 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   const [pillarDescription, setPillarDescription] = useState('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [status, setStatus] = useState<string>('');
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, statusFilter]);
 
   useEffect(() => {
     let isMounted = true;
@@ -5604,6 +5909,13 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
     );
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredPillars.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPillars = filteredPillars.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   return (
     <div className="space-y-6">
       {/* Toolbar */}
@@ -5680,75 +5992,106 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
             No trust pillars found. Click &quot;New Trust Pillar&quot; to create one.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="py-3 px-4">Order</th>
-                  <th className="py-3 px-4">Icon Name</th>
-                  <th className="py-3 px-4">Pillar Title</th>
-                  <th className="py-3 px-4">Description</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
-                {filteredPillars.map((item) => (
-                  <tr
-                    key={item.trust_pillar_id}
-                    className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
-                  >
-                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
-                      #{item.display_order}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 font-mono font-bold text-[11px]">
-                        {item.icon_name}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
-                      {item.pillar_title}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400 max-w-md">
-                      {item.pillar_description}
-                    </td>
-                    <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
-                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
-                          }`}
-                      >
-                        {item.status}
-                      </button>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item.trust_pillar_id)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">Icon Name</th>
+                    <th className="py-3 px-4">Pillar Title</th>
+                    <th className="py-3 px-4">Description</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
+                  {paginatedPillars.map((item) => (
+                    <tr
+                      key={item.trust_pillar_id}
+                      className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        #{item.display_order}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 font-mono font-bold text-[11px]">
+                          {item.icon_name}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        {item.pillar_title}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400 max-w-md">
+                        {item.pillar_description}
+                      </td>
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${item.status.toLowerCase() === 'active'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
+                            }`}
+                        >
+                          {item.status}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.trust_pillar_id)}
+                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredPillars.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, filteredPillars.length)} of {filteredPillars.length} pillars
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -5902,6 +6245,7 @@ export const AdminFaqsModule: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [page, setPage] = useState<number>(1);
   const prevCategoryRef = useRef<string>('ALL');
 
   const [categoryOptions, setCategoryOptions] = useState<AttributeOption[]>([]);
@@ -5915,6 +6259,10 @@ export const AdminFaqsModule: React.FC = () => {
   const [answerText, setAnswerText] = useState<string>('');
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [isActive, setIsActive] = useState<boolean>(true);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, categoryFilter]);
 
   useEffect(() => {
     if (!companyCode) return;
@@ -6117,6 +6465,12 @@ export const AdminFaqsModule: React.FC = () => {
   };
 
   const filteredFaqs = faqs;
+  const totalPages = Math.max(1, Math.ceil(filteredFaqs.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedFaqs = filteredFaqs.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
 
   return (
     <div className="space-y-6">
@@ -6183,81 +6537,112 @@ export const AdminFaqsModule: React.FC = () => {
             No FAQs found. Click &quot;New FAQ&quot; to add one.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="py-3 px-4">Order</th>
-                  <th className="py-3 px-4">FAQ ID & Category</th>
-                  <th className="py-3 px-4">Question & Answer</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
-                {filteredFaqs.map((item) => (
-                  <tr
-                    key={item.faq_id}
-                    className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
-                  >
-                    <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
-                      #{item.display_order}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-mono font-bold text-pink-600 dark:text-pink-400">
-                        {item.faq_id}
-                      </div>
-                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 font-bold text-[10px]">
-                        {item.faq_category}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 max-w-lg">
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {item.question_text}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
-                        {item.answer_text}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleActive(item)}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                          item.is_active
-                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
-                        }`}
-                      >
-                        {item.is_active ? 'Active' : 'Inactive'}
-                      </button>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                          title="Edit FAQ"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingId === item.faq_id}
-                          onClick={() => setConfirmDeleteItem(item)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
-                          title="Delete FAQ"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-pink-50 dark:bg-slate-800/60 border-b border-pink-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">FAQ ID & Category</th>
+                    <th className="py-3 px-4">Question & Answer</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800">
+                  {paginatedFaqs.map((item) => (
+                    <tr
+                      key={item.faq_id}
+                      className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        #{item.display_order}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="font-mono font-bold text-pink-600 dark:text-pink-400">
+                          {item.faq_id}
+                        </div>
+                        <span className="inline-block mt-1 px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 font-bold text-[10px]">
+                          {item.faq_category}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 max-w-lg">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {item.question_text}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+                          {item.answer_text}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(item)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                            item.is_active
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
+                          }`}
+                        >
+                          {item.is_active ? 'Active' : 'Inactive'}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
+                            title="Edit FAQ"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === item.faq_id}
+                            onClick={() => setConfirmDeleteItem(item)}
+                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
+                            title="Delete FAQ"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredFaqs.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, filteredFaqs.length)} of {filteredFaqs.length} FAQs
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 

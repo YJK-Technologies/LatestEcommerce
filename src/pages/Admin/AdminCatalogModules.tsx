@@ -2614,18 +2614,8 @@ export const AdminCategoriesModule: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-                    {cat.productCount} items · {cat.subcategories.length} subcategories
+                    {cat.productCount} items · {cat.subcategories} subcategories
                   </p>
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {cat.subcategories.slice(0, 3).map((sub) => (
-                      <span
-                        key={sub}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                      >
-                        {sub}
-                      </span>
-                    ))}
-                  </div>
                   <div className="flex items-center gap-2 mt-3 pt-2 border-t border-pink-100 dark:border-slate-800 text-[11px]">
                     <button
                       type="button"
@@ -3904,6 +3894,11 @@ export const AdminInventoryModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
   const [search, setSearch] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search]);
 
   const mapApiItemsToRows = useCallback(
     (apiItems: InventoryStockItem[]): InventoryRowView[] => {
@@ -4017,6 +4012,13 @@ export const AdminInventoryModule: React.FC = () => {
     return true;
   });
 
+  const totalPages = Math.max(1, Math.ceil(visible.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = visible.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
+
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -4113,14 +4115,14 @@ export const AdminInventoryModule: React.FC = () => {
                     Loading inventory stock...
                   </td>
                 </tr>
-              ) : visible.length === 0 ? (
+              ) : paginated.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     All SKUs in this view are adequately stocked.
                   </td>
                 </tr>
               ) : (
-                visible.slice(0, 30).map((p) => (
+                paginated.map((p) => (
                   <tr key={p.itemCode} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                       <div className="line-clamp-1 max-w-xs">{p.title}</div>
@@ -4143,6 +4145,34 @@ export const AdminInventoryModule: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {visible.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+            {Math.min(safePage * PRODUCTS_PER_PAGE, visible.length)} of {visible.length} SKUs
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

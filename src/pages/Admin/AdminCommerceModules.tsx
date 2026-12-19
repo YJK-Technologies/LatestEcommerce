@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Search, Eye, EyeOff, Edit, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Eye, EyeOff, Edit, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil, RefreshCw, Loader2 } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner, CartItem, Address } from '../../types';
 import { getHeroBannersApi, insertHeroBannerApi, deleteHeroBannerApi, } from '../../services/heroBannerService';
@@ -139,25 +139,25 @@ export const AdminOrdersModule: React.FC = () => {
               product: matchedProd
                 ? { ...matchedProd, price: sellingPrice, originalPrice: origPrice }
                 : {
-                    id: pid,
-                    title: String(d.product_title || pid).trim(),
-                    brand: String(d.brand_name || '').trim(),
-                    category: '',
-                    subcategory: '',
-                    price: sellingPrice,
-                    originalPrice: origPrice,
-                    discount: 0,
-                    rating: 4.8,
-                    reviewsCount: 0,
-                    inStock: true,
-                    stockCount: 1,
-                    image: '',
-                    gallery: [],
-                    description: '',
-                    highlights: [],
-                    specs: {},
-                    tags: [],
-                  },
+                  id: pid,
+                  title: String(d.product_title || pid).trim(),
+                  brand: String(d.brand_name || '').trim(),
+                  category: '',
+                  subcategory: '',
+                  price: sellingPrice,
+                  originalPrice: origPrice,
+                  discount: 0,
+                  rating: 4.8,
+                  reviewsCount: 0,
+                  inStock: true,
+                  stockCount: 1,
+                  image: '',
+                  gallery: [],
+                  description: '',
+                  highlights: [],
+                  specs: {},
+                  tags: [],
+                },
               quantity: Number(d.product_quantity) || 1,
               selectedColor: String(d.selected_color || '').trim() || undefined,
               selectedSize: String(d.selected_size || '').trim() || undefined,
@@ -296,8 +296,9 @@ export const AdminOrdersModule: React.FC = () => {
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
         {isSearching && displayedOrders.length === 0 ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            Searching orders...
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading orders...</span>
           </div>
         ) : displayedOrders.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">
@@ -357,11 +358,10 @@ export const AdminOrdersModule: React.FC = () => {
                           onChange={(e) =>
                             handleStatusChange(ord, e.target.value as OrderStatus)
                           }
-                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
-                            ord.isCancelledByUser
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${ord.isCancelledByUser
                               ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 opacity-75 cursor-not-allowed'
                               : 'bg-pink-50 dark:bg-slate-800 border-pink-200 dark:border-slate-700 cursor-pointer'
-                          }`}
+                            }`}
                         >
                           {!orderStatusOptions.some((opt) => opt.value === ord.status) && (
                             <option value={ord.status}>{ord.status}</option>
@@ -566,18 +566,18 @@ export const AdminCustomersModule: React.FC = () => {
         const trimmed = searchText.trim();
         const list = trimmed
           ? await searchEcommerceCustomersApi({
-              search_text: trimmed,
-              company_code: companyCode,
-              location_code: locationCode,
-              created_by: String(authUser?.id || 'ADMIN'),
-              modified_by: String(authUser?.id || 'ADMIN'),
-            })
+            search_text: trimmed,
+            company_code: companyCode,
+            location_code: locationCode,
+            created_by: String(authUser?.id || 'ADMIN'),
+            modified_by: String(authUser?.id || 'ADMIN'),
+          })
           : await fetchEcommerceCustomersApi({
-              company_code: companyCode,
-              location_code: locationCode,
-              created_by: String(authUser?.id || 'ADMIN'),
-              modified_by: String(authUser?.id || 'ADMIN'),
-            });
+            company_code: companyCode,
+            location_code: locationCode,
+            created_by: String(authUser?.id || 'ADMIN'),
+            modified_by: String(authUser?.id || 'ADMIN'),
+          });
 
         setCustomers(list);
       } finally {
@@ -721,11 +721,10 @@ export const AdminCustomersModule: React.FC = () => {
                         </td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                              isAdmin
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isAdmin
                                 ? 'bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-400'
                                 : 'bg-pink-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                            }`}
+                              }`}
                           >
                             {usr.role_name}
                           </span>
@@ -776,11 +775,10 @@ export const AdminCustomersModule: React.FC = () => {
                         </td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              usr.customer_status === 'Active'
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${usr.customer_status === 'Active'
                                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
                                 : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
-                            }`}
+                              }`}
                           >
                             {usr.customer_status}
                           </span>
@@ -1024,8 +1022,8 @@ export const AdminCouponsModule: React.FC = () => {
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${isActiveCoupon
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                          : 'bg-pink-100 text-slate-500 dark:bg-slate-800'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                        : 'bg-pink-100 text-slate-500 dark:bg-slate-800'
                         }`}
                     >
                       {isActiveCoupon ? 'Active' : 'Paused'}
@@ -1056,11 +1054,10 @@ export const AdminCouponsModule: React.FC = () => {
                   onClick={() => adminToggleCoupon(c.code)}
                   title={isActiveCoupon ? 'Close / Pause Coupon' : 'Activate Coupon'}
                   aria-label={isActiveCoupon ? 'Close / Pause Coupon' : 'Activate Coupon'}
-                  className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${
-                    isActiveCoupon
+                  className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${isActiveCoupon
                       ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
                       : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
-                  }`}
+                    }`}
                 >
                   {isActiveCoupon ? (
                     <EyeOff className="w-3.5 h-3.5" />
@@ -1596,8 +1593,9 @@ export const AdminOffersModule: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
-          Loading promotion campaigns...
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+          <span>Loading promotion campaigns...</span>
         </div>
       ) : campaigns.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
@@ -1618,8 +1616,8 @@ export const AdminOffersModule: React.FC = () => {
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${camp.active
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                          : 'bg-pink-100 text-slate-500 dark:bg-slate-800'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                        : 'bg-pink-100 text-slate-500 dark:bg-slate-800'
                         }`}
                     >
                       {camp.active ? 'Live' : 'Paused'}
@@ -1653,11 +1651,10 @@ export const AdminOffersModule: React.FC = () => {
                   onClick={() => handleToggleActive(camp)}
                   title={camp.active ? 'Close / Pause Campaign' : 'Activate Campaign'}
                   aria-label={camp.active ? 'Close / Pause Campaign' : 'Activate Campaign'}
-                  className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${
-                    camp.active
+                  className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${camp.active
                       ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
                       : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
-                  }`}
+                    }`}
                 >
                   {camp.active ? (
                     <EyeOff className="w-3.5 h-3.5" />
@@ -2033,8 +2030,9 @@ export const AdminBannersModule: React.FC = () => {
 
       {/* Banners List */}
       {isLoadingBanners && !hasLoadedBanners ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">
-          Loading hero banners...
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500 p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+          <span>Loading hero banners...</span>
         </div>
       ) : filteredBanners.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-10 text-center text-xs text-slate-500">

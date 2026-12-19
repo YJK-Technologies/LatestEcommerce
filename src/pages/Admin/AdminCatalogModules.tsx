@@ -31,7 +31,7 @@ import {
   fetchCodeGenerationApi,
   CodeGenerationType,
 } from '../../services/numberSeriesService';
-import { createPortal } from 'react-dom';
+import { TablePagination } from './TablePagination';
 
 const PRODUCTS_PER_PAGE = 10;
 

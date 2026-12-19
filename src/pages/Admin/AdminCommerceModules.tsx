@@ -21,6 +21,7 @@ import {
   fetchCodeGenerationApi,
   CodeGenerationType,
 } from '../../services/numberSeriesService';
+import { TablePagination } from './TablePagination';
 
 const PRODUCTS_PER_PAGE = 10;
 
@@ -52,6 +53,8 @@ export const AdminOrdersModule: React.FC = () => {
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   // 1. Fetch order status options ONLY when the Admin Orders section opens
@@ -208,6 +211,7 @@ export const AdminOrdersModule: React.FC = () => {
 
   // Trigger backend search on mount or status dropdown change
   useEffect(() => {
+    setPage(1);
     runOrderSearch(search, statusFilter);
   }, [statusFilter, runOrderSearch]);
 
@@ -221,6 +225,14 @@ export const AdminOrdersModule: React.FC = () => {
     ? displayedOrders.find((o) => o.id === selectedOrder.id) || selectedOrder
     : null;
 
+  const safePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(displayedOrders.length / safePageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedOrders = displayedOrders.slice(
+    (safePage - 1) * safePageSize,
+    safePage * safePageSize
+  );
+
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -232,6 +244,7 @@ export const AdminOrdersModule: React.FC = () => {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
+                setPage(1);
                 runOrderSearch(search, statusFilter);
               }
             }}
@@ -240,7 +253,10 @@ export const AdminOrdersModule: React.FC = () => {
           />
           <button
             type="button"
-            onClick={() => runOrderSearch(search, statusFilter)}
+            onClick={() => {
+              setPage(1);
+              runOrderSearch(search, statusFilter);
+            }}
             title="Search Orders"
             aria-label="Search Orders"
             className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
@@ -288,97 +304,109 @@ export const AdminOrdersModule: React.FC = () => {
             No matching orders found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-4">Order ID / #</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Date & Speed</th>
-                  <th className="py-3 px-4">Total</th>
-                  <th className="py-3 px-4">Live Status Transition</th>
-                  <th className="py-3 px-4 text-right">Inspect</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-                {displayedOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-mono">
-                      <div className="font-bold text-pink-600 dark:text-pink-400">
-                        {ord.id}
-                      </div>
-                      <div className="text-[10px] text-slate-400">{ord.orderNumber}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {ord.deliveryAddress.name}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        {ord.deliveryAddress.city ? `${ord.deliveryAddress.city} · ` : ''}
-                        {ord.items.length} items
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                      <div>{ord.date}</div>
-                      <div className="text-[11px] text-slate-400">{ord.deliverySpeed}</div>
-                    </td>
-                    <td className="py-3 px-4 tabular-nums font-bold text-slate-900 dark:text-white">
-                      {formatPrice(ord.totalAmount)}
-                      <div className="text-[10px] font-normal text-slate-500">
-                        {ord.paymentStatus}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <select
-                        value={ord.status}
-                        disabled={Boolean(ord.isCancelledByUser)}
-                        title={
-                          ord.isCancelledByUser
-                            ? 'Cancelled by customer — status cannot be changed'
-                            : 'Change order status'
-                        }
-                        onChange={(e) =>
-                          handleStatusChange(ord, e.target.value as OrderStatus)
-                        }
-                        className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
-                          ord.isCancelledByUser
-                            ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 opacity-75 cursor-not-allowed'
-                            : 'bg-pink-50 dark:bg-slate-800 border-pink-200 dark:border-slate-700 cursor-pointer'
-                        }`}
-                      >
-                        {!orderStatusOptions.some((opt) => opt.value === ord.status) && (
-                          <option value={ord.status}>{ord.status}</option>
-                        )}
-                        {orderStatusOptions.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                      {ord.isCancelledByUser && (
-                        <div className="text-[10px] font-semibold text-rose-500 mt-1">
-                          Cancelled by customer (Locked)
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedOrder(ord)}
-                          title="View Order Details"
-                          aria-label="View Order Details"
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Order ID / #</th>
+                    <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Date & Speed</th>
+                    <th className="py-3 px-4">Total</th>
+                    <th className="py-3 px-4">Live Status Transition</th>
+                    <th className="py-3 px-4 text-right">Inspect</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                  {paginatedOrders.map((ord) => (
+                    <tr key={ord.id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
+                      <td className="py-3 px-4 font-mono">
+                        <div className="font-bold text-pink-600 dark:text-pink-400">
+                          {ord.id}
+                        </div>
+                        <div className="text-[10px] text-slate-400">{ord.orderNumber}</div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {ord.deliveryAddress.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {ord.deliveryAddress.city ? `${ord.deliveryAddress.city} · ` : ''}
+                          {ord.items.length} items
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                        <div>{ord.date}</div>
+                        <div className="text-[11px] text-slate-400">{ord.deliverySpeed}</div>
+                      </td>
+                      <td className="py-3 px-4 tabular-nums font-bold text-slate-900 dark:text-white">
+                        {formatPrice(ord.totalAmount)}
+                        <div className="text-[10px] font-normal text-slate-500">
+                          {ord.paymentStatus}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          value={ord.status}
+                          disabled={Boolean(ord.isCancelledByUser)}
+                          title={
+                            ord.isCancelledByUser
+                              ? 'Cancelled by customer — status cannot be changed'
+                              : 'Change order status'
+                          }
+                          onChange={(e) =>
+                            handleStatusChange(ord, e.target.value as OrderStatus)
+                          }
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
+                            ord.isCancelledByUser
+                              ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 opacity-75 cursor-not-allowed'
+                              : 'bg-pink-50 dark:bg-slate-800 border-pink-200 dark:border-slate-700 cursor-pointer'
+                          }`}
+                        >
+                          {!orderStatusOptions.some((opt) => opt.value === ord.status) && (
+                            <option value={ord.status}>{ord.status}</option>
+                          )}
+                          {orderStatusOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        {ord.isCancelledByUser && (
+                          <div className="text-[10px] font-semibold text-rose-500 mt-1">
+                            Cancelled by customer (Locked)
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOrder(ord)}
+                            title="View Order Details"
+                            aria-label="View Order Details"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <TablePagination
+              currentPage={safePage}
+              totalItems={displayedOrders.length}
+              pageSize={safePageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              entityLabel="orders"
+              showPageSize
+            />
+          </>
         )}
       </div>
 
@@ -499,6 +527,7 @@ export const AdminCustomersModule: React.FC = () => {
   const [customers, setCustomers] = useState<EcommerceCustomerItem[]>([]);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
   const [isLoading, setIsLoading] = useState(false);
   const [updatingTierCode, setUpdatingTierCode] = useState<string | null>(null);
   const [loyaltyTierOptions, setLoyaltyTierOptions] = useState<AttributeOption[]>([]);
@@ -563,11 +592,12 @@ export const AdminCustomersModule: React.FC = () => {
     loadCustomers('');
   }, [loadCustomers]);
 
-  const totalPages = Math.max(1, Math.ceil(customers.length / PRODUCTS_PER_PAGE));
+  const safePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(customers.length / safePageSize));
   const safePage = Math.min(page, totalPages);
   const paginatedCustomers = customers.slice(
-    (safePage - 1) * PRODUCTS_PER_PAGE,
-    safePage * PRODUCTS_PER_PAGE
+    (safePage - 1) * safePageSize,
+    safePage * safePageSize
   );
 
   const handleTierChange = async (
@@ -618,6 +648,7 @@ export const AdminCustomersModule: React.FC = () => {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
+                setPage(1);
                 loadCustomers(search);
               }
             }}
@@ -626,7 +657,10 @@ export const AdminCustomersModule: React.FC = () => {
           />
           <button
             type="button"
-            onClick={() => loadCustomers(search)}
+            onClick={() => {
+              setPage(1);
+              loadCustomers(search);
+            }}
             title="Search Customers"
             aria-label="Search Customers"
             className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
@@ -670,7 +704,6 @@ export const AdminCustomersModule: React.FC = () => {
                     <th className="py-3 px-4">Orders & Spend</th>
                     <th className="py-3 px-4">Loyalty Tier</th>
                     <th className="py-3 px-4">Status</th>
-                    {/* <th className="py-3 px-4 text-right">Access Control</th> */}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
@@ -752,32 +785,6 @@ export const AdminCustomersModule: React.FC = () => {
                             {usr.customer_status}
                           </span>
                         </td>
-                        {/* <td className="py-3 px-4 text-right">
-                          {!isAdmin ? (
-                            <button
-                              onClick={() => handleToggleStatus(usr)}
-                              className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${
-                                usr.customer_status === 'Active'
-                                  ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
-                                  : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                              }`}
-                            >
-                              {usr.customer_status === 'Active' ? (
-                                <>
-                                  <ShieldAlert className="w-3.5 h-3.5" />
-                                  <span>Block</span>
-                                </>
-                              ) : (
-                                <>
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  <span>Unblock</span>
-                                </>
-                              )}
-                            </button>
-                          ) : (
-                            <span className="text-[11px] text-slate-400">Protected</span>
-                          )}
-                        </td> */}
                       </tr>
                     );
                   })}
@@ -785,33 +792,15 @@ export const AdminCustomersModule: React.FC = () => {
               </table>
             </div>
 
-            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-              <span>
-                Showing {customers.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
-                {Math.min(safePage * PRODUCTS_PER_PAGE, customers.length)} of {customers.length} customers
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                  {safePage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            <TablePagination
+              currentPage={safePage}
+              totalItems={customers.length}
+              pageSize={safePageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              entityLabel="customers"
+              showPageSize
+            />
           </>
         )}
       </div>

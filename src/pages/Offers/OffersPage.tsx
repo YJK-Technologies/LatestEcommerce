@@ -46,7 +46,7 @@ export const OffersPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-12">
       {/* Festive Offers Hero Banner */}
-      <div className="bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 rounded-3xl p-8 sm:p-12 border border-indigo-800/40 text-white shadow-2xl relative overflow-hidden">
+      <div className="bg-gradient-to-r from-pink-950 via-purple-950 to-slate-950 rounded-3xl p-8 sm:p-12 border border-pink-800/40 text-white shadow-2xl relative overflow-hidden">
         <div className="max-w-2xl space-y-4 relative z-10">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 text-amber-300 backdrop-blur-md text-xs font-bold uppercase tracking-widest border border-white/10">
             <Sparkles className="w-3.5 h-3.5" /> YJK Festival Sale Privileges
@@ -86,7 +86,7 @@ export const OffersPage: React.FC = () => {
       <section>
         <div className="flex items-center justify-between mb-6">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400 flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5" /> Verified Promo Codes
             </span>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
@@ -102,11 +102,11 @@ export const OffersPage: React.FC = () => {
             return (
               <div
                 key={cp.code}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-xs hover:border-indigo-500/40 hover:shadow-lg transition-all"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-xs hover:border-pink-500/40 hover:shadow-lg transition-all"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="font-mono text-sm font-black px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-dashed border-indigo-300 dark:border-indigo-800 tracking-wider">
+                    <span className="font-mono text-sm font-black px-3 py-1 rounded-lg bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 border border-dashed border-pink-300 dark:border-pink-800 tracking-wider">
                       {cp.code}
                     </span>
                     <span className="text-[10px] text-slate-400 font-medium">
@@ -121,18 +121,21 @@ export const OffersPage: React.FC = () => {
                     {cp.description}
                   </p>
                   <div className="text-[11px] text-slate-400 mt-2">
-                    Min Cart Spend: <strong className="text-slate-700 dark:text-slate-300">{formatPrice(cp.minSpend)}</strong>
+                    Min Cart Spend:{' '}
+                    <strong className="text-slate-700 dark:text-slate-300">
+                      {formatPrice(cp.minSpend)}
+                    </strong>
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="mt-6 pt-4 border-t border-pink-100 dark:border-slate-800 flex items-center justify-between">
                   <span className="text-[10px] text-slate-500 truncate max-w-[150px]">
                     {cp.terms}
                   </span>
 
                   <button
                     onClick={() => handleCopyCode(cp.code)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:bg-indigo-600 dark:hover:bg-indigo-500 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:bg-pink-600 dark:hover:bg-pink-500 transition-colors cursor-pointer"
                   >
                     {isApplied ? (
                       <>
@@ -156,7 +159,7 @@ export const OffersPage: React.FC = () => {
       {/* Bank & Financial Partner Rebates */}
       <section>
         <div className="mb-6">
-          <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+          <span className="text-xs font-bold uppercase tracking-widest text-pink-600 dark:text-pink-400 flex items-center gap-1.5">
             <CreditCard className="w-3.5 h-3.5" /> Banking Partnerships
           </span>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-display">
@@ -190,13 +193,13 @@ export const OffersPage: React.FC = () => {
           ].map((b, i) => (
             <div
               key={i}
-              className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3"
+              className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-pink-200 dark:border-slate-800 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <span className="font-bold text-sm text-indigo-600 dark:text-indigo-400">
+                <span className="font-bold text-sm text-pink-600 dark:text-pink-400">
                   {b.bank}
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                   {b.code}
                 </span>
               </div>
@@ -208,7 +211,7 @@ export const OffersPage: React.FC = () => {
               </p>
               <button
                 onClick={() => applyCoupon('FESTIVAL50')}
-                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer pt-2"
+                className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer pt-2"
               >
                 <span>Shop Eligible Products</span>
                 <ArrowRight className="w-3.5 h-3.5" />

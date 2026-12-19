@@ -74,7 +74,7 @@ export function mapHeroBannerRow(row: HeroBannerSearchRow, index: number): Banne
     categoryLink: String(row.category_link ?? "").trim(),
     image: normalizeBannerImage(row.image_url),
     theme: row.banner_theme === "light" ? "light" : "dark",
-    accentColor: String(row.accent_color ?? "#4f46e5").trim() || "#4f46e5",
+    accentColor: String(row.accent_color ?? "#DB6F91").trim() || "#DB6F91",
   };
 }
 
@@ -130,7 +130,7 @@ export async function insertHeroBannerApi(
     category_link: payload.category_link.trim(),
     image_url: String(payload.image_url ?? "").trim(),
     banner_theme: payload.banner_theme || "dark",
-    accent_color: payload.accent_color || "#4f46e5",
+    accent_color: payload.accent_color || "#DB6F91",
     display_order: Number(payload.display_order ?? 1),
     is_active: payload.is_active ?? 1,
     company_code: payload.company_code.trim(),

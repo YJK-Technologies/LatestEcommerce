@@ -85,7 +85,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     return (
       <div
         onClick={handleCardClick}
-        className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 hover:shadow-xl hover:border-indigo-500/30 transition-all duration-300 flex flex-col sm:flex-row gap-5 cursor-pointer relative"
+        className="group bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 hover:shadow-xl hover:border-pink-500/30 transition-all duration-300 flex flex-col sm:flex-row gap-5 cursor-pointer relative"
       >
         <div className="w-full sm:w-56 h-56 shrink-0 rounded-xl overflow-hidden relative">
           <ProductImage
@@ -101,7 +101,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           )}
           {product.isNewArrival && (
-            <span className="absolute top-2 left-2 bg-indigo-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider backdrop-blur-xs">
+            <span className="absolute top-2 left-2 bg-pink-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider backdrop-blur-xs">
               New Arrival
             </span>
           )}
@@ -110,7 +110,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="flex-1 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400">
                 {product.brand}
               </span>
               <div className="flex items-center gap-1">
@@ -121,7 +121,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   className={`p-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-60 ${
                     isFavorited
                       ? 'border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:border-rose-800'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      : 'border-pink-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   title="Save to Wishlist"
                 >
@@ -135,8 +135,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   }}
                   className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                     isCompared
-                      ? 'border-indigo-200 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      ? 'border-pink-200 bg-pink-50 text-pink-600 dark:bg-pink-950/40'
+                      : 'border-pink-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   title="Compare"
                 >
@@ -148,7 +148,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     e.stopPropagation();
                     setQuickViewProduct(product);
                   }}
-                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                   title="Quick View"
                 >
                   <Eye className="w-4 h-4" />
@@ -156,7 +156,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </div>
             </div>
 
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
               {product.title}
             </h3>
 
@@ -190,7 +190,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center justify-between gap-4 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-4 mt-4 pt-3 border-t border-pink-100 dark:border-slate-800">
             <div>
               <div className="flex items-baseline gap-2">
                 <span className="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">
@@ -224,7 +224,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 product.storage?.[0] || ''
               );
             }}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-all shadow-xs cursor-pointer"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs transition-all shadow-xs cursor-pointer"
             >
               {cartItem ? (
                 <>
@@ -247,9 +247,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <div
       onClick={handleCardClick}
-      className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500/30 hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
+      className="group bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 hover:border-pink-500/30 hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
     >
-      <div className="relative h-56 w-full shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800/50">
+      <div className="relative h-56 w-full shrink-0 overflow-hidden bg-pink-100 dark:bg-slate-800/50">
         <ProductImage
           src={product.image}
           alt={product.title}
@@ -264,7 +264,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           )}
           {product.isNewArrival && (
-            <span className="bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shadow-xs">
+            <span className="bg-pink-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shadow-xs">
               New
             </span>
           )}
@@ -296,7 +296,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               e.stopPropagation();
               setQuickViewProduct(product);
             }}
-            className="p-2 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-300 hover:text-indigo-600 shadow-md transition-all cursor-pointer opacity-0 group-hover:opacity-100"
+            className="p-2 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-300 hover:text-pink-600 shadow-md transition-all cursor-pointer opacity-0 group-hover:opacity-100"
             title="Quick View"
             aria-label="Quick View"
           >
@@ -310,8 +310,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             }}
             className={`p-2 rounded-xl backdrop-blur-md shadow-md transition-all cursor-pointer opacity-0 group-hover:opacity-100 ${
               isCompared
-                ? 'bg-indigo-600 text-white opacity-100'
-                : 'bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 hover:text-indigo-600'
+                ? 'bg-pink-600 text-white opacity-100'
+                : 'bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 hover:text-pink-600'
             }`}
             title="Compare"
             aria-label="Compare"
@@ -342,12 +342,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </div>
 
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 min-h-[2.5rem] leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 min-h-[2.5rem] leading-snug group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
             {product.title}
           </h3>
         </div>
 
-        <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div className="mt-3 pt-3 border-t border-pink-100 dark:border-slate-800">
           <div className="flex items-baseline gap-2 mb-2">
             <span className="text-base font-extrabold text-slate-900 dark:text-white tabular-nums">
               {formatPrice(product.price)}
@@ -376,7 +376,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 product.storage?.[0] || ''
               );
             }}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-800 dark:text-slate-200 text-xs font-semibold transition-all duration-200 cursor-pointer group-hover:bg-indigo-600 group-hover:text-white shadow-xs"
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-pink-100 dark:bg-slate-800 hover:bg-pink-600 hover:text-white text-slate-800 dark:text-slate-200 text-xs font-semibold transition-all duration-200 cursor-pointer group-hover:bg-pink-600 group-hover:text-white shadow-xs"
           >
             {cartItem ? (
               <>

@@ -12,6 +12,27 @@
   }
 }
 
+/* Global Pink Luxury Theme — pink palette only; no gold or brown theme colors. */
+:root {
+  --brand-primary: #DB6F91;
+  --brand-primary-hover: #C9577D;
+  --brand-primary-soft: #FCE7EF;
+  --brand-primary-subtle: #FFF1F5;
+  --brand-border: #F3C7D6;
+  --brand-background: #FFF7FA;
+  --brand-surface: #FFFFFF;
+  --brand-text: #0F172A;
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--brand-background);
+  color: var(--brand-text);
+}
+
 /* Custom scrollbars for mega-menus, galleries, and drawers */
 ::-webkit-scrollbar {
   width: 6px;
@@ -21,11 +42,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(219, 111, 145, 0.35);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.6);
+  background: rgba(201, 87, 125, 0.65);
 }
 
 /* Global Modal Fix: prevent parent space-y-* / space-x-* utilities from offsetting fixed overlays */
@@ -33,3 +54,94 @@
   margin: 0 !important;
 }
 
+
+/* Luxury Dark Rose Theme — global dark-mode overrides */
+:root {
+  color-scheme: light;
+  --dark-background: #130B12;
+  --dark-header: #1C101B;
+  --dark-surface: #271522;
+  --dark-elevated: #38202F;
+  --dark-hover: #4B263B;
+  --dark-border: #573447;
+  --dark-text: #F9E7EE;
+  --dark-text-secondary: #C8AAB8;
+  --dark-text-muted: #896C7B;
+  --dark-pink: #DB6F91;
+  --dark-pink-hover: #F08BAA;
+  --dark-pink-highlight: #F6B4C8;
+}
+
+html.dark {
+  color-scheme: dark;
+  background: var(--dark-background);
+}
+
+html.dark body,
+body.dark {
+  background-color: var(--dark-background);
+  color: var(--dark-text);
+}
+
+/* Replace remaining Slate dark surfaces throughout customer and admin screens. */
+html.dark [class~="dark:bg-slate-950"],
+html.dark [class~="dark:bg-slate-900"] {
+  background-color: var(--dark-header) !important;
+}
+html.dark [class~="dark:bg-slate-900/90"] {
+  background-color: rgb(28 16 27 / 90%) !important;
+}
+html.dark [class~="dark:bg-slate-800"],
+html.dark [class~="dark:bg-slate-800/60"],
+html.dark [class~="dark:bg-slate-800/50"],
+html.dark [class~="dark:bg-slate-800/40"],
+html.dark [class~="dark:bg-slate-800/30"] {
+  background-color: var(--dark-surface) !important;
+}
+html.dark [class~="dark:bg-slate-700"] {
+  background-color: var(--dark-elevated) !important;
+}
+html.dark [class~="dark:border-slate-800"],
+html.dark [class~="dark:border-slate-700"],
+html.dark [class~="dark:border-slate-600"] {
+  border-color: var(--dark-border) !important;
+}
+html.dark [class~="dark:divide-slate-800"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--dark-border) !important;
+}
+html.dark [class~="dark:text-white"],
+html.dark [class~="dark:text-slate-100"],
+html.dark [class~="dark:text-slate-200"] {
+  color: var(--dark-text) !important;
+}
+html.dark [class~="dark:text-slate-300"] {
+  color: var(--dark-text-secondary) !important;
+}
+html.dark [class~="dark:text-slate-400"] {
+  color: var(--dark-text-muted) !important;
+}
+html.dark [class~="dark:hover:bg-slate-800"]:hover,
+html.dark [class~="dark:hover:bg-slate-800/30"]:hover,
+html.dark [class~="dark:hover:bg-slate-700"]:hover {
+  background-color: var(--dark-hover) !important;
+}
+html.dark [class~="dark:hover:text-white"]:hover,
+html.dark [class~="dark:hover:text-slate-200"]:hover {
+  color: var(--dark-pink-highlight) !important;
+}
+html.dark [class~="dark:from-slate-800"] {
+  --tw-gradient-from: var(--dark-surface) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(39 21 34 / 0) var(--tw-gradient-to-position) !important;
+}
+
+/* Consistent pink focus rings and selection in dark mode. */
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  --tw-ring-color: var(--dark-pink) !important;
+  border-color: var(--dark-pink) !important;
+}
+html.dark ::selection {
+  background: rgb(219 111 145 / 35%);
+  color: var(--dark-text);
+}

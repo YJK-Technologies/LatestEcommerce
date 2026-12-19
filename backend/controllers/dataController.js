@@ -6513,20 +6513,21 @@ const getIconName = async (req, res) => {
 };
 
 const getFooterTrustPillar = async (req, res) => {
-  const { pillar_description, company_code, location_code } = req.body;
+  const { pillar_description = "", status = "", company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "SC")
-      .input("pillar_description", sql.NVarChar, pillar_description)
+      .input("pillar_description", sql.NVarChar, String(pillar_description || "").trim())
+      .input("status", sql.NVarChar, String(status || "").trim())
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', @pillar_description, 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Trust_Pillars] @mode, 0, '', '', @pillar_description, 0, @status, @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
-    console.error("Error during footerTrustPillarGetAll:", err);
+    console.error("Error during getFooterTrustPillar:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };

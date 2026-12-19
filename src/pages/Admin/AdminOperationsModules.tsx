@@ -362,15 +362,13 @@ export const AdminReturnsModule: React.FC = () => {
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
       .userCompanyCode ||
     (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { company_code?: string }).company_code;
 
   const locationCode =
     (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
       .userLocationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { location_code?: string }).location_code;
 
   const [requests, setRequests] = useState<ReturnRequestRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -5558,11 +5556,12 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   }, [companyCode]);
 
   const loadPillars = useCallback(
-    async (query: string = '') => {
+    async (query: string = '', statusVal: string = 'ALL') => {
       setLoading(true);
       try {
         const list = await searchFooterTrustPillarsApi({
           pillar_description: query.trim(),
+          status: statusVal === 'ALL' ? '' : statusVal,
           company_code: companyCode,
           location_code: locationCode,
         });
@@ -5578,8 +5577,9 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    loadPillars('');
-  }, [loadPillars]);
+    setPage(1);
+    loadPillars(appliedSearchTerm, statusFilter);
+  }, [statusFilter, loadPillars]);
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -5649,7 +5649,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
       }
 
       setIsModalOpen(false);
-      await loadPillars(appliedSearchTerm);
+      await loadPillars(appliedSearchTerm, statusFilter);
     } catch (err) {
       console.error('Error saving footer trust pillar:', err);
       showToast(
@@ -5682,7 +5682,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
         location_code: locationCode,
         modified_by: authUser?.id || 'admin',
       });
-      await loadPillars(appliedSearchTerm);
+      await loadPillars(appliedSearchTerm, statusFilter);
       showToast('Status Updated', `Trust pillar marked as ${nextStatus}`, 'info');
     } catch (err) {
       console.error('Error toggling trust pillar status:', err);
@@ -5698,7 +5698,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
         company_code: companyCode,
         location_code: locationCode,
       });
-      await loadPillars(appliedSearchTerm);
+      await loadPillars(appliedSearchTerm, statusFilter);
       showToast('Deleted', 'Footer trust pillar removed', 'info');
     } catch (err) {
       console.error('Error deleting footer trust pillar:', err);
@@ -5706,16 +5706,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
     }
   };
 
-  const filteredPillars = pillars.filter((item) => {
-    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!appliedSearchTerm.trim()) return true;
-    const q = appliedSearchTerm.toLowerCase();
-    return (
-      item.pillar_title.toLowerCase().includes(q) ||
-      item.pillar_description.toLowerCase().includes(q) ||
-      item.icon_name.toLowerCase().includes(q)
-    );
-  });
+  const filteredPillars = pillars;
 
   const safePageSize = Math.max(1, pageSize);
   const totalPages = Math.max(1, Math.ceil(filteredPillars.length / safePageSize));
@@ -5741,7 +5732,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                   const nextQuery = searchTerm.trim();
                   setAppliedSearchTerm(nextQuery);
                   setPage(1);
-                  loadPillars(nextQuery);
+                  loadPillars(nextQuery, statusFilter);
                 }
               }}
               placeholder="Search title, description, or icon name..."
@@ -5753,7 +5744,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                 const nextQuery = searchTerm.trim();
                 setAppliedSearchTerm(nextQuery);
                 setPage(1);
-                loadPillars(nextQuery);
+                loadPillars(nextQuery, statusFilter);
               }}
               title="Search Trust Pillars"
               aria-label="Search Trust Pillars"
@@ -5763,33 +5754,19 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                statusFilter === 'ALL'
-                  ? 'bg-pink-600 text-white'
-                  : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              ALL
-            </button>
+          <select
+            disabled={mastersLoading && statusOptions.length === 0}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full sm:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <option value="ALL">All Statuses ({pillars.length})</option>
             {statusOptions.map((st) => (
-              <button
-                key={st.value}
-                type="button"
-                onClick={() => setStatusFilter(st.value)}
-                className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                  statusFilter === st.value
-                    ? 'bg-pink-600 text-white'
-                    : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
+              <option key={st.value} value={st.value}>
                 {st.label}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
         </div>
 
         <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
@@ -5804,7 +5781,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
           <button
             type="button"
             disabled={loading}
-            onClick={() => loadPillars(appliedSearchTerm)}
+            onClick={() => loadPillars(appliedSearchTerm, statusFilter)}
             title="Refresh Trust Pillars"
             aria-label="Refresh Trust Pillars"
             className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"

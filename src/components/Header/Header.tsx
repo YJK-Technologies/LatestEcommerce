@@ -53,7 +53,7 @@ export const Header: React.FC = () => {
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const [brandName, setBrandName] = useState(storeSettings?.storeName || 'YJK');
+  const [brandName, setBrandName] = useState(storeSettings?.storeName);
   const [brandLogo, setBrandLogo] = useState<string>(
     (storeSettings as any)?.companyLogo || ''
   );

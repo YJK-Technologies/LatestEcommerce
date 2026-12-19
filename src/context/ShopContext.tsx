@@ -688,7 +688,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       companyDescription?: string;
     };
 
-    const resolvedStoreName = (storeSettings?.storeName || '').trim() || 'YJK';
+    const resolvedStoreName = (storeSettings?.storeName || '').trim();
     const resolvedTitle = `${resolvedStoreName} | Grand Premium E-Commerce Platform`;
     const resolvedLogo = String(branding.companyLogo || '').trim();
     const resolvedDesc = String(branding.companyDescription || '').trim();

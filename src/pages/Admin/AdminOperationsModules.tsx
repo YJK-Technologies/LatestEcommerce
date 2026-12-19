@@ -438,13 +438,8 @@ export const AdminReturnsModule: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-    const delay = searchTerm.trim() ? 250 : 0;
-    const timer = setTimeout(() => {
-      runReturnSearch(searchTerm, statusFilter, typeFilter);
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [searchTerm, statusFilter, typeFilter, runReturnSearch]);
+    runReturnSearch(searchTerm, statusFilter, typeFilter);
+  }, [statusFilter, typeFilter, runReturnSearch]);
 
   const handleStatusUpdate = async (item: ReturnRequestRecord, nextStatus: string) => {
     if (!nextStatus || item.return_status === nextStatus || updatingId === item.return_id) return;
@@ -574,15 +569,33 @@ export const AdminReturnsModule: React.FC = () => {
       {/* Live Search & Status Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2 w-full lg:flex-1 lg:max-w-md">
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex-1 min-w-0 flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setCurrentPage(1);
+                  runReturnSearch(searchTerm, statusFilter, typeFilter);
+                }
+              }}
               placeholder="Search return ID, order ID, customer, product, or reason..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentPage(1);
+                runReturnSearch(searchTerm, statusFilter, typeFilter);
+              }}
+              title="Search Returns"
+              aria-label="Search Returns"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <button
             type="button"
@@ -655,6 +668,8 @@ export const AdminReturnsModule: React.FC = () => {
                   setSearchTerm('');
                   setTypeFilter('All');
                   setStatusFilter('All');
+                  setCurrentPage(1);
+                  runReturnSearch('', 'All', 'All');
                 }}
                 className="px-3.5 py-1.5 rounded-lg bg-pink-600 text-white font-semibold cursor-pointer"
               >
@@ -1070,13 +1085,8 @@ export const AdminPaymentsModule: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-    const delay = searchTerm.trim() ? 250 : 0;
-    const timer = setTimeout(() => {
-      runPaymentSearch(searchTerm, statusFilter);
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [searchTerm, statusFilter, runPaymentSearch]);
+    runPaymentSearch(searchTerm, statusFilter);
+  }, [statusFilter, runPaymentSearch]);
 
   const handleStatusUpdate = async (item: PaymentTransactionRecord, nextStatus: string) => {
     if (!nextStatus || item.transaction_status === nextStatus || updatingId === item.payment_id) {
@@ -1195,15 +1205,33 @@ export const AdminPaymentsModule: React.FC = () => {
     <div className="space-y-5">
       {/* Live Search & Status Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative w-full md:flex-1 md:max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full md:flex-1 md:max-w-md flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setCurrentPage(1);
+                runPaymentSearch(searchTerm, statusFilter);
+              }
+            }}
             placeholder="Search payment ID, transaction ID (UTR), order ID, customer..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentPage(1);
+              runPaymentSearch(searchTerm, statusFilter);
+            }}
+            title="Search Payments"
+            aria-label="Search Payments"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto">
@@ -1251,6 +1279,8 @@ export const AdminPaymentsModule: React.FC = () => {
                 onClick={() => {
                   setSearchTerm('');
                   setStatusFilter('All');
+                  setCurrentPage(1);
+                  runPaymentSearch('', 'All');
                 }}
                 className="px-3.5 py-1.5 rounded-lg bg-pink-600 text-white font-semibold cursor-pointer"
               >
@@ -2573,6 +2603,7 @@ export const AdminNotificationsModule: React.FC = () => {
   const [items, setItems] = useState<NotificationMasterItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
 
@@ -2686,7 +2717,7 @@ export const AdminNotificationsModule: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search]);
+  }, [appliedSearch]);
 
   const openCreateModal = () => {
     const defaultType = notificationTypeOptions[0]?.value || '';
@@ -2777,8 +2808,8 @@ export const AdminNotificationsModule: React.FC = () => {
   };
 
   const filtered = items.filter((item) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
+    if (!appliedSearch.trim()) return true;
+    const q = appliedSearch.toLowerCase();
     return (
       item.notification_code.toLowerCase().includes(q) ||
       item.notification_title.toLowerCase().includes(q) ||
@@ -2798,15 +2829,33 @@ export const AdminNotificationsModule: React.FC = () => {
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setCurrentPage(1);
+                setAppliedSearch(search.trim());
+              }
+            }}
             placeholder="Search notification code, title, type..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentPage(1);
+              setAppliedSearch(search.trim());
+            }}
+            title="Search Notifications"
+            aria-label="Search Notifications"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -3129,6 +3178,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   const [items, setItems] = useState<ServiceablePincodeItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
 
@@ -3185,7 +3235,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search]);
+  }, [appliedSearch]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -3280,8 +3330,8 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   };
 
   const filtered = items.filter((item) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
+    if (!appliedSearch.trim()) return true;
+    const q = appliedSearch.toLowerCase();
     return (
       item.pincode.toLowerCase().includes(q) ||
       item.city_name.toLowerCase().includes(q) ||
@@ -3313,15 +3363,33 @@ export const AdminServiceablePincodesModule: React.FC = () => {
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setCurrentPage(1);
+                setAppliedSearch(search.trim());
+              }
+            }}
             placeholder="Search pincode, city, state..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentPage(1);
+              setAppliedSearch(search.trim());
+            }}
+            title="Search Pincodes"
+            aria-label="Search Pincodes"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -3583,6 +3651,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -3631,13 +3700,8 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   );
 
   useEffect(() => {
-    setCurrentPage(1);
-    const timer = setTimeout(() => {
-      loadAnnouncements(searchTerm);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [loadAnnouncements, searchTerm]);
+    loadAnnouncements('');
+  }, [loadAnnouncements]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -3854,8 +3918,8 @@ export const AdminAnnouncementBarModule: React.FC = () => {
 
   const filteredItems = items.filter((item) => {
     if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
+    if (!appliedSearchTerm.trim()) return true;
+    const q = appliedSearchTerm.toLowerCase();
     return (
       item.announcement_title.toLowerCase().includes(q) ||
       item.announcement_message.toLowerCase().includes(q) ||
@@ -3876,15 +3940,37 @@ export const AdminAnnouncementBarModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const nextQuery = searchTerm.trim();
+                  setAppliedSearchTerm(nextQuery);
+                  setCurrentPage(1);
+                  loadAnnouncements(nextQuery);
+                }
+              }}
               placeholder="Search title, message, type, or coupon..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                const nextQuery = searchTerm.trim();
+                setAppliedSearchTerm(nextQuery);
+                setCurrentPage(1);
+                loadAnnouncements(nextQuery);
+              }}
+              title="Search Announcements"
+              aria-label="Search Announcements"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
@@ -4303,6 +4389,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -4338,13 +4425,8 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    setCurrentPage(1);
-    const timer = setTimeout(() => {
-      loadSections(searchTerm);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [loadSections, searchTerm]);
+    loadSections('');
+  }, [loadSections]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -4487,8 +4569,8 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
 
   const filteredSections = sections.filter((item) => {
     if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!searchTerm.trim()) return true;
-    return item.section_title.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!appliedSearchTerm.trim()) return true;
+    return item.section_title.toLowerCase().includes(appliedSearchTerm.toLowerCase());
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredSections.length / pageSize));
@@ -4503,15 +4585,37 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const nextQuery = searchTerm.trim();
+                  setAppliedSearchTerm(nextQuery);
+                  setCurrentPage(1);
+                  loadSections(nextQuery);
+                }
+              }}
               placeholder="Search footer section title..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                const nextQuery = searchTerm.trim();
+                setAppliedSearchTerm(nextQuery);
+                setCurrentPage(1);
+                loadSections(nextQuery);
+              }}
+              title="Search Footer Sections"
+              aria-label="Search Footer Sections"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
@@ -4762,6 +4866,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState<string>('');
   const [sectionFilter, setSectionFilter] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -4864,13 +4969,8 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    setCurrentPage(1);
-    const timer = setTimeout(() => {
-      loadFooterMenuItems(searchTerm);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [loadFooterMenuItems, searchTerm]);
+    loadFooterMenuItems('');
+  }, [loadFooterMenuItems]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -5048,8 +5148,8 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   const filteredItems = items.filter((item) => {
     if (sectionFilter > 0 && item.section_id !== sectionFilter) return false;
     if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
+    if (!appliedSearchTerm.trim()) return true;
+    const q = appliedSearchTerm.toLowerCase();
     const secTitle = (
       item.section_title ||
       sectionNameMap.get(item.section_id) ||
@@ -5076,15 +5176,37 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 flex-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-            <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-xs">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="lg:flex-1 lg:min-w-[200px] lg:max-w-xs flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const nextQuery = searchTerm.trim();
+                    setAppliedSearchTerm(nextQuery);
+                    setCurrentPage(1);
+                    loadFooterMenuItems(nextQuery);
+                  }
+                }}
                 placeholder="Search link label, section, or route..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+                className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  const nextQuery = searchTerm.trim();
+                  setAppliedSearchTerm(nextQuery);
+                  setCurrentPage(1);
+                  loadFooterMenuItems(nextQuery);
+                }}
+                title="Search Footer Items"
+                aria-label="Search Footer Items"
+                className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+              >
+                <Search className="w-4 h-4" />
+              </button>
             </div>
 
             <select

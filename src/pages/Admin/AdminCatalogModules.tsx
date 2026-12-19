@@ -3928,7 +3928,7 @@ export const AdminInventoryModule: React.FC = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [filter, search]);
+  }, [stockFilter]);
 
   const mapApiItemsToRows = useCallback(
     (apiItems: InventoryStockItem[]): InventoryRowView[] => {
@@ -4106,6 +4106,7 @@ export const AdminInventoryModule: React.FC = () => {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
+                  setPage(1);
                   loadInventoryStock(stockFilter, search);
                 }
               }}
@@ -4114,7 +4115,10 @@ export const AdminInventoryModule: React.FC = () => {
             />
             <button
               type="button"
-              onClick={() => loadInventoryStock(stockFilter, search)}
+              onClick={() => {
+                setPage(1);
+                loadInventoryStock(stockFilter, search);
+              }}
               title="Search Inventory"
               aria-label="Search Inventory"
               className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"

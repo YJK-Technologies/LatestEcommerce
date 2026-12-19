@@ -351,14 +351,14 @@ export const AdminProductGalleryTab: React.FC = () => {
                     Loading gallery images...
                   </td>
                 </tr>
-              ) : tableRows.length === 0 ? (
+              ) : paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="py-10 text-center text-slate-500">
                     No gallery images found.
                   </td>
                 </tr>
               ) : (
-                tableRows.map((row) => (
+                paginatedRows.map((row) => (
                   <tr
                     key={row.rowKey}
                     className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"

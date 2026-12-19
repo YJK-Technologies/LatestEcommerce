@@ -655,8 +655,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
   useEffect(() => {
     let active = true;
-    const initCompany = INSERT_CONFIG.company_code || 'YJKT';
-    const initLocation = INSERT_CONFIG.location_code || 'PON001';
+    const initCompany = INSERT_CONFIG.company_code;
+    const initLocation = INSERT_CONFIG.location_code;
 
     getStoreSettingsApi(initCompany, initLocation)
       .then((saved) => {
@@ -688,7 +688,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       companyDescription?: string;
     };
 
-    const resolvedStoreName = (storeSettings?.storeName || '').trim() || 'YJK';
+    const resolvedStoreName = (storeSettings?.storeName || '').trim();
     const resolvedTitle = `${resolvedStoreName} | Grand Premium E-Commerce Platform`;
     const resolvedLogo = String(branding.companyLogo || '').trim();
     const resolvedDesc = String(branding.companyDescription || '').trim();

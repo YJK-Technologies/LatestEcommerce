@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Search, Eye, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil, RefreshCw } from 'lucide-react';
+import { Search, Eye, EyeOff, Edit, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil, RefreshCw } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner, CartItem, Address } from '../../types';
 import { getHeroBannersApi, insertHeroBannerApi, deleteHeroBannerApi, } from '../../services/heroBannerService';
@@ -205,14 +205,10 @@ export const AdminOrdersModule: React.FC = () => {
     [companyCode, locationCode, allProducts, addresses]
   );
 
-  // Trigger backend search live when search text or status dropdown changes
+  // Trigger backend search on mount or status dropdown change
   useEffect(() => {
-    const timer = setTimeout(() => {
-      runOrderSearch(search, statusFilter);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [search, statusFilter, runOrderSearch]);
+    runOrderSearch(search, statusFilter);
+  }, [statusFilter, runOrderSearch]);
 
   const handleStatusChange = async (ord: Order, nextStatus: OrderStatus) => {
     if (ord.isCancelledByUser) return;
@@ -227,15 +223,29 @@ export const AdminOrdersModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative w-full md:flex-1 md:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full md:flex-1 md:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                runOrderSearch(search, statusFilter);
+              }
+            }}
             placeholder="Search order ID, order #, or customer..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => runOrderSearch(search, statusFilter)}
+            title="Search Orders"
+            aria-label="Search Orders"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto">
@@ -350,14 +360,18 @@ export const AdminOrdersModule: React.FC = () => {
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={() => setSelectedOrder(ord)}
-                        className="px-3 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Details</span>
-                      </button>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrder(ord)}
+                          title="View Order Details"
+                          aria-label="View Order Details"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -538,13 +552,10 @@ export const AdminCustomersModule: React.FC = () => {
     [companyCode, locationCode, authUser?.id]
   );
 
-  // Live backend fetch on mount and whenever search text changes (250ms debounce)
+  // Initial backend fetch on mount
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadCustomers(search);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [search, loadCustomers]);
+    loadCustomers('');
+  }, [loadCustomers]);
 
   const handleTierChange = async (
     customerCode: string,
@@ -586,15 +597,29 @@ export const AdminCustomersModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                loadCustomers(search);
+              }
+            }}
             placeholder="Search customers by name, email, phone, or code..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => loadCustomers(search)}
+            title="Search Customers"
+            aria-label="Search Customers"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -984,32 +1009,42 @@ export const AdminCouponsModule: React.FC = () => {
                   <span>Expires: {c.expiryDate}</span>
                 </div>
               </div>
-              <div className="flex items-center justify-between pt-3 border-t border-pink-100 dark:border-slate-800 text-xs">
+              <div className="flex items-center justify-end gap-1.5 pt-3 border-t border-pink-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => openEditModal(c)}
+                  title="Edit Coupon"
+                  aria-label="Edit Coupon"
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                </button>
                 <button
                   type="button"
                   onClick={() => adminToggleCoupon(c.code)}
-                  className="font-semibold text-pink-600 hover:underline cursor-pointer"
+                  title={isActiveCoupon ? 'Close / Pause Coupon' : 'Activate Coupon'}
+                  aria-label={isActiveCoupon ? 'Close / Pause Coupon' : 'Activate Coupon'}
+                  className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${
+                    isActiveCoupon
+                      ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                      : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                  }`}
                 >
-                  {isActiveCoupon ? 'Pause Coupon' : 'Activate Coupon'}
+                  {isActiveCoupon ? (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
                 </button>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(c)}
-                    className="font-semibold text-slate-600 dark:text-slate-300 hover:text-pink-600 flex items-center gap-1 cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => adminDeleteCoupon(c.code)}
-                    className="font-semibold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => adminDeleteCoupon(c.code)}
+                  title="Delete Coupon"
+                  aria-label="Delete Coupon"
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           );
@@ -1569,41 +1604,45 @@ export const AdminOffersModule: React.FC = () => {
                 <p className="text-[11px] text-slate-400">Valid until: {camp.validUntil}</p>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-pink-100 dark:border-slate-800 text-xs">
+              <div className="flex items-center justify-end gap-1.5 pt-3 border-t border-pink-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={deletingId === camp.id}
+                  onClick={() => openEditModal(camp)}
+                  title="Edit Campaign"
+                  aria-label="Edit Campaign"
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer disabled:opacity-50"
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                </button>
                 <button
                   type="button"
                   disabled={togglingId === camp.id || deletingId === camp.id}
                   onClick={() => handleToggleActive(camp)}
-                  className="px-3 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 font-semibold hover:bg-pink-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  title={camp.active ? 'Close / Pause Campaign' : 'Activate Campaign'}
+                  aria-label={camp.active ? 'Close / Pause Campaign' : 'Activate Campaign'}
+                  className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${
+                    camp.active
+                      ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                      : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                  }`}
                 >
-                  {togglingId === camp.id
-                    ? 'Updating...'
-                    : camp.active
-                      ? 'Pause'
-                      : 'Activate'}
+                  {camp.active ? (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
                 </button>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={deletingId === camp.id}
-                    onClick={() => openEditModal(camp)}
-                    className="px-3 py-1.5 rounded-lg border border-pink-200 dark:border-pink-800 text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/40 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    <span>Edit</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={deletingId === camp.id}
-                    onClick={() => handleDelete(camp)}
-                    className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>{deletingId === camp.id ? 'Deleting...' : 'Delete'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={deletingId === camp.id}
+                  onClick={() => handleDelete(camp)}
+                  title="Delete Campaign"
+                  aria-label="Delete Campaign"
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           ))}
@@ -1775,6 +1814,7 @@ export const AdminBannersModule: React.FC = () => {
 
   const [banners, setBanners] = useState<Banner[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
   const [hasLoadedBanners, setHasLoadedBanners] = useState(false);
   const [isLoadingBanners, setIsLoadingBanners] = useState(false);
 
@@ -1897,7 +1937,7 @@ export const AdminBannersModule: React.FC = () => {
   };
 
   const filteredBanners = banners.filter((b) => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = appliedSearchQuery.trim().toLowerCase();
     if (!q) return true;
     return (
       b.title.toLowerCase().includes(q) ||
@@ -1911,15 +1951,29 @@ export const AdminBannersModule: React.FC = () => {
     <div className="space-y-5">
       {/* Top Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setAppliedSearchQuery(searchQuery.trim());
+              }
+            }}
             placeholder="Search hero banner title, badge, category..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => setAppliedSearchQuery(searchQuery.trim())}
+            title="Search Hero Banners"
+            aria-label="Search Hero Banners"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -1985,15 +2039,18 @@ export const AdminBannersModule: React.FC = () => {
                     CTA: "{b.ctaText}" → /{b.categoryLink}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  disabled={deletingId === b.id || isSaving}
-                  onClick={() => handleRemove(b)}
-                  className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50 font-semibold shrink-0 cursor-pointer flex items-center gap-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{deletingId === b.id ? 'Removing...' : 'Remove'}</span>
-                </button>
+                <div className="flex items-center justify-end gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={deletingId === b.id || isSaving}
+                    onClick={() => handleRemove(b)}
+                    title="Delete Hero Banner"
+                    aria-label="Delete Hero Banner"
+                    className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}

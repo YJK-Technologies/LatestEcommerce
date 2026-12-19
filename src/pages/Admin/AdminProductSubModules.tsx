@@ -580,11 +580,8 @@ export const AdminProductHighlightsTab: React.FC = () => {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchHighlights(search, productFilter);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [search, productFilter, fetchHighlights]);
+    fetchHighlights(search, productFilter);
+  }, [productFilter, fetchHighlights]);
 
   const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -709,15 +706,29 @@ export const AdminProductHighlightsTab: React.FC = () => {
     <div className="space-y-4">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-          <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="lg:flex-1 lg:min-w-[200px] lg:max-w-xs flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  fetchHighlights(search, productFilter);
+                }
+              }}
               placeholder="Search highlights..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => fetchHighlights(search, productFilter)}
+              title="Search Highlights"
+              aria-label="Search Highlights"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <select
             value={productFilter}
@@ -991,11 +1002,8 @@ export const AdminProductSpecsTab: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadSpecifications(productFilter, search);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [productFilter, search, loadSpecifications]);
+    loadSpecifications(productFilter, search);
+  }, [productFilter, loadSpecifications]);
 
   const itemLabelMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -1118,15 +1126,29 @@ export const AdminProductSpecsTab: React.FC = () => {
     <div className="space-y-4">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-          <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="lg:flex-1 lg:min-w-[200px] lg:max-w-xs flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  loadSpecifications(productFilter, search);
+                }
+              }}
               placeholder="Search specs..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => loadSpecifications(productFilter, search)}
+              title="Search Specifications"
+              aria-label="Search Specifications"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <select
             value={productFilter}

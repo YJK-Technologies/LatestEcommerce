@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
-import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit2, Megaphone, Calendar, Eye, HelpCircle, Upload, QrCode } from 'lucide-react';
+import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit, Edit2, Megaphone, Calendar, Eye, HelpCircle, Upload, QrCode } from 'lucide-react';
 import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi, UserCompanyMappingRow, } from '../../services/storeSettingsService';
 import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
 import { NotificationMasterItem, fetchAllNotificationMastersApi, insertNotificationMasterApi, updateNotificationMasterApi, deleteNotificationMasterApi, } from '../../services/notificationMasterService';
@@ -248,16 +248,17 @@ export const AdminReviewsModule: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex items-center justify-end gap-1.5 self-end sm:self-center shrink-0">
                     {st !== 'Approved' && (
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleModerate(rev, 'Approved')}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        title="Approve Review"
+                        aria-label="Approve Review"
+                        className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        Approve
                       </button>
                     )}
 
@@ -266,10 +267,11 @@ export const AdminReviewsModule: React.FC = () => {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleModerate(rev, 'Hidden')}
-                        className="px-2.5 py-1 rounded-lg bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-pink-100 font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        title="Hide Review"
+                        aria-label="Hide Review"
+                        className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400 cursor-pointer disabled:opacity-50"
                       >
                         <EyeOff className="w-3.5 h-3.5" />
-                        Hide
                       </button>
                     )}
 
@@ -277,10 +279,11 @@ export const AdminReviewsModule: React.FC = () => {
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleDelete(rev)}
-                      className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
                       title="Delete Review"
+                      aria-label="Delete Review"
+                      className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer disabled:opacity-50"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -429,15 +432,10 @@ export const AdminReturnsModule: React.FC = () => {
     [companyCode, locationCode, showToast]
   );
 
-  // Trigger on mount (when Admin opens Returns & Refunds), live typing, or dropdown change
+  // Trigger on mount or dropdown change
   useEffect(() => {
-    const delay = searchTerm.trim() ? 250 : 0;
-    const timer = setTimeout(() => {
-      runReturnSearch(searchTerm, statusFilter, typeFilter);
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [searchTerm, statusFilter, typeFilter, runReturnSearch]);
+    runReturnSearch(searchTerm, statusFilter, typeFilter);
+  }, [statusFilter, typeFilter, runReturnSearch]);
 
   const handleStatusUpdate = async (item: ReturnRequestRecord, nextStatus: string) => {
     if (!nextStatus || item.return_status === nextStatus || updatingId === item.return_id) return;
@@ -624,15 +622,29 @@ export const AdminReturnsModule: React.FC = () => {
       {/* Live Search & Status Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2 w-full lg:flex-1 lg:max-w-md">
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex-1 min-w-0 flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  runReturnSearch(searchTerm, statusFilter, typeFilter);
+                }
+              }}
               placeholder="Search return ID, order ID, customer, product, or reason..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => runReturnSearch(searchTerm, statusFilter, typeFilter)}
+              title="Search Returns"
+              aria-label="Search Returns"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <button
             type="button"
@@ -800,22 +812,24 @@ export const AdminReturnsModule: React.FC = () => {
                           ))}
                         </select>
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => setSelectedRequest(req)}
-                            className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            title="View & Review Request"
+                            aria-label="View & Review Request"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Review</span>
                           </button>
                           <button
                             type="button"
                             disabled={deletingId === req.return_id}
                             onClick={() => setConfirmDeleteItem(req)}
-                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
                             title="Delete Request"
+                            aria-label="Delete Request"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1108,13 +1122,8 @@ export const AdminPaymentsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    const delay = searchTerm.trim() ? 250 : 0;
-    const timer = setTimeout(() => {
-      runPaymentSearch(searchTerm, statusFilter);
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [searchTerm, statusFilter, runPaymentSearch]);
+    runPaymentSearch(searchTerm, statusFilter);
+  }, [statusFilter, runPaymentSearch]);
 
   const handleStatusUpdate = async (item: PaymentTransactionRecord, nextStatus: string) => {
     if (!nextStatus || item.transaction_status === nextStatus || updatingId === item.payment_id) {
@@ -1271,15 +1280,29 @@ export const AdminPaymentsModule: React.FC = () => {
 
       {/* Live Search & Status Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative w-full md:flex-1 md:max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full md:flex-1 md:max-w-md flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                runPaymentSearch(searchTerm, statusFilter);
+              }
+            }}
             placeholder="Search payment ID, transaction ID (UTR), order ID, customer..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => runPaymentSearch(searchTerm, statusFilter)}
+            title="Search Payments"
+            aria-label="Search Payments"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto">
@@ -1401,22 +1424,24 @@ export const AdminPaymentsModule: React.FC = () => {
                         ))}
                       </select>
                     </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => setSelectedPayment(tx)}
-                          className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          title="View & Verify Payment"
+                          aria-label="View & Verify Payment"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>Verify</span>
                         </button>
                         <button
                           type="button"
                           disabled={deletingId === tx.payment_id}
                           onClick={() => handleDelete(tx)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
                           title="Delete Payment Record"
+                          aria-label="Delete Payment Record"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1776,38 +1801,61 @@ export const AdminDeliveryModule: React.FC = () => {
                   <span className="text-emerald-600 font-bold">SLA: {car.onTimeRate}</span>
                 </div>
               </div>
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                  getDisplayCarrierStatus(car.status) === 'Active'
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                    : 'bg-pink-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                }`}
+              >
+                {getDisplayCarrierStatus(car.status)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5 pt-3 border-t border-pink-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => openEditModal(car)}
+                title="Edit Delivery Partner"
+                aria-label="Edit Delivery Partner"
+                className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
+              >
+                <Edit className="w-3.5 h-3.5" />
+              </button>
               <button
                 type="button"
                 disabled={togglingId === car.id}
                 onClick={() => handleToggleStatus(car)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
+                title={
                   getDisplayCarrierStatus(car.status) === 'Active'
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-pink-100 text-slate-600'
+                    ? 'Close / Pause Partner'
+                    : 'Activate Partner'
+                }
+                aria-label={
+                  getDisplayCarrierStatus(car.status) === 'Active'
+                    ? 'Close / Pause Partner'
+                    : 'Activate Partner'
+                }
+                className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${
+                  getDisplayCarrierStatus(car.status) === 'Active'
+                    ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                    : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
                 }`}
               >
-                {togglingId === car.id
-                  ? 'Updating...'
-                  : getDisplayCarrierStatus(car.status)}
-              </button>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-pink-100 dark:border-slate-800 text-xs">
-              <button
-                type="button"
-                onClick={() => openEditModal(car)}
-                className="font-semibold text-slate-600 dark:text-slate-300 hover:text-pink-600 flex items-center gap-1 cursor-pointer"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                <span>Edit</span>
+                {getDisplayCarrierStatus(car.status) === 'Active' ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                )}
               </button>
               <button
                 type="button"
                 onClick={() => adminDeleteCarrier(car.id)}
-                className="font-semibold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
+                title="Delete Delivery Partner"
+                aria-label="Delete Delivery Partner"
+                className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete</span>
               </button>
             </div>
           </div>
@@ -2613,6 +2661,7 @@ export const AdminNotificationsModule: React.FC = () => {
   const [items, setItems] = useState<NotificationMasterItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
 
   const [notificationTypeOptions, setNotificationTypeOptions] = useState<AttributeOption[]>([]);
   const [typesLoading, setTypesLoading] = useState(false);
@@ -2812,8 +2861,8 @@ export const AdminNotificationsModule: React.FC = () => {
   };
 
   const filtered = items.filter((item) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
+    if (!appliedSearch.trim()) return true;
+    const q = appliedSearch.toLowerCase();
     return (
       item.notification_code.toLowerCase().includes(q) ||
       item.notification_title.toLowerCase().includes(q) ||
@@ -2825,15 +2874,29 @@ export const AdminNotificationsModule: React.FC = () => {
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setAppliedSearch(search.trim());
+              }
+            }}
             placeholder="Search notification code, title, type..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => setAppliedSearch(search.trim())}
+            title="Search Notifications"
+            aria-label="Search Notifications"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -2921,24 +2984,26 @@ export const AdminNotificationsModule: React.FC = () => {
                         {item.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-3">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                          title="Edit Notification"
+                          aria-label="Edit Notification"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit</span>
+                          <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           disabled={deletingId === item.notification_master_id}
                           onClick={() => handleDelete(item.notification_master_id)}
-                          className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                          title="Delete Notification"
+                          aria-label="Delete Notification"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>{deletingId === item.notification_master_id ? 'Deleting...' : 'Delete'}</span>
                         </button>
                       </div>
                     </td>
@@ -3141,6 +3206,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   const [items, setItems] = useState<ServiceablePincodeItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -3286,8 +3352,8 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   };
 
   const filtered = items.filter((item) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
+    if (!appliedSearch.trim()) return true;
+    const q = appliedSearch.toLowerCase();
     return (
       item.pincode.toLowerCase().includes(q) ||
       item.city_name.toLowerCase().includes(q) ||
@@ -3311,15 +3377,29 @@ export const AdminServiceablePincodesModule: React.FC = () => {
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setAppliedSearch(search.trim());
+              }
+            }}
             placeholder="Search pincode, city, state..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => setAppliedSearch(search.trim())}
+            title="Search Pincodes"
+            aria-label="Search Pincodes"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -3383,24 +3463,26 @@ export const AdminServiceablePincodesModule: React.FC = () => {
                     <td className="py-3 px-4">{renderBadge(item.express_air_available)}</td>
                     <td className="py-3 px-4">{renderBadge(item.white_glove_available)}</td>
                     <td className="py-3 px-4">{renderBadge(item.cod_available)}</td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-3">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                          title="Edit Pincode"
+                          aria-label="Edit Pincode"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit</span>
+                          <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           disabled={deletingId === item.pincode_id}
                           onClick={() => handleDelete(item)}
-                          className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                          title="Delete Pincode"
+                          aria-label="Delete Pincode"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>{deletingId === item.pincode_id ? 'Deleting...' : 'Delete'}</span>
                         </button>
                       </div>
                     </td>
@@ -3565,6 +3647,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   const [announcementTypeOptions, setAnnouncementTypeOptions] = useState<AttributeOption[]>([]);
@@ -3611,12 +3694,8 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadAnnouncements(searchTerm);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [loadAnnouncements, searchTerm]);
+    loadAnnouncements('');
+  }, [loadAnnouncements]);
 
   useEffect(() => {
     let isMounted = true;
@@ -3829,8 +3908,8 @@ export const AdminAnnouncementBarModule: React.FC = () => {
 
   const filteredItems = items.filter((item) => {
     if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
+    if (!appliedSearchTerm.trim()) return true;
+    const q = appliedSearchTerm.toLowerCase();
     return (
       item.announcement_title.toLowerCase().includes(q) ||
       item.announcement_message.toLowerCase().includes(q) ||
@@ -3844,15 +3923,33 @@ export const AdminAnnouncementBarModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setAppliedSearchTerm(searchTerm.trim());
+                  loadAnnouncements(searchTerm);
+                }
+              }}
               placeholder="Search title, message, type, or coupon..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setAppliedSearchTerm(searchTerm.trim());
+                loadAnnouncements(searchTerm);
+              }}
+              title="Search Announcements"
+              aria-label="Search Announcements"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
@@ -3997,21 +4094,48 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                         {item.status}
                       </button>
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                          title="Edit"
+                          title="Edit Announcement"
+                          aria-label="Edit Announcement"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item)}
+                          title={
+                            item.status.toLowerCase() === 'active'
+                              ? 'Hide / Close Announcement'
+                              : 'Activate Announcement'
+                          }
+                          aria-label={
+                            item.status.toLowerCase() === 'active'
+                              ? 'Hide / Close Announcement'
+                              : 'Activate Announcement'
+                          }
+                          className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${
+                            item.status.toLowerCase() === 'active'
+                              ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                              : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {item.status.toLowerCase() === 'active' ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(item.announcement_id)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          title="Delete"
+                          title="Delete Announcement"
+                          aria-label="Delete Announcement"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -4254,6 +4378,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   const [statusOptions, setStatusOptions] = useState<AttributeOption[]>([]);
@@ -4287,12 +4412,8 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadSections(searchTerm);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [loadSections, searchTerm]);
+    loadSections('');
+  }, [loadSections]);
 
   useEffect(() => {
     let isMounted = true;
@@ -4431,8 +4552,8 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
 
   const filteredSections = sections.filter((item) => {
     if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!searchTerm.trim()) return true;
-    return item.section_title.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!appliedSearchTerm.trim()) return true;
+    return item.section_title.toLowerCase().includes(appliedSearchTerm.toLowerCase());
   });
 
   return (
@@ -4440,15 +4561,33 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setAppliedSearchTerm(searchTerm.trim());
+                  loadSections(searchTerm);
+                }
+              }}
               placeholder="Search footer section title..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setAppliedSearchTerm(searchTerm.trim());
+                loadSections(searchTerm);
+              }}
+              title="Search Footer Sections"
+              aria-label="Search Footer Sections"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
@@ -4546,21 +4685,48 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
                         {item.status}
                       </button>
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                          title="Edit"
+                          title="Edit Footer Section"
+                          aria-label="Edit Footer Section"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item)}
+                          title={
+                            item.status.toLowerCase() === 'active'
+                              ? 'Hide / Close Section'
+                              : 'Activate Section'
+                          }
+                          aria-label={
+                            item.status.toLowerCase() === 'active'
+                              ? 'Hide / Close Section'
+                              : 'Activate Section'
+                          }
+                          className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${
+                            item.status.toLowerCase() === 'active'
+                              ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                              : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {item.status.toLowerCase() === 'active' ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(item.section_id)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          title="Delete"
+                          title="Delete Footer Section"
+                          aria-label="Delete Footer Section"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -4682,6 +4848,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState<string>('');
   const [sectionFilter, setSectionFilter] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
@@ -4782,12 +4949,8 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadFooterMenuItems(searchTerm);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [loadFooterMenuItems, searchTerm]);
+    loadFooterMenuItems('');
+  }, [loadFooterMenuItems]);
 
   const handleNavigationTypeChange = (nextType: string) => {
     setNavigationType(nextType);
@@ -4961,8 +5124,8 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   const filteredItems = items.filter((item) => {
     if (sectionFilter > 0 && item.section_id !== sectionFilter) return false;
     if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
+    if (!appliedSearchTerm.trim()) return true;
+    const q = appliedSearchTerm.toLowerCase();
     const secTitle = (item.section_title || sectionNameMap.get(item.section_id) || '').toLowerCase();
     return (
       item.item_text.toLowerCase().includes(q) ||
@@ -4978,15 +5141,33 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 flex-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-            <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-xs">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="lg:flex-1 lg:min-w-[200px] lg:max-w-xs flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setAppliedSearchTerm(searchTerm.trim());
+                    loadFooterMenuItems(searchTerm);
+                  }
+                }}
                 placeholder="Search link label, section, or route..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-indigo-500"
+                className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  setAppliedSearchTerm(searchTerm.trim());
+                  loadFooterMenuItems(searchTerm);
+                }}
+                title="Search Footer Items"
+                aria-label="Search Footer Items"
+                className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+              >
+                <Search className="w-4 h-4" />
+              </button>
             </div>
 
             <select
@@ -5142,21 +5323,48 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                           {item.status}
                         </button>
                       </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                            title="Edit"
+                            title="Edit Footer Item"
+                            aria-label="Edit Footer Item"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(item)}
+                            title={
+                              item.status.toLowerCase() === 'active'
+                                ? 'Hide / Close Footer Item'
+                                : 'Activate Footer Item'
+                            }
+                            aria-label={
+                              item.status.toLowerCase() === 'active'
+                                ? 'Hide / Close Footer Item'
+                                : 'Activate Footer Item'
+                            }
+                            className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${
+                              item.status.toLowerCase() === 'active'
+                                ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                                : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            {item.status.toLowerCase() === 'active' ? (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDelete(item.menu_item_id)}
-                            className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                            title="Delete"
+                            title="Delete Footer Item"
+                            aria-label="Delete Footer Item"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -5382,6 +5590,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   const [iconOptions, setIconOptions] = useState<AttributeOption[]>([]);
@@ -5457,12 +5666,8 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadPillars(searchTerm);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [loadPillars, searchTerm]);
+    loadPillars('');
+  }, [loadPillars]);
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -5591,8 +5796,8 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
 
   const filteredPillars = pillars.filter((item) => {
     if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
+    if (!appliedSearchTerm.trim()) return true;
+    const q = appliedSearchTerm.toLowerCase();
     return (
       item.pillar_title.toLowerCase().includes(q) ||
       item.pillar_description.toLowerCase().includes(q) ||
@@ -5605,15 +5810,33 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setAppliedSearchTerm(searchTerm.trim());
+                  loadPillars(searchTerm);
+                }
+              }}
               placeholder="Search title, description, or icon name..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setAppliedSearchTerm(searchTerm.trim());
+                loadPillars(searchTerm);
+              }}
+              title="Search Trust Pillars"
+              aria-label="Search Trust Pillars"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
@@ -5720,21 +5943,48 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                         {item.status}
                       </button>
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                          title="Edit"
+                          title="Edit Trust Pillar"
+                          aria-label="Edit Trust Pillar"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item)}
+                          title={
+                            item.status.toLowerCase() === 'active'
+                              ? 'Hide / Close Trust Pillar'
+                              : 'Activate Trust Pillar'
+                          }
+                          aria-label={
+                            item.status.toLowerCase() === 'active'
+                              ? 'Hide / Close Trust Pillar'
+                              : 'Activate Trust Pillar'
+                          }
+                          className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${
+                            item.status.toLowerCase() === 'active'
+                              ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                              : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {item.status.toLowerCase() === 'active' ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDelete(item.trust_pillar_id)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          title="Delete"
+                          title="Delete Trust Pillar"
+                          aria-label="Delete Trust Pillar"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -5958,18 +6208,11 @@ export const AdminFaqsModule: React.FC = () => {
     [companyCode, locationCode, showToast]
   );
 
-  // Instant backend fetch on mount or category dropdown change; 250ms debounce while typing
+  // Backend fetch on mount or category dropdown change
   useEffect(() => {
-    const categoryChanged = prevCategoryRef.current !== categoryFilter;
     prevCategoryRef.current = categoryFilter;
-    const delay = categoryChanged || !searchTerm.trim() ? 0 : 250;
-
-    const timer = setTimeout(() => {
-      runFaqSearch(searchTerm, categoryFilter);
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [searchTerm, categoryFilter, runFaqSearch]);
+    runFaqSearch(searchTerm, categoryFilter);
+  }, [categoryFilter, runFaqSearch]);
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -6119,15 +6362,29 @@ export const AdminFaqsModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-          <div className="relative lg:flex-1 lg:min-w-[220px] lg:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="lg:flex-1 lg:min-w-[220px] lg:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  runFaqSearch(searchTerm, categoryFilter);
+                }
+              }}
               placeholder="Search FAQ ID, category, question, answer, or status..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => runFaqSearch(searchTerm, categoryFilter)}
+              title="Search FAQs"
+              aria-label="Search FAQs"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
 
           <select
@@ -6228,22 +6485,41 @@ export const AdminFaqsModule: React.FC = () => {
                         {item.is_active ? 'Active' : 'Inactive'}
                       </button>
                     </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
                           title="Edit FAQ"
+                          aria-label="Edit FAQ"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(item)}
+                          title={item.is_active ? 'Hide / Close FAQ' : 'Activate FAQ'}
+                          aria-label={item.is_active ? 'Hide / Close FAQ' : 'Activate FAQ'}
+                          className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 cursor-pointer ${
+                            item.is_active
+                              ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                              : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {item.is_active ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
                         </button>
                         <button
                           type="button"
                           disabled={deletingId === item.faq_id}
                           onClick={() => setConfirmDeleteItem(item)}
-                          className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
                           title="Delete FAQ"
+                          aria-label="Delete FAQ"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

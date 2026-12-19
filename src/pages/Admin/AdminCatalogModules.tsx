@@ -5,7 +5,7 @@ import { apiRequest } from '../../services/apiClient';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Plus, Search, Download, Edit, Trash2, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, } from 'lucide-react';
+import { Plus, Search, Download, Edit, Trash2, Eye, EyeOff, X, RefreshCw, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, } from 'lucide-react';
 import {
   AdminProductGalleryTab,
   AdminProductHighlightsTab,
@@ -345,40 +345,8 @@ export const AdminProductsModule: React.FC = () => {
 
   useEffect(() => {
     if (activeTab !== 'product') return;
-    let cancelled = false;
-    const delay = search.trim() ? 250 : 0;
-
-    const timer = setTimeout(async () => {
-      setIsSearchingProducts(true);
-      try {
-        const results = await searchProductsAdmin({
-          searchText: search.trim(),
-          category: catFilter === 'All' ? '' : catFilter,
-          stockLevel: stockFilter === 'All' ? '' : stockFilter,
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        });
-        if (!cancelled) {
-          setSearchedProducts(
-            results.map((p) => ({
-              ...p,
-              image: resolveProductImageLocation(p.image),
-            }))
-          );
-        }
-      } catch (err) {
-        console.error('Error in live product search:', err);
-        if (!cancelled) setSearchedProducts([]);
-      } finally {
-        if (!cancelled) setIsSearchingProducts(false);
-      }
-    }, delay);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [activeTab, search, catFilter, stockFilter]);
+    runLiveProductSearch(search, catFilter, stockFilter);
+  }, [activeTab, catFilter, stockFilter, runLiveProductSearch]);
 
   const filtered = searchedProducts;
 
@@ -712,8 +680,7 @@ export const AdminProductsModule: React.FC = () => {
           {/* Toolbar */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="grid grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-              <div className="relative col-span-2 lg:flex-1 lg:min-w-[220px] lg:max-w-sm">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="col-span-2 lg:flex-1 lg:min-w-[220px] lg:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
                 <input
                   type="text"
                   value={search}
@@ -721,9 +688,28 @@ export const AdminProductsModule: React.FC = () => {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      setPage(1);
+                      runLiveProductSearch(search, catFilter, stockFilter);
+                    }
+                  }}
                   placeholder="Search SKU, product title, brand..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+                  className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    runLiveProductSearch(search, catFilter, stockFilter);
+                  }}
+                  title="Search"
+                  aria-label="Search products"
+                  className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
               </div>
 
               <select
@@ -2311,39 +2297,8 @@ export const AdminCategoriesModule: React.FC = () => {
   };
 
   useEffect(() => {
-    let cancelled = false;
-    const trimmed = search.trim();
-
-    const timer = setTimeout(async () => {
-      setIsLoading(true);
-      try {
-        const results = await searchCategories({
-          Item_Category_Name: trimmed,
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        });
-        if (!cancelled) {
-          setCategoriesData(
-            Array.isArray(results) ? normalizeCategories(results) : []
-          );
-        }
-      } catch (err) {
-        console.error("Error searching categories via categorySearch:", err);
-        if (!cancelled) {
-          setCategoriesData([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [search, searchCategories]);
+    fetchFromCategorySearch("");
+  }, []);
 
   const handleImageFileChange = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -2542,15 +2497,29 @@ export const AdminCategoriesModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter categories..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                fetchFromCategorySearch(search);
+              }
+            }}
+            placeholder="Search categories..."
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => fetchFromCategorySearch(search)}
+            title="Search Categories"
+            aria-label="Search Categories"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -2626,7 +2595,7 @@ export const AdminCategoriesModule: React.FC = () => {
                       </span>
                     ))}
                   </div>
-                  <div className="flex items-center gap-2 mt-3 pt-2 border-t border-pink-100 dark:border-slate-800 text-[11px]">
+                  <div className="flex items-center justify-end gap-1.5 mt-3 pt-2 border-t border-pink-100 dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => {
@@ -2636,29 +2605,39 @@ export const AdminCategoriesModule: React.FC = () => {
                           image: displayImage,
                         });
                       }}
-                      className="font-semibold text-pink-600 hover:underline cursor-pointer"
+                      title="Edit Category"
+                      aria-label="Edit Category"
+                      className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                     >
-                      Edit
+                      <Edit className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
                       disabled={updatingCatId === cat.id}
                       onClick={() => handleToggleCatStatus(cat)}
-                      className="font-semibold text-slate-600 dark:text-slate-300 hover:underline disabled:opacity-50 cursor-pointer"
+                      title={isHidden ? "Activate Category" : "Hide Category"}
+                      aria-label={isHidden ? "Activate Category" : "Hide Category"}
+                      className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${
+                        isHidden
+                          ? "hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
+                          : "hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400"
+                      }`}
                     >
-                      {updatingCatId === cat.id
-                        ? "Updating..."
-                        : isHidden
-                          ? "Activate"
-                          : "Hide"}
+                      {isHidden ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      )}
                     </button>
                     <button
                       type="button"
                       disabled={deletingCatId === cat.id}
                       onClick={() => handleDeleteCat(cat)}
-                      className="font-semibold text-rose-600 hover:underline disabled:opacity-50 ml-auto cursor-pointer"
+                      title="Delete Category"
+                      aria-label="Delete Category"
+                      className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
                     >
-                      {deletingCatId === cat.id ? "Removing..." : "Delete"}
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -2978,12 +2957,8 @@ export const AdminSubcategoriesModule: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-    const timer = setTimeout(() => {
-      triggerSearch(search, catFilter);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [search, catFilter, categoriesList]);
+    triggerSearch(search, catFilter);
+  }, [catFilter, categoriesList]);
 
   const totalPages = Math.max(1, Math.ceil(subcategoriesList.length / PRODUCTS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -3129,15 +3104,33 @@ export const AdminSubcategoriesModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-          <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="lg:flex-1 lg:min-w-[200px] lg:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setCurrentPage(1);
+                  triggerSearch(search, catFilter);
+                }
+              }}
               placeholder="Search subcategories..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentPage(1);
+                triggerSearch(search, catFilter);
+              }}
+              title="Search Subcategories"
+              aria-label="Search Subcategories"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <select
             value={catFilter}
@@ -3223,34 +3216,46 @@ export const AdminSubcategoriesModule: React.FC = () => {
                         {sub.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingSub(sub)}
-                        className="text-pink-600 font-semibold hover:underline cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        disabled={updatingSubId === sub.id}
-                        onClick={() => handleToggleSubStatus(sub)}
-                        className="text-slate-600 dark:text-slate-300 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {updatingSubId === sub.id
-                          ? 'Updating...'
-                          : sub.status === 'Active'
-                            ? 'Close'
-                            : 'Activate'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingSubId === sub.id}
-                        onClick={() => handleDeleteSub(sub)}
-                        className="text-rose-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {deletingSubId === sub.id ? 'Removing...' : 'Delete'}
-                      </button>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSub(sub)}
+                          title="Edit Subcategory"
+                          aria-label="Edit Subcategory"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingSubId === sub.id}
+                          onClick={() => handleToggleSubStatus(sub)}
+                          title={sub.status === 'Active' ? 'Close Subcategory' : 'Activate Subcategory'}
+                          aria-label={sub.status === 'Active' ? 'Close Subcategory' : 'Activate Subcategory'}
+                          className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${
+                            sub.status === 'Active'
+                              ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                              : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {sub.status === 'Active' ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingSubId === sub.id}
+                          onClick={() => handleDeleteSub(sub)}
+                          title="Delete Subcategory"
+                          aria-label="Delete Subcategory"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -3511,13 +3516,8 @@ export const AdminBrandsModule: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    setCurrentPage(1);
-    const timer = setTimeout(() => {
-      refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [search]);
+    refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, '');
+  }, []);
 
   const totalPages = Math.max(1, Math.ceil(brandsList.length / PRODUCTS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -3600,15 +3600,33 @@ export const AdminBrandsModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setCurrentPage(1);
+                refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
+              }
+            }}
             placeholder="Search partner brands..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentPage(1);
+              refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
+            }}
+            title="Search Brands"
+            aria-label="Search Brands"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -3685,27 +3703,37 @@ export const AdminBrandsModule: React.FC = () => {
                         {b.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        type="button"
-                        disabled={updatingBrandId === b.id}
-                        onClick={() => handleToggleBrandStatus(b)}
-                        className="text-pink-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {updatingBrandId === b.id
-                          ? 'Updating...'
-                          : b.status === 'Active'
-                            ? 'Close'
-                            : 'Activate'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingBrandId === b.id}
-                        onClick={() => handleDeleteBrand(b)}
-                        className="text-rose-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {deletingBrandId === b.id ? 'Removing...' : 'Remove'}
-                      </button>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={updatingBrandId === b.id}
+                          onClick={() => handleToggleBrandStatus(b)}
+                          title={b.status === 'Active' ? 'Close Brand' : 'Activate Brand'}
+                          aria-label={b.status === 'Active' ? 'Close Brand' : 'Activate Brand'}
+                          className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${
+                            b.status === 'Active'
+                              ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                              : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {b.status === 'Active' ? (
+                            <EyeOff className="w-3.5 h-3.5" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingBrandId === b.id}
+                          onClick={() => handleDeleteBrand(b)}
+                          title="Delete Brand"
+                          aria-label="Delete Brand"
+                          className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -3902,7 +3930,9 @@ export const AdminInventoryModule: React.FC = () => {
     outStockCount: 0,
   });
   const [loading, setLoading] = useState<boolean>(true);
-  const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [stockFilter, setStockFilter] = useState<string>('All');
+  const [stockLevelOptions, setStockLevelOptions] = useState<AttributeOption[]>([]);
+  const [stockLevelsLoading, setStockLevelsLoading] = useState<boolean>(false);
   const [search, setSearch] = useState<string>('');
 
   const mapApiItemsToRows = useCallback(
@@ -3929,93 +3959,94 @@ export const AdminInventoryModule: React.FC = () => {
     [allProducts]
   );
 
-  const loadInventoryStock = useCallback(async () => {
-    if (!companyCode || !locationCode) {
-      setLoading(false);
-      return;
-    }
+  const loadInventoryStock = useCallback(
+    async (stockVal: string = 'All', searchText: string = '') => {
+      if (!companyCode || !locationCode) {
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    try {
-      const [stockResult, cardsResult] = await Promise.allSettled([
-        fetchInventoryItemStockApi(companyCode, locationCode),
-        apiRequest('/getEcommerceInventoryCards', {
-          method: 'POST',
-          body: JSON.stringify({
-            company_code: companyCode,
-            location_code: locationCode,
+      setLoading(true);
+      try {
+        const [stockResult, cardsResult] = await Promise.allSettled([
+          fetchInventoryItemStockApi(
+            companyCode,
+            locationCode,
+            stockVal === 'All' ? '' : stockVal,
+            searchText.trim()
+          ),
+          apiRequest('/getEcommerceInventoryCards', {
+            method: 'POST',
+            body: JSON.stringify({
+              company_code: companyCode,
+              location_code: locationCode,
+            }),
           }),
-        }),
-      ]);
+        ]);
 
-      // 1. Update inventory table rows
-      if (stockResult.status === 'fulfilled') {
-        const apiItems = stockResult.value;
-        if (apiItems.length > 0) {
-          setInventoryRows(mapApiItemsToRows(apiItems));
+        // 1. Update inventory table rows from backend response
+        if (stockResult.status === 'fulfilled') {
+          setInventoryRows(mapApiItemsToRows(stockResult.value));
         } else {
-          setInventoryRows(
-            allProducts.map((p) => ({
-              id: p.id,
-              itemCode: String(p.id ?? ''),
-              title: String(p.title ?? ''),
-              brand: String(p.brand ?? '—'),
-              category: String(p.category ?? '—'),
-              warehouse: '—',
-              price: Number(p.price) || 0,
-              stockCount: Math.max(0, Number(p.stockCount) || 0),
-            }))
-          );
+          console.error('Failed to load inventory stock:', stockResult.reason);
+          setInventoryRows([]);
+          showToast('Load Failed', 'Could not fetch inventory stock', 'error');
         }
-      } else {
-        console.error('Failed to load inventory stock:', stockResult.reason);
-        showToast('Load Failed', 'Could not fetch inventory stock', 'error');
-      }
 
-      // 2. Update KPI cards from backend
-      if (cardsResult.status === 'fulfilled') {
-        const raw = cardsResult.value as unknown;
-        const rows = Array.isArray(raw)
-          ? raw
-          : raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown[] }).data)
-            ? (raw as { data: Record<string, unknown>[] }).data
-            : raw && typeof raw === 'object' && Array.isArray((raw as { recordset?: unknown[] }).recordset)
-              ? (raw as { recordset: Record<string, unknown>[] }).recordset
-              : [];
+        // 2. Update KPI cards from backend
+        if (cardsResult.status === 'fulfilled') {
+          const raw = cardsResult.value as unknown;
+          const rows = Array.isArray(raw)
+            ? raw
+            : raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown[] }).data)
+              ? (raw as { data: Record<string, unknown>[] }).data
+              : raw && typeof raw === 'object' && Array.isArray((raw as { recordset?: unknown[] }).recordset)
+                ? (raw as { recordset: Record<string, unknown>[] }).recordset
+                : [];
 
-        const first = (rows[0] ?? {}) as Record<string, unknown>;
-        setCardStats({
-          totalValuation: Number(first.Total_Warehouse_Valuation) || 0,
-          lowStockCount: Number(first.Low_Stock_Alerts) || 0,
-          outStockCount: Number(first.Out_of_Stock_SKUs) || 0,
-        });
-      } else {
-        console.error('Failed to load inventory cards:', cardsResult.reason);
-        setCardStats({ totalValuation: 0, lowStockCount: 0, outStockCount: 0 });
+          const first = (rows[0] ?? {}) as Record<string, unknown>;
+          setCardStats({
+            totalValuation: Number(first.Total_Warehouse_Valuation) || 0,
+            lowStockCount: Number(first.Low_Stock_Alerts) || 0,
+            outStockCount: Number(first.Out_of_Stock_SKUs) || 0,
+          });
+        } else {
+          console.error('Failed to load inventory cards:', cardsResult.reason);
+          setCardStats({ totalValuation: 0, lowStockCount: 0, outStockCount: 0 });
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  }, [companyCode, locationCode, mapApiItemsToRows, allProducts, showToast]);
+    },
+    [companyCode, locationCode, mapApiItemsToRows, showToast]
+  );
 
   useEffect(() => {
-    loadInventoryStock();
-  }, [loadInventoryStock]);
+    loadInventoryStock(stockFilter, search);
+  }, [stockFilter, loadInventoryStock]);
 
-  const visible = inventoryRows.filter((p) => {
-    if (filter === 'low' && p.stockCount >= 10) return false;
-    if (filter === 'out' && p.stockCount > 0) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        p.itemCode.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  useEffect(() => {
+    if (!companyCode) return;
+    let active = true;
+    setStockLevelsLoading(true);
+
+    fetchStockLevelMaster(companyCode)
+      .then((list) => {
+        if (active) setStockLevelOptions(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load stock level master:', err);
+      })
+      .finally(() => {
+        if (active) setStockLevelsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [companyCode]);
+
+  const visible = inventoryRows;
 
   return (
     <div className="space-y-5">
@@ -4050,40 +4081,48 @@ export const AdminInventoryModule: React.FC = () => {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="grid grid-cols-3 lg:flex lg:items-center gap-2 w-full lg:w-auto">
-          {[
-            { id: 'all' as const, label: `All (${inventoryRows.length})` },
-            { id: 'low' as const, label: 'Low Stock (< 10)' },
-            { id: 'out' as const, label: 'Out of Stock' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold text-center leading-tight cursor-pointer ${filter === tab.id
-                ? 'bg-pink-600 text-white'
-                : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-            >
-              {tab.label}
-            </button>
+        <select
+          disabled={stockLevelsLoading && stockLevelOptions.length === 0}
+          value={stockFilter}
+          onChange={(e) => setStockFilter(e.target.value)}
+          className="w-full lg:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-medium cursor-pointer disabled:opacity-60"
+        >
+          <option value="All">All Stock Levels</option>
+          {stockLevelOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
           ))}
-        </div>
+        </select>
 
         <div className="flex items-center gap-2 w-full lg:w-auto">
-          <div className="relative flex-1 lg:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex-1 lg:w-64 flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  loadInventoryStock(stockFilter, search);
+                }
+              }}
               placeholder="Filter SKU, item, or brand..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => loadInventoryStock(stockFilter, search)}
+              title="Search Inventory"
+              aria-label="Search Inventory"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <button
             type="button"
-            onClick={loadInventoryStock}
+            onClick={() => loadInventoryStock(stockFilter, search)}
             disabled={loading}
             title="Refresh Inventory"
             aria-label="Refresh Inventory"

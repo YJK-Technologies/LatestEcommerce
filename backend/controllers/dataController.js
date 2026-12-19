@@ -6550,23 +6550,21 @@ const footerTrustPillar = async (req, res) => {
 };
 
 const inventoryItemStock = async (req, res) => {
-  const { company_code, location_code } = req.body;
+  const { company_code, location_code, stock_level = "", search_text = "" } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "INV")
+      .input("item_code", sql.NVarChar, String(search_text || "").trim())
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC sp_inventory_summary @mode,0,'','','','','',0,0,0,0,@company_code,@location_code,'','','',''`);
+      .input("modified_by", sql.NVarChar, String(stock_level || "").trim())
+      .query(`EXEC sp_inventory_summary @mode,0,'','',@item_code,'','',0,0,0,0,@company_code,@location_code,'','',@modified_by,''`);
 
-    if (result.recordset.length > 0) {
-      res.status(200).json(result.recordset); 
-    } else {
-      res.status(404).json("Data not found"); 
-    }
+    res.status(200).json(result.recordset || []);
   } catch (err) {
-    console.error("Error in couponsSuggestedGetAll:", err);
+    console.error("Error in inventoryItemStock:", err);
     res.status(500).json({ success: false, message: err.message || "Internal Server Error" });
   }
 };

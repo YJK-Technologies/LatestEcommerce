@@ -1,19 +1,78 @@
 // ShopContext.tsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import {Product,Category,Subcategory,Brand,CartItem,Address,Order,OrderStatus,Coupon,NotificationItem,UserProfile,
-RegisteredUser,Review,ReturnRequest,PaymentTransaction,DeliveryCarrier,OfferCampaign,StoreSettings,} from '../types';
+import {
+  Product,
+  Category,
+  Subcategory,
+  Brand,
+  CartItem,
+  Address,
+  Order,
+  OrderStatus,
+  Coupon,
+  NotificationItem,
+  UserProfile,
+  RegisteredUser,
+  Review,
+  ReturnRequest,
+  PaymentTransaction,
+  DeliveryCarrier,
+  OfferCampaign,
+  StoreSettings,
+} from '../types';
 import { BannerSlide } from '../data/banners';
-import {initialRegisteredUsers,initialAdminReviews,initialReturnRequests,initialTransactions,initialOfferCampaigns,defaultStoreSettings,} from '../data/adminMockData';
+import {
+  initialRegisteredUsers,
+  initialAdminReviews,
+  initialReturnRequests,
+  initialTransactions,
+  initialOfferCampaigns,
+  defaultStoreSettings,
+} from '../data/adminMockData';
 // Category & Subcategory Services
-import {getCategoriesMasterApi,insertCategoryApi,updateCategoryApi,deleteCategoryApi,searchCategoriesApi,searchSubcategoriesApi,insertSubcategory,
-  updateSubcategoryApi,deleteSubcategoryApi,CategoryInsertPayload,CategoryUpdatePayload,CategoryDeletePayload,SubcategorySearchParams,SubcategoryInsertPayload,
-  SubcategoryUpdatePayload,SubcategoryDeletePayload,} from '../services/categoryService';
+import {
+  getCategoriesMasterApi,
+  insertCategoryApi,
+  updateCategoryApi,
+  deleteCategoryApi,
+  searchCategoriesApi,
+  searchSubcategoriesApi,
+  insertSubcategory,
+  updateSubcategoryApi,
+  deleteSubcategoryApi,
+  CategoryInsertPayload,
+  CategoryUpdatePayload,
+  CategoryDeletePayload,
+  SubcategorySearchParams,
+  SubcategoryInsertPayload,
+  SubcategoryUpdatePayload,
+  SubcategoryDeletePayload,
+} from '../services/categoryService';
 // User Register Screen
-import {loginUserByEmail,registerUserApi,logoutUserApi,RegisterUserPayload,} from '../services/authService';
+import {
+  loginUserByEmail,
+  registerUserApi,
+  logoutUserApi,
+  RegisterUserPayload,
+} from '../services/authService';
 // Brand Screen
-import {insertBrandApi,searchBrandsApi,updateBrandApi,deleteBrandApi,BrandInsertPayload,BrandUpdatePayload,BrandDeletePayload,} from '../services/brandService';
+import {
+  insertBrandApi,
+  searchBrandsApi,
+  updateBrandApi,
+  deleteBrandApi,
+  BrandInsertPayload,
+  BrandUpdatePayload,
+  BrandDeletePayload,
+} from '../services/brandService';
 // Hero Banner Screen (Get, Insert & Delete only)
-import {getHeroBannersApi,insertHeroBannerApi,deleteHeroBannerApi,InsertHeroBannerPayload,DeleteHeroBannerPayload,} from '../services/heroBannerService';
+import {
+  getHeroBannersApi,
+  insertHeroBannerApi,
+  deleteHeroBannerApi,
+  InsertHeroBannerPayload,
+  DeleteHeroBannerPayload,
+} from '../services/heroBannerService';
 // Product Gallery Screen
 import {
   insertProductGalleryApi,
@@ -27,37 +86,104 @@ import {
   ProductGallerySearchPayload,
 } from '../services/productGalleryService';
 // User Recent Search
-import {RecentSearchItem,fetchUserRecentSearches,insertUserRecentSearch,deleteUserRecentSearch,} from '../services/recentSearchService';
+import {
+  RecentSearchItem,
+  fetchUserRecentSearches,
+  insertUserRecentSearch,
+  deleteUserRecentSearch,
+} from '../services/recentSearchService';
 // Product Screen
-import {insertProductApi,updateProductApi,deleteProductApi,searchProductsAdmin,ProductInsertPayload,ProductUpdatePayload,ProductDeletePayload,fetchRecentlyViewedProducts,} from '../services/productService';
+import {
+  insertProductApi,
+  updateProductApi,
+  deleteProductApi,
+  searchProductsAdmin,
+  ProductInsertPayload,
+  ProductUpdatePayload,
+  ProductDeletePayload,
+  fetchRecentlyViewedProducts,
+} from '../services/productService';
 // Product Highlight Screen
-import {insertProductHighlightApi,updateProductHighlightApi,deleteProductHighlightApi,searchProductHighlightsApi,ProductHighlightInsertPayload,
-  ProductHighlightUpdatePayload,ProductHighlightDeletePayload,ProductHighlightSearchPayload,ProductHighlightRow,} from '../services/productHighlightsService';
+import {
+  insertProductHighlightApi,
+  updateProductHighlightApi,
+  deleteProductHighlightApi,
+  searchProductHighlightsApi,
+  ProductHighlightInsertPayload,
+  ProductHighlightUpdatePayload,
+  ProductHighlightDeletePayload,
+  ProductHighlightSearchPayload,
+  ProductHighlightRow,
+} from '../services/productHighlightsService';
 // Product Color Screen
-import {insertProductColorApi,updateProductColorApi,deleteProductColorApi,searchProductColorsApi,ProductColorInsertPayload,
-  ProductColorUpdatePayload,ProductColorDeletePayload,ProductColorSearchPayload,ProductColorRow,} from '../services/productColorsService';
+import {
+  insertProductColorApi,
+  updateProductColorApi,
+  deleteProductColorApi,
+  searchProductColorsApi,
+  ProductColorInsertPayload,
+  ProductColorUpdatePayload,
+  ProductColorDeletePayload,
+  ProductColorSearchPayload,
+  ProductColorRow,
+} from '../services/productColorsService';
 // Product Measurement Screen
-import {insertProductVariantApi,updateProductVariantApi,deleteProductVariantApi,searchProductVariantsApi,ProductVariantInsertPayload,
-  ProductVariantUpdatePayload,ProductVariantDeletePayload,ProductVariantSearchPayload,ProductVariantRow,} from '../services/productVariantsService';
+import {
+  insertProductVariantApi,
+  updateProductVariantApi,
+  deleteProductVariantApi,
+  searchProductVariantsApi,
+  ProductVariantInsertPayload,
+  ProductVariantUpdatePayload,
+  ProductVariantDeletePayload,
+  ProductVariantSearchPayload,
+  ProductVariantRow,
+} from '../services/productVariantsService';
 // User Cart Screen
-import {fetchUserCartApi,insertCartItemApi,updateCartItemApi,deleteCartItemApi,} from '../services/cartService';
+import {
+  fetchUserCartApi,
+  insertCartItemApi,
+  updateCartItemApi,
+  deleteCartItemApi,
+} from '../services/cartService';
 // Coupon Screen
-import {fetchAllCouponsApi,insertCouponApi,updateCouponApi,deleteCouponApi,} from '../services/couponService';
+import {
+  fetchAllCouponsApi,
+  insertCouponApi,
+  updateCouponApi,
+  deleteCouponApi,
+} from '../services/couponService';
 // Delivery Carriers Screen
-import {fetchAllDeliveryCarriersApi,insertDeliveryCarrierApi,updateDeliveryCarrierApi,deleteDeliveryCarrierApi,} from '../services/deliveryCarrierService';
-import {fetchWishlistItemsApi,deleteWishlistItemApi,insertWishlistItemApi,} from '../services/wishlistService';
-import {updateUserAddInfoApi,fetchUserAddInfoApi,updateUserThemeApi} from '../services/userAddInfoService';
+import {
+  fetchAllDeliveryCarriersApi,
+  insertDeliveryCarrierApi,
+  updateDeliveryCarrierApi,
+  deleteDeliveryCarrierApi,
+} from '../services/deliveryCarrierService';
+import {
+  fetchWishlistItemsApi,
+  deleteWishlistItemApi,
+  insertWishlistItemApi,
+} from '../services/wishlistService';
+import {
+  updateUserAddInfoApi,
+  fetchUserAddInfoApi,
+  updateUserThemeApi,
+} from '../services/userAddInfoService';
 import {
   createOrderApi,
   fetchAllOrdersApi,
   updateOrderStatusApi,
 } from '../services/orderService';
-import {fetchUserCustomerDetails,createCustomerAddressLink,} from '../services/addressService';
+import {
+  fetchUserCustomerDetails,
+  createCustomerAddressLink,
+} from '../services/addressService';
 import {
   fetchOrderStatusMaster,
   OrderStatusOption,
 } from '../services/attributeMasterService';
-import { resolveImageLocation } from "../services/imageLocationService";
+import { resolveImageLocation } from '../services/imageLocationService';
 import { insertPaymentTransactionApi } from '../services/paymentTransactionService';
 import {
   fetchUserNotificationsApi,
@@ -67,7 +193,7 @@ import {
 } from '../services/notificationTransactionService';
 
 export function normalizeGalleryImage(rawImage: unknown): string {
-  return resolveImageLocation(rawImage, "product_gallery");
+  return resolveImageLocation(rawImage, 'product_gallery');
 }
 
 import { getStoreSettingsApi } from '../services/storeSettingsService';
@@ -202,19 +328,19 @@ interface ShopContextType {
   orderStatusOptions: OrderStatusOption[];
   refreshOrders: () => Promise<void>;
   placeOrder: (
-  speed: 'Standard' | 'Express' | 'Scheduled',
-  paymentMethod: string,
-  backendSummary?: {
-    subtotal_amount: number;
-    product_discount: number;
-    coupon_code: string | null;
-    coupon_discount: number;
-    shipping_fee: number;
-    tax_amount: number;
-    total_amount: number;
-  },
-  transactionRef?: string
-) => Promise<Order | null>;
+    speed: 'Standard' | 'Express' | 'Scheduled',
+    paymentMethod: string,
+    backendSummary?: {
+      subtotal_amount: number;
+      product_discount: number;
+      coupon_code: string | null;
+      coupon_discount: number;
+      shipping_fee: number;
+      tax_amount: number;
+      total_amount: number;
+    },
+    transactionRef?: string
+  ) => Promise<Order | null>;
   cancelOrder: (orderId: string) => Promise<void>;
   returnOrder: (orderId: string) => void;
   adminUpdateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
@@ -526,25 +652,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [storeSettings]);
 
-// Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
-  // useEffect(() => {
-  //   let active = true;
-  //   getStoreSettingsApi()
-  //     .then((saved) => {
-  //       if (!active || !saved) return;
-  //       setStoreSettings((prev) => ({
-  //         ...prev,
-  //         ...saved,
-  //       }));
-  //     })
-  //     .catch((err) => {
-  //       console.error('Failed to hydrate store settings on startup:', err);
-  //     });
-  //   return () => {
-  //     active = false;
-  //   };
-  // }, []);
-
   // Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
   useEffect(() => {
     let active = true;
@@ -629,9 +736,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       iconLink.href = resolvedLogo;
       appleLink.href = resolvedLogo;
     } else {
-      // Fallback letter icon when backend has no company_logo
+      // Fallback letter icon when backend has no company_logo (#DB6F91 theme)
       const initial = resolvedStoreName.charAt(0).toUpperCase() || 'Y';
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#4338ca"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="32" font-weight="800">${initial}</text></svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#DB6F91"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="32" font-weight="800">${initial}</text></svg>`;
       const svgUrl = `data:image/svg+xml,${encodeURIComponent(svg)}`;
       iconLink.type = 'image/svg+xml';
       iconLink.href = svgUrl;
@@ -642,24 +749,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (storeSettings as { companyLogo?: string })?.companyLogo,
     (storeSettings as { companyDescription?: string })?.companyDescription,
   ]);
-
-  useEffect(() => {
-  let active = true;
-  getStoreSettingsApi(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code)
-    .then((saved) => {
-      if (!active || !saved) return;
-      setStoreSettings((prev) => ({
-        ...prev,
-        ...saved,
-      }));
-    })
-    .catch((err) => {
-      console.error('Failed to hydrate store settings on startup:', err);
-    });
-  return () => {
-    active = false;
-  };
-}, []);
 
   const activeCompanyCode =
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
@@ -700,7 +789,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Products
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     refreshProducts(activeCompanyCode, activeLocationCode);
@@ -788,7 +876,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return searchCategoriesApi(params);
   };
 
-  // Categories
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     refreshCategories(activeCompanyCode, activeLocationCode);
@@ -865,7 +952,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Banners
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     refreshBanners(activeCompanyCode, activeLocationCode);
@@ -951,7 +1037,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-// Recently Viewed
+  // Recently Viewed
   useEffect(() => {
     if (!isAuthenticated || !authUser?.id || !activeCompanyCode || !activeLocationCode) {
       setRecentlyViewed([]);
@@ -1068,6 +1154,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     size?: string,
     storage?: string
   ) => {
+    if (!isAuthenticated || !authUser?.id) {
+      setQuickViewProduct(null);
+      showToast('Sign In Required', 'Please sign in to add items to your cart', 'info');
+      navigate('auth', { mode: 'signin' });
+      return;
+    }
+
     const finalColor = color || product.colors?.[0]?.name || '';
     const finalSize = size || product.sizes?.[0] || '';
     const finalStorage = storage || product.storage?.[0] || '';
@@ -1080,74 +1173,41 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (item.selectedStorage || '') === finalStorage
     );
 
-    if (isAuthenticated && authUser?.id) {
-      try {
-        if (existing?.cartItemId) {
-          await updateCartItemApi({
-            cart_item_id: existing.cartItemId,
-            user_id: authUser.id,
-            product_id: product.id,
-            product_quantity: existing.quantity + quantity,
-            selected_color: finalColor,
-            selected_size: finalSize,
-            selected_storage: finalStorage,
-            is_saved_for_later: 0,
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-            modified_by: authUser.id,
-          });
-        } else {
-          await insertCartItemApi({
-            user_id: authUser.id,
-            product_id: product.id,
-            product_quantity: quantity,
-            selected_color: finalColor,
-            selected_size: finalSize,
-            selected_storage: finalStorage,
-            is_saved_for_later: 0,
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-            created_by: authUser.id,
-          });
-        }
-        await loadUserCart();
-        showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
-        return;
-      } catch (err) {
-        console.error('Error saving cart item:', err);
-        showToast('Cart Error', 'Could not save item to your cart', 'error');
-        return;
+    try {
+      if (existing?.cartItemId) {
+        await updateCartItemApi({
+          cart_item_id: existing.cartItemId,
+          user_id: authUser.id,
+          product_id: product.id,
+          product_quantity: existing.quantity + quantity,
+          selected_color: finalColor,
+          selected_size: finalSize,
+          selected_storage: finalStorage,
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+      } else {
+        await insertCartItemApi({
+          user_id: authUser.id,
+          product_id: product.id,
+          product_quantity: quantity,
+          selected_color: finalColor,
+          selected_size: finalSize,
+          selected_storage: finalStorage,
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          created_by: authUser.id,
+        });
       }
+      await loadUserCart();
+      showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
+    } catch (err) {
+      console.error('Error saving cart item:', err);
+      showToast('Cart Error', 'Could not save item to your cart', 'error');
     }
-
-    setCart((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.product.id === product.id &&
-          (item.selectedColor || '') === finalColor &&
-          (item.selectedSize || '') === finalSize &&
-          (item.selectedStorage || '') === finalStorage
-      );
-      if (existingIndex > -1) {
-        const updated = [...prev];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + quantity,
-        };
-        return updated;
-      }
-      return [
-        ...prev,
-        {
-          product,
-          quantity,
-          selectedColor: finalColor || undefined,
-          selectedSize: finalSize || undefined,
-          selectedStorage: finalStorage || undefined,
-        },
-      ];
-    });
-    showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
   };
 
   const removeFromCart = async (productId: string) => {
@@ -1296,7 +1356,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Coupons
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     refreshCoupons();
@@ -1419,49 +1478,53 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Wishlist
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     refreshWishlist();
   }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
   const toggleWishlist = async (product: Product) => {
+    if (!isAuthenticated || !authUser?.id) {
+      setQuickViewProduct(null);
+      showToast('Sign In Required', 'Please sign in to save items to your wishlist', 'info');
+      navigate('auth', { mode: 'signin' });
+      return;
+    }
+
     const prodKey = String(product.id).trim().toLowerCase();
     const exists = wishlist.some((p) => String(p.id).trim().toLowerCase() === prodKey);
 
     if (exists) {
-      if (isAuthenticated && authUser?.id) {
-        let targetWishlistId = wishlistIdMap[prodKey];
+      let targetWishlistId = wishlistIdMap[prodKey];
 
-        // If item was just added and wishlist_id isn't cached yet, fetch it once
-        if (!targetWishlistId) {
-          const latest = await fetchWishlistItemsApi({
-            user_id: authUser.id,
-            Type: 'WISHLIST',
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-          });
-          if (latest.success) {
-            const matchedRow = latest.rows.find(
-              (r) => String(r.product_id || r.Item_code || '').trim().toLowerCase() === prodKey
-            );
-            targetWishlistId = Number(matchedRow?.wishlist_id ?? matchedRow?.Wishlist_id ?? 0);
-          }
+      // If item was just added and wishlist_id isn't cached yet, fetch it once
+      if (!targetWishlistId) {
+        const latest = await fetchWishlistItemsApi({
+          user_id: authUser.id,
+          Type: 'WISHLIST',
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
+        if (latest.success) {
+          const matchedRow = latest.rows.find(
+            (r) => String(r.product_id || r.Item_code || '').trim().toLowerCase() === prodKey
+          );
+          targetWishlistId = Number(matchedRow?.wishlist_id ?? matchedRow?.Wishlist_id ?? 0);
         }
+      }
 
-        if (targetWishlistId > 0) {
-          const delRes = await deleteWishlistItemApi({
-            wishlist_id: targetWishlistId,
-            user_id: authUser.id,
-            Type: 'WISHLIST',
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-          });
+      if (targetWishlistId > 0) {
+        const delRes = await deleteWishlistItemApi({
+          wishlist_id: targetWishlistId,
+          user_id: authUser.id,
+          Type: 'WISHLIST',
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
 
-          if (!delRes.success) {
-            showToast('Remove Failed', delRes.message || 'Could not remove from wishlist', 'error');
-            return;
-          }
+        if (!delRes.success) {
+          showToast('Remove Failed', delRes.message || 'Could not remove from wishlist', 'error');
+          return;
         }
       }
 
@@ -1477,7 +1540,22 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    setWishlist((prev) => [...prev, product]);
+    const addRes = await insertWishlistItemApi({
+      product_id: product.id,
+      user_id: authUser.id,
+      Type: 'WISHLIST',
+      added_price: product.price,
+      company_code: activeCompanyCode,
+      location_code: activeLocationCode,
+      created_by: authUser.id,
+    });
+
+    if (!addRes.success) {
+      showToast('Wishlist Error', addRes.message || 'Could not save to wishlist', 'error');
+      return;
+    }
+
+    await refreshWishlist();
     showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
   };
 
@@ -1551,7 +1629,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Addresses
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     refreshAddresses();
@@ -1609,27 +1686,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSelectedAddressId(id);
   };
 
- // Orders & Transactions (Backend-driven)
+  // Orders & Transactions (Backend-driven)
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState<boolean>(false);
   const [orderStatusOptions, setOrderStatusOptions] = useState<OrderStatusOption[]>([]);
-
-  // useEffect(() => {
-  //   if (!activeCompanyCode) return;
-
-  //   let isMounted = true;
-  //   fetchOrderStatusMaster(activeCompanyCode)
-  //     .then((list) => {
-  //       if (isMounted) setOrderStatusOptions(list);
-  //     })
-  //     .catch((err) => {
-  //       console.error('Failed to load order status master:', err);
-  //     });
-
-  //   return () => {
-  //     isMounted = false;
-  //   };
-  // }, [activeCompanyCode]);
 
   const buildTrackingSteps = (
     status: OrderStatus,
@@ -1648,7 +1708,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {
         status: 'Confirmed & Payment Verified',
         date: orderDateStr,
-        completed: ['Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered'].includes(status),
+        completed: ['Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered'].includes(
+          status
+        ),
         description: 'Order verified by YJK security engine.',
       },
       {
@@ -1809,9 +1871,9 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           tax: Number(h.tax_amount) || 0,
           totalAmount: Number(h.total_amount) || 0,
           deliveryAddress,
-          deliverySpeed: (String(h.delivery_speed || 'Standard').trim() as Order['deliverySpeed']),
+          deliverySpeed: String(h.delivery_speed || 'Standard').trim() as Order['deliverySpeed'],
           paymentMethod,
-          paymentStatus: (String(h.payment_status || 'Pending').trim() as Order['paymentStatus']),
+          paymentStatus: String(h.payment_status || 'Pending').trim() as Order['paymentStatus'],
           status,
           estimatedDelivery,
           trackingSteps: buildTrackingSteps(
@@ -1835,14 +1897,22 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Orders
   useEffect(() => {
     refreshOrders();
-  }, [isAuthenticated, isAdmin, authUser?.id, activeCompanyCode, activeLocationCode, allProducts.length, addresses.length]);
+  }, [
+    isAuthenticated,
+    isAdmin,
+    authUser?.id,
+    activeCompanyCode,
+    activeLocationCode,
+    allProducts.length,
+    addresses.length,
+  ]);
+
   const [transactions, setTransactions] =
     useState<PaymentTransaction[]>(initialTransactions);
 
-const placeOrder = async (
+  const placeOrder = async (
     speed: 'Standard' | 'Express' | 'Scheduled',
     paymentMethod: string,
     backendSummary?: {
@@ -1869,7 +1939,6 @@ const placeOrder = async (
     const orderNumber = companyPrefix
       ? `${companyPrefix}-${currentYear}-${randomSuffix}`
       : `${currentYear}-${randomSuffix}`;
-    const isCod = paymentMethod.toLowerCase().includes('cash');
     const nowIso = new Date().toISOString();
     const estimatedDelivery =
       speed === 'Express' ? 'Tomorrow by 1:00 PM' : 'In 2–3 Business Days';
@@ -1970,43 +2039,43 @@ const placeOrder = async (
       }
 
       const createdOrderId = String(apiRes.order_id || '').trim();
- const cleanedTxnRef = String(transactionRef || '').trim();
+      const cleanedTxnRef = String(transactionRef || '').trim();
 
- if (createdOrderId && cleanedTxnRef) {
-   try {
-     const payRes = await insertPaymentTransactionApi({
-       payment_id: '',
-       transaction_ref: cleanedTxnRef,
-       order_id: createdOrderId,
-       order_number: orderNumber,
-       currency,
-       customer_name: deliveryAddress?.name || authUser?.name || 'Customer',
-       payment_method: paymentMethod,
-       transaction_amount: finalTotal,
-       transaction_date: nowIso,
-       transaction_status: 'Pending',
-       company_code: activeCompanyCode,
-       location_code: activeLocationCode,
-       created_by: authUser?.id || 'GUEST',
-       created_date: nowIso,
-     });
+      if (createdOrderId && cleanedTxnRef) {
+        try {
+          const payRes = await insertPaymentTransactionApi({
+            payment_id: '',
+            transaction_ref: cleanedTxnRef,
+            order_id: createdOrderId,
+            order_number: orderNumber,
+            currency,
+            customer_name: deliveryAddress?.name || authUser?.name || 'Customer',
+            payment_method: paymentMethod,
+            transaction_amount: finalTotal,
+            transaction_date: nowIso,
+            transaction_status: 'Pending',
+            company_code: activeCompanyCode,
+            location_code: activeLocationCode,
+            created_by: authUser?.id || 'GUEST',
+            created_date: nowIso,
+          });
 
-     if (!payRes.success) {
-       showToast(
-         'Payment Log Warning',
-         payRes.message || 'Order placed, but payment transaction log needs attention',
-         'error'
-       );
-     }
-   } catch (payErr) {
-     console.error('Error inserting payment transaction:', payErr);
-     showToast(
-       'Payment Log Error',
-       (payErr as Error).message || 'Could not record payment transaction',
-       'error'
-     );
-   }
- }
+          if (!payRes.success) {
+            showToast(
+              'Payment Log Warning',
+              payRes.message || 'Order placed, but payment transaction log needs attention',
+              'error'
+            );
+          }
+        } catch (payErr) {
+          console.error('Error inserting payment transaction:', payErr);
+          showToast(
+            'Payment Log Error',
+            (payErr as Error).message || 'Could not record payment transaction',
+            'error'
+          );
+        }
+      }
 
       const newOrder: Order = {
         id: apiRes.order_id || 'ord-' + Date.now(),
@@ -2036,13 +2105,13 @@ const placeOrder = async (
       };
 
       setOrders((prev) => [newOrder, ...prev]);
- if (isDirectBuyNow) {
-   setBuyNowItem(null);
- } else {
-   clearCart();
- }
- await Promise.all([refreshOrders(), refreshNotifications()]);
- return newOrder;
+      if (isDirectBuyNow) {
+        setBuyNowItem(null);
+      } else {
+        clearCart();
+      }
+      await Promise.all([refreshOrders(), refreshNotifications()]);
+      return newOrder;
     } catch (err) {
       console.error('Error placing order:', err);
       showToast('Order Error', (err as Error).message || 'Failed to save order', 'error');
@@ -2071,8 +2140,8 @@ const placeOrder = async (
       }
 
       await Promise.all([refreshOrders(), refreshNotifications()]);
- showToast(
-   'Order Cancelled',
+      showToast(
+        'Order Cancelled',
         nextPaymentStatus === 'Refunded'
           ? 'Order cancelled and refund initiated to your payment source'
           : 'Your order has been cancelled',
@@ -2161,7 +2230,7 @@ const placeOrder = async (
       }
 
       await Promise.all([refreshOrders(), refreshNotifications()]);
- showToast('Order Status Updated', `Order marked as ${status}`, 'success');
+      showToast('Order Status Updated', `Order marked as ${status}`, 'success');
     } catch (err) {
       console.error('Error updating order status:', err);
       showToast('Update Error', (err as Error).message || 'Failed to update order status', 'error');
@@ -2390,7 +2459,6 @@ const placeOrder = async (
     }
   };
 
-  // Recent Searches (also add activeCompanyCode, activeLocationCode to deps)
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     loadRecentSearches();
@@ -2980,7 +3048,6 @@ const placeOrder = async (
     }
   };
 
-  // Delivery Carriers
   useEffect(() => {
     if (!activeCompanyCode || !activeLocationCode) return;
     refreshDeliveryCarriers();

@@ -20,16 +20,16 @@ const CategoryCardItem: React.FC<{
   return (
     <div
       onClick={() => onSelect(cat)}
-      className="group p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/40 hover:shadow-lg transition-all duration-300 text-center cursor-pointer flex flex-col items-center"
+      className="group p-3 rounded-2xl bg-white dark:bg-slate-900 border border-pink-200 dark:border-slate-800 hover:border-pink-500/40 hover:shadow-lg transition-all duration-300 text-center cursor-pointer flex flex-col items-center"
     >
-      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden mb-2.5 relative bg-slate-100 dark:bg-slate-800 shadow-inner group-hover:scale-105 transition-transform duration-300">
+      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden mb-2.5 relative bg-pink-100 dark:bg-slate-800 shadow-inner group-hover:scale-105 transition-transform duration-300">
         <ProductImage
           src={cat.image}
           alt={cat.name}
           className="w-full h-full object-cover"
         />
       </div>
-      <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">
+      <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors line-clamp-1">
         {cat.name}
       </h3>
       <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
@@ -54,11 +54,11 @@ export const CategoryList: React.FC<CategoryListProps> = ({
         {Array.from({ length: 6 }).map((_, idx) => (
           <div
             key={`cat-skeleton-${idx}`}
-            className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center"
+            className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-pink-200 dark:border-slate-800 flex flex-col items-center"
           >
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl mb-2.5 bg-slate-200 dark:bg-slate-800 animate-pulse blur-sm" />
-            <div className="h-3 w-20 rounded bg-slate-200 dark:bg-slate-800 animate-pulse mb-1" />
-            <div className="h-2.5 w-14 rounded bg-slate-200 dark:bg-slate-800 animate-pulse" />
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl mb-2.5 bg-pink-100 dark:bg-slate-800 animate-pulse blur-sm" />
+            <div className="h-3 w-20 rounded bg-pink-100 dark:bg-slate-800 animate-pulse mb-1" />
+            <div className="h-2.5 w-14 rounded bg-pink-100 dark:bg-slate-800 animate-pulse" />
           </div>
         ))}
       </div>

@@ -269,7 +269,7 @@ export const WishlistPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('products')}
-          className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
+          className="px-6 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
         >
           Explore Signature Catalog
         </button>
@@ -279,7 +279,7 @@ export const WishlistPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-pink-200 dark:border-slate-800 mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display">
             My Wishlist ({displayItems.length} items)
@@ -292,7 +292,7 @@ export const WishlistPage: React.FC = () => {
           type="button"
           disabled={isMovingAll || busyId !== null}
           onClick={handleMoveAllToCart}
-          className="px-4 py-2.5 rounded-xl border border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 disabled:opacity-50 text-xs font-semibold cursor-pointer"
+          className="px-4 py-2.5 rounded-xl border border-pink-600 text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/40 disabled:opacity-50 text-xs font-semibold cursor-pointer"
         >
           {isMovingAll ? 'Moving...' : 'Move All to Cart'}
         </button>
@@ -304,9 +304,9 @@ export const WishlistPage: React.FC = () => {
           return (
             <div
               key={`${item.wishlist_id || item.id}`}
-              className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
+              className="group bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
             >
-              <div className="relative h-56 w-full shrink-0 overflow-hidden bg-slate-50 dark:bg-slate-800">
+              <div className="relative h-56 w-full shrink-0 overflow-hidden bg-pink-50 dark:bg-slate-800">
                 <ProductImage
                   src={item.image}
                   alt={item.title}
@@ -326,12 +326,12 @@ export const WishlistPage: React.FC = () => {
 
               <div className="p-4 flex-1 flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400">
                     {item.brand}
                   </span>
                   <h3
                     onClick={() => navigate('product-detail', { id: item.id })}
-                    className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2 mt-0.5 hover:text-indigo-600 cursor-pointer"
+                    className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2 mt-0.5 hover:text-pink-600 cursor-pointer"
                   >
                     {item.title}
                   </h3>
@@ -344,7 +344,7 @@ export const WishlistPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                <div className="mt-4 pt-3 border-t border-pink-100 dark:border-slate-800 space-y-3">
                   <div className="flex items-baseline gap-2">
                     <span className="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
                       {formatPrice(item.price)}
@@ -360,7 +360,7 @@ export const WishlistPage: React.FC = () => {
                     type="button"
                     disabled={isRowBusy}
                     onClick={() => handleMoveToCart(item)}
-                    className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>{busyId === item.id ? 'Processing...' : 'Move to Cart'}</span>

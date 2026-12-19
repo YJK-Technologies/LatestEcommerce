@@ -257,7 +257,7 @@ export const AccountPage: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="max-w-lg mx-auto py-20 px-4 text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 rounded-2xl bg-pink-50 dark:bg-pink-950/40 text-pink-600 flex items-center justify-center mx-auto">
           <User className="w-8 h-8" />
         </div>
         <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white font-display">
@@ -269,14 +269,14 @@ export const AccountPage: React.FC = () => {
         <div className="flex justify-center gap-3 pt-2">
           <button
             onClick={() => navigate('auth', { mode: 'signin', redirect: 'account' })}
-            className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-md"
+            className="px-6 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-md"
           >
             <LogIn className="w-4 h-4" />
             <span>Sign In</span>
           </button>
           <button
             onClick={() => navigate('auth', { mode: 'signup', redirect: 'account' })}
-            className="px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs cursor-pointer"
+            className="px-6 py-3 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs cursor-pointer"
           >
             Create New Account
           </button>
@@ -288,7 +288,7 @@ export const AccountPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
       {/* Profile Header Card */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-950 text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-slate-900 via-pink-950 to-slate-950 text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-5">
           <img
             src={userProfile.avatar}
@@ -322,7 +322,7 @@ export const AccountPage: React.FC = () => {
           {isAdmin && (
             <button
               onClick={() => navigate('admin')}
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>Admin Console</span>
@@ -340,7 +340,7 @@ export const AccountPage: React.FC = () => {
 
       {/* Edit Profile Form */}
       {isEditingProfile && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs animate-in fade-in duration-150">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-6 shadow-xs animate-in fade-in duration-150">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4">
             Edit Personal Details
           </h3>
@@ -353,7 +353,7 @@ export const AccountPage: React.FC = () => {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5"
+                className="w-full bg-pink-50 dark:bg-slate-800 border rounded-xl p-2.5"
               />
             </div>
             <div>
@@ -364,7 +364,7 @@ export const AccountPage: React.FC = () => {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5"
+                className="w-full bg-pink-50 dark:bg-slate-800 border rounded-xl p-2.5"
               />
             </div>
             <div>
@@ -375,13 +375,13 @@ export const AccountPage: React.FC = () => {
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5"
+                className="w-full bg-pink-50 dark:bg-slate-800 border rounded-xl p-2.5"
               />
             </div>
             <div className="sm:col-span-3 flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs cursor-pointer shadow-xs"
+                className="px-6 py-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs cursor-pointer shadow-xs"
               >
                 Save Profile Changes
               </button>
@@ -391,7 +391,7 @@ export const AccountPage: React.FC = () => {
       )}
 
       {/* VIP Perks Strip */}
-      {/* <div className="p-6 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/40 text-xs">
+      {/* <div className="p-6 rounded-2xl bg-pink-50/60 dark:bg-pink-950/20 border border-pink-200 dark:border-pink-900/40 text-xs">
         <h3 className="font-bold text-sm text-slate-900 dark:text-white mb-3 flex items-center gap-2">
           <Crown className="w-4 h-4 text-amber-500" />
           Active Diamond VIP Privileges
@@ -425,11 +425,11 @@ export const AccountPage: React.FC = () => {
       </div> */}
 
       {/* Saved Addresses Section */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
+        <div className="flex items-center justify-between pb-4 border-b border-pink-100 dark:border-slate-800">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white font-display flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-indigo-600" />
+              <MapPin className="w-5 h-5 text-pink-600" />
               Saved Delivery Addresses ({savedAddresses.length})
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -438,7 +438,7 @@ export const AccountPage: React.FC = () => {
           </div>
           <button
             onClick={() => setIsNewAddressOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-semibold text-xs cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-pink-600 text-white font-semibold text-xs cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Address</span>
@@ -460,8 +460,8 @@ export const AccountPage: React.FC = () => {
                 key={addr.id}
                 className={`p-5 rounded-2xl border transition-all text-xs space-y-2 ${
                   addr.isDefault
-                    ? 'border-indigo-600 bg-indigo-50/20 dark:bg-indigo-950/20 ring-1 ring-indigo-600'
-                    : 'border-slate-200 dark:border-slate-800'
+                    ? 'border-pink-600 bg-pink-50/20 dark:bg-pink-950/20 ring-1 ring-pink-600'
+                    : 'border-pink-200 dark:border-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -469,7 +469,7 @@ export const AccountPage: React.FC = () => {
                     {addr.name} ({addr.type})
                   </span>
                   {addr.isDefault ? (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-600 text-white uppercase">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-pink-600 text-white uppercase">
                       Default
                     </span>
                   ) : (
@@ -477,7 +477,7 @@ export const AccountPage: React.FC = () => {
                       type="button"
                       disabled={settingDefaultId === addr.id}
                       onClick={() => handleSetDefaultAddress(addr)}
-                      className="text-[11px] text-indigo-600 hover:underline cursor-pointer disabled:opacity-50"
+                      className="text-[11px] text-pink-600 hover:underline cursor-pointer disabled:opacity-50"
                     >
                       {settingDefaultId === addr.id ? 'Updating...' : 'Set as Default'}
                     </button>
@@ -514,7 +514,7 @@ export const AccountPage: React.FC = () => {
       {/* Add Address Modal */}
       {isNewAddressOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white font-display mb-1">
               Add New Address
             </h3>
@@ -531,7 +531,7 @@ export const AccountPage: React.FC = () => {
                     required
                     value={addrName}
                     onChange={(e) => setAddrName(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                    className="w-full bg-pink-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
                 <div>
@@ -541,7 +541,7 @@ export const AccountPage: React.FC = () => {
                     required
                     value={addrPhone}
                     onChange={(e) => setAddrPhone(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                    className="w-full bg-pink-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
               </div>
@@ -554,7 +554,7 @@ export const AccountPage: React.FC = () => {
                   placeholder="Building, flat, street"
                   value={addrLine1}
                   onChange={(e) => setAddrLine1(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                  className="w-full bg-pink-50 dark:bg-slate-800 border rounded-lg p-2"
                 />
               </div>
 
@@ -565,7 +565,7 @@ export const AccountPage: React.FC = () => {
                   placeholder="Landmark, apartment, floor (optional)"
                   value={addrLine2}
                   onChange={(e) => setAddrLine2(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                  className="w-full bg-pink-50 dark:bg-slate-800 border rounded-lg p-2"
                 />
               </div>
 
@@ -577,7 +577,7 @@ export const AccountPage: React.FC = () => {
                     disabled={countriesLoading || countryOptions.length === 0}
                     value={origin}
                     onChange={(e) => setOrigin(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                    className="w-full px-3 py-2 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 disabled:opacity-60"
                   >
                     {countriesLoading ? (
                       <option value="">Loading countries...</option>
@@ -600,7 +600,7 @@ export const AccountPage: React.FC = () => {
                     disabled={statesLoading || stateOptions.length === 0}
                     value={addrState}
                     onChange={(e) => setAddrState(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60"
+                    className="w-full px-3 py-2 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 disabled:opacity-60"
                   >
                     {statesLoading ? (
                       <option value="">Loading states...</option>
@@ -623,7 +623,7 @@ export const AccountPage: React.FC = () => {
                     required
                     value={addrCity}
                     onChange={(e) => setAddrCity(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                    className="w-full bg-pink-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
 
@@ -634,7 +634,7 @@ export const AccountPage: React.FC = () => {
                     required
                     value={addrPincode}
                     onChange={(e) => setAddrPincode(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-2"
+                    className="w-full bg-pink-50 dark:bg-slate-800 border rounded-lg p-2"
                   />
                 </div>
               </div>
@@ -651,7 +651,7 @@ export const AccountPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSavingAddress}
-                  className="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-60"
+                  className="flex-1 py-2 rounded-xl bg-pink-600 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
                   {isSavingAddress ? 'Saving...' : 'Save Address'}
                 </button>

@@ -429,11 +429,11 @@ export const ProductListingPage: React.FC = () => {
   const FilterContent = (
     <div className="space-y-6 text-xs text-slate-700 dark:text-slate-300">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between pb-3 border-b border-pink-200 dark:border-slate-800">
         <span className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-indigo-600" /> Filters
+          <SlidersHorizontal className="w-4 h-4 text-pink-600" /> Filters
           {activeFiltersCount > 0 && (
-            <span className="bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full text-[10px] font-bold">
+            <span className="bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 px-2 py-0.5 rounded-full text-[10px] font-bold">
               {activeFiltersCount}
             </span>
           )}
@@ -441,7 +441,7 @@ export const ProductListingPage: React.FC = () => {
         {activeFiltersCount > 0 && (
           <button
             onClick={handleClearFilters}
-            className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer font-semibold"
+            className="text-[11px] text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer font-semibold"
           >
             <RotateCcw className="w-3 h-3" /> Reset All
           </button>
@@ -462,8 +462,8 @@ export const ProductListingPage: React.FC = () => {
             }}
             className={`w-full text-left px-2 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between ${
               selectedCategory === 'All'
-                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-bold'
-                : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400 font-bold'
+                : 'hover:bg-pink-100 dark:hover:bg-slate-800'
             }`}
           >
             <span>All Categories</span>
@@ -483,8 +483,8 @@ export const ProductListingPage: React.FC = () => {
                 className={`w-full text-left px-2 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between ${
                   selectedCategory.toLowerCase() === c.name.toLowerCase() ||
                   selectedCategory.toLowerCase() === c.code.toLowerCase()
-                    ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-bold'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400 font-bold'
+                    : 'hover:bg-pink-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <span className="truncate pr-1">{c.name}</span>
@@ -503,7 +503,7 @@ export const ProductListingPage: React.FC = () => {
         <div className="space-y-3">
           <div className="flex items-center justify-between text-[11px] font-semibold tabular-nums text-slate-600 dark:text-slate-400">
             <span>{formatPrice(0)}</span>
-            <span className="text-indigo-600 dark:text-indigo-400 font-bold">
+            <span className="text-pink-600 dark:text-pink-400 font-bold">
               Up to {formatPrice(maxPrice)}
             </span>
           </div>
@@ -519,7 +519,7 @@ export const ProductListingPage: React.FC = () => {
               setMaxPrice(val);
               setPriceInput(String(val));
             }}
-            className="w-full accent-indigo-600 cursor-pointer"
+            className="w-full accent-pink-600 cursor-pointer"
           />
 
           {/* Custom Max Price Input */}
@@ -549,7 +549,7 @@ export const ProductListingPage: React.FC = () => {
                   }
                 }}
                 placeholder={`Up to ${dbMaxMrp}`}
-                className="w-full pl-6 pr-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 tabular-nums"
+                className="w-full pl-6 pr-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-pink-500 tabular-nums"
               />
             </div>
           </div>
@@ -579,7 +579,7 @@ export const ProductListingPage: React.FC = () => {
                     value={brand.id}
                     checked={isChecked}
                     onChange={() => handleBrandToggle(brand.id)}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    className="rounded border-pink-200 text-pink-600 focus:ring-pink-500 cursor-pointer"
                   />
                   <span className="truncate">{brand.name}</span>
                 </label>
@@ -601,29 +601,29 @@ export const ProductListingPage: React.FC = () => {
               onClick={() => setMinRating(minRating === star ? 0 : star)}
               className={`w-full flex items-center justify-between px-2 py-1 rounded-lg border transition-colors cursor-pointer ${
                 minRating === star
-                  ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 font-bold'
-                  : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'border-pink-600 bg-pink-50 dark:bg-pink-950/40 text-pink-600 font-bold'
+                  : 'border-transparent hover:bg-pink-100 dark:hover:bg-slate-800'
               }`}
             >
               <span className="flex items-center gap-1">
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 <span>{star}★ & above</span>
               </span>
-              {minRating === star && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+              {minRating === star && <Check className="w-3.5 h-3.5 text-pink-600" />}
             </button>
           ))}
         </div>
       </div>
 
       {/* Toggles: In Stock & Free Delivery */}
-      <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+      <div className="pt-2 border-t border-pink-200 dark:border-slate-800 space-y-2">
         <label className="flex items-center justify-between cursor-pointer">
           <span>In Stock Only</span>
           <input
             type="checkbox"
             checked={onlyInStock}
             onChange={(e) => setOnlyInStock(e.target.checked)}
-            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            className="rounded border-pink-200 text-pink-600 focus:ring-pink-500 cursor-pointer"
           />
         </label>
 
@@ -633,7 +633,7 @@ export const ProductListingPage: React.FC = () => {
             type="checkbox"
             checked={onlyFreeDelivery}
             onChange={(e) => setOnlyFreeDelivery(e.target.checked)}
-            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            className="rounded border-pink-200 text-pink-600 focus:ring-pink-500 cursor-pointer"
           />
         </label>
       </div>
@@ -643,7 +643,7 @@ export const ProductListingPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 pb-24 lg:pb-8 overflow-x-hidden">
       {/* Header bar: Title, Query breadcrumbs, View toggle, Sort */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-pink-200 dark:border-slate-800">
         <div className="flex items-center justify-between gap-3 min-w-0">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
@@ -655,7 +655,7 @@ export const ProductListingPage: React.FC = () => {
               {searchQuery && (
                 <>
                   <span>/</span>
-                  <span className="text-indigo-600 dark:text-indigo-400 font-semibold break-all">
+                  <span className="text-pink-600 dark:text-pink-400 font-semibold break-all">
                     &quot;{searchQuery}&quot;
                   </span>
                 </>
@@ -673,9 +673,9 @@ export const ProductListingPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(true)}
-            className="md:hidden shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="md:hidden shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 rounded-xl border border-pink-200 dark:border-slate-700 text-xs font-semibold hover:bg-pink-100 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-pink-600 shrink-0" />
             <span>Filters ({activeFiltersCount})</span>
           </button>
         </div>
@@ -686,9 +686,9 @@ export const ProductListingPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(true)}
-            className="hidden md:flex lg:hidden shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="hidden md:flex lg:hidden shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl border border-pink-200 dark:border-slate-700 text-xs font-semibold hover:bg-pink-100 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <SlidersHorizontal className="w-4 h-4 text-indigo-600 shrink-0" />
+            <SlidersHorizontal className="w-4 h-4 text-pink-600 shrink-0" />
             <span>Filters ({activeFiltersCount})</span>
           </button>
 
@@ -698,7 +698,7 @@ export const ProductListingPage: React.FC = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full md:w-auto min-w-0 truncate bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 cursor-pointer"
+              className="w-full md:w-auto min-w-0 truncate bg-white dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-600/30 cursor-pointer"
             >
               <option value="recommended">Recommended & Best Sellers</option>
               <option value="price-asc">Price: Low to High</option>
@@ -710,7 +710,7 @@ export const ProductListingPage: React.FC = () => {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex items-center shrink-0 border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800 p-0.5">
+          <div className="flex items-center shrink-0 border border-pink-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800 p-0.5">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
@@ -743,7 +743,7 @@ export const ProductListingPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 mt-6">
         {/* Desktop Filter Sidebar */}
         <div className="hidden lg:block lg:col-span-1">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sticky top-28 shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-5 sticky top-28 shadow-xs">
             {FilterContent}
           </div>
         </div>
@@ -752,8 +752,8 @@ export const ProductListingPage: React.FC = () => {
         <div className="lg:col-span-3">
           {sortedProducts.length === 0 ? (
             /* Empty State */
-            <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <div className="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400">
+            <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800">
+              <div className="w-16 h-16 rounded-full bg-pink-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400">
                 <Search className="w-8 h-8" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -764,7 +764,7 @@ export const ProductListingPage: React.FC = () => {
               </p>
               <button
                 onClick={handleClearFilters}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors cursor-pointer shadow-xs"
+                className="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs transition-colors cursor-pointer shadow-xs"
               >
                 Reset All Filters
               </button>
@@ -796,14 +796,14 @@ export const ProductListingPage: React.FC = () => {
             className="bg-white dark:bg-slate-900 w-[88vw] max-w-sm h-[100dvh] p-5 sm:p-6 overflow-y-auto flex flex-col justify-between shadow-2xl"
           >
             <div>
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 mb-4">
+              <div className="flex items-center justify-between pb-4 border-b border-pink-200 dark:border-slate-800 mb-4">
                 <span className="font-bold text-base text-slate-900 dark:text-white">
                   Filter Catalog
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsMobileFilterOpen(false)}
-                  className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-1 rounded-lg text-slate-500 hover:bg-pink-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -812,11 +812,11 @@ export const ProductListingPage: React.FC = () => {
               {FilterContent}
             </div>
 
-            <div className="pt-6 border-t border-slate-200 dark:border-slate-800 mt-6 pb-2">
+            <div className="pt-6 border-t border-pink-200 dark:border-slate-800 mt-6 pb-2">
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(false)}
-                className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md cursor-pointer"
+                className="w-full py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs shadow-md cursor-pointer"
               >
                 Apply Filters ({sortedProducts.length} Results)
               </button>

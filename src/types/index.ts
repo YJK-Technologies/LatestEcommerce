@@ -55,7 +55,7 @@ export interface Category {
   displayOrder?: number;
   iconName: string;
   image: string;
-  subcategories: string[];
+  subcategories: number;
   productCount: number;
   featuredBrands?: string[];
   status?: 'Active' | 'Hidden';

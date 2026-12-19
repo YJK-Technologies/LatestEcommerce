@@ -21,7 +21,7 @@ import {
   fetchMeasurementTypeMaster,
   AttributeOption,
 } from '../../services/attributeMasterService';
-import { Plus, Edit, Trash2, X, Upload, Search, RefreshCw } from 'lucide-react';
+import { Plus, Edit, Trash2, X, Upload, Search, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   ProductSpecRow,
   fetchProductSpecifications,
@@ -67,6 +67,8 @@ function useProductItemOptions(companyCode: string) {
   return { itemOptions, isLoadingItems };
 }
 
+const SUBMODULE_PAGE_SIZE = 10;
+
 /* ============================================================================
    1. PRODUCT GALLERY TAB (Direct Upload + Sort Order CRUD)
 ============================================================================ */
@@ -89,6 +91,12 @@ export const AdminProductGalleryTab: React.FC = () => {
   const [imageData, setImageData] = useState('');
   const [originalImageData, setOriginalImageData] = useState('');
   const [editIndex, setEditIndex] = useState<number | null>(null);
+
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [productFilter]);
 
   useEffect(() => {
     if (itemOptions.length > 0) {
@@ -152,6 +160,17 @@ export const AdminProductGalleryTab: React.FC = () => {
         };
       });
   }, [galleryRows, productFilter, itemLabelMap]);
+
+  const totalPages = Math.max(1, Math.ceil(tableRows.length / SUBMODULE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(
+    () =>
+      tableRows.slice(
+        (safePage - 1) * SUBMODULE_PAGE_SIZE,
+        safePage * SUBMODULE_PAGE_SIZE
+      ),
+    [tableRows, safePage]
+  );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -386,6 +405,35 @@ export const AdminProductGalleryTab: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {tableRows.length === 0 ? 0 : (safePage - 1) * SUBMODULE_PAGE_SIZE + 1}–
+            {Math.min(safePage * SUBMODULE_PAGE_SIZE, tableRows.length)} of {tableRows.length} images
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {isModalOpen && (
@@ -547,6 +595,12 @@ export const AdminProductHighlightsTab: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, productFilter]);
+
   useEffect(() => {
     if (itemOptions.length > 0) {
       setSelectedProductId((prev) => prev || itemOptions[0].item_code);
@@ -608,6 +662,17 @@ export const AdminProductHighlightsTab: React.FC = () => {
         };
       });
   }, [highlightRows, itemLabelMap]);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / SUBMODULE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(
+    () =>
+      rows.slice(
+        (safePage - 1) * SUBMODULE_PAGE_SIZE,
+        safePage * SUBMODULE_PAGE_SIZE
+      ),
+    [rows, safePage]
+  );
 
   const openAdd = () => {
     const targetProdId =
@@ -787,14 +852,14 @@ export const AdminProductHighlightsTab: React.FC = () => {
                     Loading highlights...
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     No highlights found.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                paginatedRows.map((row) => (
                   <tr
                     key={row.rowKey}
                     className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
@@ -832,6 +897,35 @@ export const AdminProductHighlightsTab: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {rows.length === 0 ? 0 : (safePage - 1) * SUBMODULE_PAGE_SIZE + 1}–
+            {Math.min(safePage * SUBMODULE_PAGE_SIZE, rows.length)} of {rows.length} highlights
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -975,6 +1069,12 @@ export const AdminProductSpecsTab: React.FC = () => {
   const [specValue, setSpecValue] = useState('');
   const [sortOrder, setSortOrder] = useState<number>(1);
 
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, productFilter]);
+
   useEffect(() => {
     if (itemOptions.length > 0) {
       setSelectedProductId((prev) => prev || itemOptions[0].item_code);
@@ -1026,6 +1126,17 @@ export const AdminProductSpecsTab: React.FC = () => {
         };
       });
   }, [specRows, itemLabelMap]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / SUBMODULE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(
+    () =>
+      filtered.slice(
+        (safePage - 1) * SUBMODULE_PAGE_SIZE,
+        safePage * SUBMODULE_PAGE_SIZE
+      ),
+    [filtered, safePage]
+  );
 
   const openAdd = () => {
     const targetProdId =
@@ -1207,14 +1318,14 @@ export const AdminProductSpecsTab: React.FC = () => {
                     Loading specifications...
                   </td>
                 </tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     No specifications found.
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => (
+                paginatedRows.map((row) => (
                   <tr
                     key={row.specId}
                     className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
@@ -1252,6 +1363,35 @@ export const AdminProductSpecsTab: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {filtered.length === 0 ? 0 : (safePage - 1) * SUBMODULE_PAGE_SIZE + 1}–
+            {Math.min(safePage * SUBMODULE_PAGE_SIZE, filtered.length)} of {filtered.length} specifications
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1399,6 +1539,12 @@ export const AdminProductColorsTab: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [productFilter]);
+
   useEffect(() => {
     if (itemOptions.length > 0) {
       setSelectedProductId((prev) => prev || itemOptions[0].item_code);
@@ -1460,6 +1606,17 @@ export const AdminProductColorsTab: React.FC = () => {
         };
       });
   }, [colorRows, productFilter, itemLabelMap]);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / SUBMODULE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(
+    () =>
+      rows.slice(
+        (safePage - 1) * SUBMODULE_PAGE_SIZE,
+        safePage * SUBMODULE_PAGE_SIZE
+      ),
+    [rows, safePage]
+  );
 
   const openAdd = () => {
     const targetProdId =
@@ -1613,14 +1770,14 @@ export const AdminProductColorsTab: React.FC = () => {
                     Loading color variants...
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
                     No color variants found.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                paginatedRows.map((row) => (
                   <tr
                     key={row.rowKey}
                     className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
@@ -1666,6 +1823,35 @@ export const AdminProductColorsTab: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {rows.length === 0 ? 0 : (safePage - 1) * SUBMODULE_PAGE_SIZE + 1}–
+            {Math.min(safePage * SUBMODULE_PAGE_SIZE, rows.length)} of {rows.length} colors
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1829,6 +2015,12 @@ export const AdminProductMeasurementsTab: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [productFilter]);
+
   useEffect(() => {
     if (itemOptions.length > 0) {
       setSelectedProductId((prev) => prev || itemOptions[0].item_code);
@@ -1919,6 +2111,17 @@ export const AdminProductMeasurementsTab: React.FC = () => {
         };
       });
   }, [variantRows, productFilter, itemLabelMap, typeLabelMap]);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / SUBMODULE_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(
+    () =>
+      rows.slice(
+        (safePage - 1) * SUBMODULE_PAGE_SIZE,
+        safePage * SUBMODULE_PAGE_SIZE
+      ),
+    [rows, safePage]
+  );
 
   const openAdd = () => {
     const targetProdId =
@@ -2072,14 +2275,14 @@ export const AdminProductMeasurementsTab: React.FC = () => {
                     Loading measurements...
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : paginatedRows.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-slate-500">
                     No measurements found.
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                paginatedRows.map((row) => (
                   <tr
                     key={row.rowKey}
                     className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
@@ -2124,6 +2327,35 @@ export const AdminProductMeasurementsTab: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Showing {rows.length === 0 ? 0 : (safePage - 1) * SUBMODULE_PAGE_SIZE + 1}–
+            {Math.min(safePage * SUBMODULE_PAGE_SIZE, rows.length)} of {rows.length} measurements
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 

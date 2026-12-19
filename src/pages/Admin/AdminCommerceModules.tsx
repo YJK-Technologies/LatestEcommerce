@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Search, Eye, EyeOff, Edit, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil, RefreshCw } from 'lucide-react';
+import { Search, Eye, EyeOff, Edit, X, Plus, Trash2, Tag, Sparkles, Image as ImageIcon, ShieldAlert, CheckCircle2, Users, Upload, Pencil, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { Order, OrderStatus, Banner, CartItem, Address } from '../../types';
 import { getHeroBannersApi, insertHeroBannerApi, deleteHeroBannerApi, } from '../../services/heroBannerService';
@@ -22,6 +22,7 @@ import {
   CodeGenerationType,
 } from '../../services/numberSeriesService';
 
+const PRODUCTS_PER_PAGE = 10;
 
 export const AdminOrdersModule: React.FC = () => {
   const {
@@ -497,10 +498,15 @@ export const AdminCustomersModule: React.FC = () => {
 
   const [customers, setCustomers] = useState<EcommerceCustomerItem[]>([]);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [updatingTierCode, setUpdatingTierCode] = useState<string | null>(null);
   const [loyaltyTierOptions, setLoyaltyTierOptions] = useState<AttributeOption[]>([]);
   const [loyaltyTiersLoading, setLoyaltyTiersLoading] = useState(false);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
 
   useEffect(() => {
     if (!companyCode) return;
@@ -556,6 +562,13 @@ export const AdminCustomersModule: React.FC = () => {
   useEffect(() => {
     loadCustomers('');
   }, [loadCustomers]);
+
+  const totalPages = Math.max(1, Math.ceil(customers.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedCustomers = customers.slice(
+    (safePage - 1) * PRODUCTS_PER_PAGE,
+    safePage * PRODUCTS_PER_PAGE
+  );
 
   const handleTierChange = async (
     customerCode: string,
@@ -647,129 +660,159 @@ export const AdminCustomersModule: React.FC = () => {
             No matching customers found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-4">Member</th>
-                  <th className="py-3 px-4">Role</th>
-                  <th className="py-3 px-4">Orders & Spend</th>
-                  <th className="py-3 px-4">Loyalty Tier</th>
-                  <th className="py-3 px-4">Status</th>
-                  {/* <th className="py-3 px-4 text-right">Access Control</th> */}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-                {customers.map((usr) => {
-                  const isAdmin = usr.role_name.toLowerCase() === 'admin';
-                  return (
-                    <tr key={`${usr.customer_code}-${usr.user_code}`}>
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900 dark:text-white">
-                          {usr.customer_name}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {usr.customer_email_id} · {usr.customer_mobile_no}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                            isAdmin
-                              ? 'bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-400'
-                              : 'bg-pink-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
-                        >
-                          {usr.role_name}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 tabular-nums">
-                        <div className="font-bold">{usr.total_orders} Orders</div>
-                        <div className="text-[11px] text-slate-500">
-                          {formatPrice(usr.total_order_amount)}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <select
-                          value={usr.membership_tier}
-                          disabled={
-                            updatingTierCode === usr.customer_code ||
-                            (loyaltyTiersLoading && loyaltyTierOptions.length === 0)
-                          }
-                          onChange={(e) =>
-                            handleTierChange(
-                              usr.customer_code,
-                              e.target.value as 'Diamond VIP' | 'Gold' | 'Standard'
-                            )
-                          }
-                          className="px-2.5 py-1 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                        >
-                          {loyaltyTiersLoading && loyaltyTierOptions.length === 0 ? (
-                            <option value={usr.membership_tier}>Loading...</option>
-                          ) : (
-                            <>
-                              {usr.membership_tier &&
-                                !loyaltyTierOptions.some(
-                                  (opt) =>
-                                    opt.value.toLowerCase() ===
-                                    usr.membership_tier.toLowerCase()
-                                ) && (
-                                  <option value={usr.membership_tier}>
-                                    {usr.membership_tier}
-                                  </option>
-                                )}
-                              {loyaltyTierOptions.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </>
-                          )}
-                        </select>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            usr.customer_status === 'Active'
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
-                          }`}
-                        >
-                          {usr.customer_status}
-                        </span>
-                      </td>
-                      {/* <td className="py-3 px-4 text-right">
-                        {!isAdmin ? (
-                          <button
-                            onClick={() => handleToggleStatus(usr)}
-                            className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${
-                              usr.customer_status === 'Active'
-                                ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
-                                : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Member</th>
+                    <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4">Orders & Spend</th>
+                    <th className="py-3 px-4">Loyalty Tier</th>
+                    <th className="py-3 px-4">Status</th>
+                    {/* <th className="py-3 px-4 text-right">Access Control</th> */}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                  {paginatedCustomers.map((usr) => {
+                    const isAdmin = usr.role_name.toLowerCase() === 'admin';
+                    return (
+                      <tr key={`${usr.customer_code}-${usr.user_code}`}>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {usr.customer_name}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {usr.customer_email_id} · {usr.customer_mobile_no}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              isAdmin
+                                ? 'bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-400'
+                                : 'bg-pink-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                             }`}
                           >
-                            {usr.customer_status === 'Active' ? (
-                              <>
-                                <ShieldAlert className="w-3.5 h-3.5" />
-                                <span>Block</span>
-                              </>
+                            {usr.role_name}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 tabular-nums">
+                          <div className="font-bold">{usr.total_orders} Orders</div>
+                          <div className="text-[11px] text-slate-500">
+                            {formatPrice(usr.total_order_amount)}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <select
+                            value={usr.membership_tier}
+                            disabled={
+                              updatingTierCode === usr.customer_code ||
+                              (loyaltyTiersLoading && loyaltyTierOptions.length === 0)
+                            }
+                            onChange={(e) =>
+                              handleTierChange(
+                                usr.customer_code,
+                                e.target.value as 'Diamond VIP' | 'Gold' | 'Standard'
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            {loyaltyTiersLoading && loyaltyTierOptions.length === 0 ? (
+                              <option value={usr.membership_tier}>Loading...</option>
                             ) : (
                               <>
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Unblock</span>
+                                {usr.membership_tier &&
+                                  !loyaltyTierOptions.some(
+                                    (opt) =>
+                                      opt.value.toLowerCase() ===
+                                      usr.membership_tier.toLowerCase()
+                                  ) && (
+                                    <option value={usr.membership_tier}>
+                                      {usr.membership_tier}
+                                    </option>
+                                  )}
+                                {loyaltyTierOptions.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
                               </>
                             )}
-                          </button>
-                        ) : (
-                          <span className="text-[11px] text-slate-400">Protected</span>
-                        )}
-                      </td> */}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          </select>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              usr.customer_status === 'Active'
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                            }`}
+                          >
+                            {usr.customer_status}
+                          </span>
+                        </td>
+                        {/* <td className="py-3 px-4 text-right">
+                          {!isAdmin ? (
+                            <button
+                              onClick={() => handleToggleStatus(usr)}
+                              className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${
+                                usr.customer_status === 'Active'
+                                  ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                                  : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                              }`}
+                            >
+                              {usr.customer_status === 'Active' ? (
+                                <>
+                                  <ShieldAlert className="w-3.5 h-3.5" />
+                                  <span>Block</span>
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Unblock</span>
+                                </>
+                              )}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Protected</span>
+                          )}
+                        </td> */}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {customers.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
+                {Math.min(safePage * PRODUCTS_PER_PAGE, customers.length)} of {customers.length} customers
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </div>
     </div>

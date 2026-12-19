@@ -18,6 +18,7 @@ export interface CategoryMasterApiRow {
     | string
     | null;
   product_count?: number | string | null;
+  subcategory_count?: number | string | null;
 }
 
 export interface CategoryFullApiRow extends CategoryMasterApiRow {
@@ -203,7 +204,7 @@ export function mapCategoryRow(row: CategoryFullApiRow, index: number): Category
     displayOrder: Number(row.Display_Order) || 1,
     iconName: "Tag",
     image: bufferToImageSrc(row.Item_Category_Image),
-    subcategories: [],
+    subcategories: Number(row.subcategory_count),
     productCount: Number(row.product_count) || 0,
     status: isActive ? "Active" : "Hidden",
   };
@@ -307,7 +308,7 @@ export async function getCategoriesMasterApi(
           slug: safeToSlug(name, code),
           iconName: "Tag",
           image: safeImageSrc(row.Item_Category_Image),
-          subcategories: [],
+          subcategories: 0,
           productCount,
           status: "Active",
         });
@@ -425,7 +426,7 @@ export async function insertCategoryApi(
       displayOrder,
       iconName: "Tag",
       image: normalizeCategoryImage(res?.image_url || body.Item_Category_Image),
-      subcategories: [],
+      subcategories: 0,
       productCount,
       status: normalizedActive === 1 ? "Active" : "Hidden",
     };

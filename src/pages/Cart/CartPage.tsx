@@ -54,12 +54,10 @@ export const CartPage: React.FC = () => {
 
   const companyCode =
     (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code;
   const locationCode =
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code;
 
   const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
   const [activeCouponCode, setActiveCouponCode] = useState(appliedCoupon?.code || '');

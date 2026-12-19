@@ -1,11 +1,11 @@
 //AdminCatalogModules.tsx
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { insertCategoryApi, updateCategoryApi, deleteCategoryApi, getCategoriesCodeNameApi } from "../../services/categoryService";
 import { apiRequest } from '../../services/apiClient';
 import { useShop } from '../../context/ShopContext';
 import { Product, Category, Subcategory, Brand } from '../../types';
 import { ProductImage } from '../../components/Common/ProductImage';
-import { Plus, Search, Download, Edit, Trash2, Eye, X, RefreshCw, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, } from 'lucide-react';
+import { Plus, Search, Download, Edit, Trash2, Eye, EyeOff, X, RefreshCw, AlertTriangle, CheckCircle2, Layers, Award, Boxes, ChevronLeft, ChevronRight, Upload, Loader2 } from 'lucide-react';
 import {
   AdminProductGalleryTab,
   AdminProductHighlightsTab,
@@ -31,7 +31,7 @@ import {
   fetchCodeGenerationApi,
   CodeGenerationType,
 } from '../../services/numberSeriesService';
-import { createPortal } from 'react-dom';
+import { TablePagination } from './TablePagination';
 
 const PRODUCTS_PER_PAGE = 10;
 
@@ -69,6 +69,7 @@ export const AdminProductsModule: React.FC = () => {
   const [catFilter, setCatFilter] = useState('All');
   const [stockFilter, setStockFilter] = useState<string>('All');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -314,6 +315,7 @@ export const AdminProductsModule: React.FC = () => {
   };
 
   const [searchedProducts, setSearchedProducts] = useState<Product[]>([]);
+  const [hasLoadedProducts, setHasLoadedProducts] = useState<boolean>(false);
   const [isSearchingProducts, setIsSearchingProducts] = useState<boolean>(false);
 
   const runLiveProductSearch = useCallback(
@@ -338,6 +340,7 @@ export const AdminProductsModule: React.FC = () => {
         setSearchedProducts([]);
       } finally {
         setIsSearchingProducts(false);
+        setHasLoadedProducts(true);
       }
     },
     []
@@ -370,7 +373,10 @@ export const AdminProductsModule: React.FC = () => {
         console.error('Error in live product search:', err);
         if (!cancelled) setSearchedProducts([]);
       } finally {
-        if (!cancelled) setIsSearchingProducts(false);
+        if (!cancelled) {
+          setIsSearchingProducts(false);
+          setHasLoadedProducts(true);
+        }
       }
     }, delay);
 
@@ -382,11 +388,12 @@ export const AdminProductsModule: React.FC = () => {
 
   const filtered = searchedProducts;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PRODUCTS_PER_PAGE));
+  const safePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / safePageSize));
   const safePage = Math.min(page, totalPages);
   const paginated = filtered.slice(
-    (safePage - 1) * PRODUCTS_PER_PAGE,
-    safePage * PRODUCTS_PER_PAGE
+    (safePage - 1) * safePageSize,
+    safePage * safePageSize
   );
 
   const validateProductMandatoryFields = (
@@ -792,152 +799,132 @@ export const AdminProductsModule: React.FC = () => {
 
           {/* Product Table */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4">Product</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Price</th>
-                    <th className="py-3 px-4">Stock</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-                  {isSearchingProducts && paginated.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-500">
-                        Searching products & closing stock...
-                      </td>
-                    </tr>
-                  ) : paginated.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-500">
-                        No matching products found in catalog.
-                      </td>
-                    </tr>
-                  ) : (
-                    paginated.map((p) => {
-                      const displayImage = resolveProductImageLocation(p.image);
-                      return (
-                        <tr
-                          key={p.id}
-                          className="hover:bg-pink-50/70 dark:hover:bg-slate-800/30 transition-colors"
-                        >
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-14 h-14 rounded-xl overflow-hidden border border-pink-200 dark:border-slate-700 shrink-0">
-                                <ProductImage
-                                  src={displayImage}
-                                  alt={p.title}
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-bold text-slate-900 dark:text-white line-clamp-1 max-w-xs">
-                                  {p.title}
-                                </div>
-                                <div className="text-[11px] text-slate-500">
-                                  {p.brand} · <span className="font-mono">{p.id}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded-md bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                              {p.categoryName || p.category || '—'}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 tabular-nums">
-                            <div className="font-bold text-slate-900 dark:text-white">
-                              {formatPrice(p.price)}
-                            </div>
-                            {p.discount > 0 && (
-                              <div className="text-[10px] text-emerald-600 font-semibold">
-                                -{p.discount}% off MRP
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3 px-4 tabular-nums">
-                            {p.stockCount <= 0 ? (
-                              <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 font-bold text-[11px]">
-                                Out of Stock ({p.stockCount})
-                              </span>
-                            ) : p.stockCount < 10 ? (
-                              <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 font-bold text-[11px]">
-                                Low ({p.stockCount})
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
-                                {p.stockCount} units
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setViewingProduct({ ...p, image: displayImage })}
-                                title="Inspect Details"
-                                className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditProductModal(p)}
-                                title="Edit Product"
-                                className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 cursor-pointer"
-                              >
-                                <Edit className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={deletingProductId === p.id}
-                                onClick={() => handleDeleteProduct(p)}
-                                title="Delete Product"
-                                className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-              <span>
-                Showing {filtered.length === 0 ? 0 : (safePage - 1) * PRODUCTS_PER_PAGE + 1}–
-                {Math.min(safePage * PRODUCTS_PER_PAGE, filtered.length)} of {filtered.length} SKUs
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="px-2 font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                  {safePage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+            {isSearchingProducts && !hasLoadedProducts ? (
+              <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+                <span>Loading products &amp; closing stock...</span>
               </div>
-            </div>
+            ) : filtered.length === 0 ? (
+              <div className="p-10 text-center text-xs text-slate-500">
+                No matching products found in catalog.
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <th className="py-3 px-4">Product</th>
+                        <th className="py-3 px-4">Category</th>
+                        <th className="py-3 px-4">Price</th>
+                        <th className="py-3 px-4">Stock</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                      {paginated.map((p) => {
+                        const displayImage = resolveProductImageLocation(p.image);
+                        return (
+                          <tr
+                            key={p.id}
+                            className="hover:bg-pink-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                          >
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-14 h-14 rounded-xl overflow-hidden border border-pink-200 dark:border-slate-700 shrink-0">
+                                  <ProductImage
+                                    src={displayImage}
+                                    alt={p.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-bold text-slate-900 dark:text-white line-clamp-1 max-w-xs">
+                                    {p.title}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500">
+                                    {p.brand} · <span className="font-mono">{p.id}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className="px-2 py-0.5 rounded-md bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                                {p.categoryName || p.category || '—'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 tabular-nums">
+                              <div className="font-bold text-slate-900 dark:text-white">
+                                {formatPrice(p.price)}
+                              </div>
+                              {p.discount > 0 && (
+                                <div className="text-[10px] text-emerald-600 font-semibold">
+                                  -{p.discount}% off MRP
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 tabular-nums">
+                              {p.stockCount <= 0 ? (
+                                <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 font-bold text-[11px]">
+                                  Out of Stock ({p.stockCount})
+                                </span>
+                              ) : p.stockCount < 10 ? (
+                                <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 font-bold text-[11px]">
+                                  Low ({p.stockCount})
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
+                                  {p.stockCount} units
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingProduct({ ...p, image: displayImage })}
+                                  title="Inspect Details"
+                                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditProductModal(p)}
+                                  title="Edit Product"
+                                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 cursor-pointer"
+                                >
+                                  <Edit className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={deletingProductId === p.id}
+                                  onClick={() => handleDeleteProduct(p)}
+                                  title="Delete Product"
+                                  className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <TablePagination
+                  currentPage={safePage}
+                  totalItems={filtered.length}
+                  pageSize={safePageSize}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                  entityLabel="SKUs"
+                  showPageSize
+                />
+              </>
+            )}
           </div>
 
           {/* Add Product Modal */}
@@ -2311,39 +2298,8 @@ export const AdminCategoriesModule: React.FC = () => {
   };
 
   useEffect(() => {
-    let cancelled = false;
-    const trimmed = search.trim();
-
-    const timer = setTimeout(async () => {
-      setIsLoading(true);
-      try {
-        const results = await searchCategories({
-          Item_Category_Name: trimmed,
-          company_code: INSERT_CONFIG.company_code,
-          location_code: INSERT_CONFIG.location_code,
-        });
-        if (!cancelled) {
-          setCategoriesData(
-            Array.isArray(results) ? normalizeCategories(results) : []
-          );
-        }
-      } catch (err) {
-        console.error("Error searching categories via categorySearch:", err);
-        if (!cancelled) {
-          setCategoriesData([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [search, searchCategories]);
+    fetchFromCategorySearch("");
+  }, []);
 
   const handleImageFileChange = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -2542,15 +2498,29 @@ export const AdminCategoriesModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter categories..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                fetchFromCategorySearch(search);
+              }
+            }}
+            placeholder="Search categories..."
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => fetchFromCategorySearch(search)}
+            title="Search Categories"
+            aria-label="Search Categories"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -2575,8 +2545,9 @@ export const AdminCategoriesModule: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 py-10 px-4 text-center text-xs text-slate-500">
-          Loading categories...
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 py-10 px-4 text-center text-xs text-slate-500 p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+          <span>Loading categories...</span>
         </div>
       ) : categoriesData.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 py-10 px-4 text-center text-xs text-slate-500">
@@ -2614,19 +2585,9 @@ export const AdminCategoriesModule: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-                    {cat.productCount} items · {cat.subcategories.length} subcategories
+                    {cat.productCount} items · {cat.subcategories} subcategories
                   </p>
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {cat.subcategories.slice(0, 3).map((sub) => (
-                      <span
-                        key={sub}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                      >
-                        {sub}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2 mt-3 pt-2 border-t border-pink-100 dark:border-slate-800 text-[11px]">
+                  <div className="flex items-center justify-end gap-1.5 mt-3 pt-2 border-t border-pink-100 dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => {
@@ -2636,29 +2597,38 @@ export const AdminCategoriesModule: React.FC = () => {
                           image: displayImage,
                         });
                       }}
-                      className="font-semibold text-pink-600 hover:underline cursor-pointer"
+                      title="Edit Category"
+                      aria-label="Edit Category"
+                      className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                     >
-                      Edit
+                      <Edit className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
                       disabled={updatingCatId === cat.id}
                       onClick={() => handleToggleCatStatus(cat)}
-                      className="font-semibold text-slate-600 dark:text-slate-300 hover:underline disabled:opacity-50 cursor-pointer"
+                      title={isHidden ? "Activate Category" : "Hide Category"}
+                      aria-label={isHidden ? "Activate Category" : "Hide Category"}
+                      className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${isHidden
+                          ? "hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
+                          : "hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400"
+                        }`}
                     >
-                      {updatingCatId === cat.id
-                        ? "Updating..."
-                        : isHidden
-                          ? "Activate"
-                          : "Hide"}
+                      {isHidden ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      )}
                     </button>
                     <button
                       type="button"
                       disabled={deletingCatId === cat.id}
                       onClick={() => handleDeleteCat(cat)}
-                      className="font-semibold text-rose-600 hover:underline disabled:opacity-50 ml-auto cursor-pointer"
+                      title="Delete Category"
+                      aria-label="Delete Category"
+                      className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
                     >
-                      {deletingCatId === cat.id ? "Removing..." : "Delete"}
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -2953,6 +2923,8 @@ export const AdminSubcategoriesModule: React.FC = () => {
 
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('All');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isEditingSaving, setIsEditingSaving] = useState(false);
@@ -2965,32 +2937,31 @@ export const AdminSubcategoriesModule: React.FC = () => {
   const [description, setDescription] = useState('');
   const [displayOrder, setDisplayOrder] = useState(1);
 
-  const triggerSearch = async (nextSearch = search, nextCat = catFilter) => {
-    await refreshSubcategories({
-      category_id: nextCat === 'All' ? '' : nextCat,
-      subcategory_name: nextSearch.trim(),
-      company_code: INSERT_CONFIG.company_code,
-      location_code: INSERT_CONFIG.location_code,
-    });
-  };
+  const refreshSubcategoriesRef = useRef(refreshSubcategories);
+  refreshSubcategoriesRef.current = refreshSubcategories;
 
-  const [currentPage, setCurrentPage] = useState(1);
+  const triggerSearch = useCallback(
+    async (nextSearch: string, nextCat: string) => {
+      await refreshSubcategoriesRef.current({
+        category_id: nextCat === 'All' ? '' : nextCat,
+        subcategory_name: nextSearch.trim(),
+        company_code: INSERT_CONFIG.company_code,
+        location_code: INSERT_CONFIG.location_code,
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     setCurrentPage(1);
-    const timer = setTimeout(() => {
-      triggerSearch(search, catFilter);
-    }, 250);
+    triggerSearch(search, catFilter);
+  }, [catFilter, triggerSearch]);
 
-    return () => clearTimeout(timer);
-  }, [search, catFilter, categoriesList]);
-
-  const totalPages = Math.max(1, Math.ceil(subcategoriesList.length / PRODUCTS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(subcategoriesList.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * PRODUCTS_PER_PAGE;
   const paginatedSubcategories = subcategoriesList.slice(
-    startIndex,
-    startIndex + PRODUCTS_PER_PAGE
+    (safePage - 1) * pageSize,
+    safePage * pageSize
   );
 
   const handleOpenAdd = () => {
@@ -3129,15 +3100,33 @@ export const AdminSubcategoriesModule: React.FC = () => {
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-          <div className="relative lg:flex-1 lg:min-w-[200px] lg:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="lg:flex-1 lg:min-w-[200px] lg:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setCurrentPage(1);
+                  triggerSearch(search, catFilter);
+                }
+              }}
               placeholder="Search subcategories..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentPage(1);
+                triggerSearch(search, catFilter);
+              }}
+              title="Search Subcategories"
+              aria-label="Search Subcategories"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <select
             value={catFilter}
@@ -3177,129 +3166,106 @@ export const AdminSubcategoriesModule: React.FC = () => {
 
       {/* Subcategories Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Subcategory Name</th>
-                <th className="py-3 px-4">Parent Category</th>
-                <th className="py-3 px-4">Order</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-              {subcategoriesLoading ? (
-                <tr>
-                  <td colSpan={5} className="py-8 px-4 text-center text-slate-500">
-                    Loading subcategories...
-                  </td>
-                </tr>
-              ) : paginatedSubcategories.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-slate-500">
-                    No subcategories found. Click &quot;Add Subcategory&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                paginatedSubcategories.map((sub) => (
-                  <tr key={sub.id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
-                      {sub.name}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded-md bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                        {sub.categoryName}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 tabular-nums font-semibold">{sub.displayOrder}</td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${sub.status === 'Active'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
-                          }`}
-                      >
-                        {sub.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingSub(sub)}
-                        className="text-pink-600 font-semibold hover:underline cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        disabled={updatingSubId === sub.id}
-                        onClick={() => handleToggleSubStatus(sub)}
-                        className="text-slate-600 dark:text-slate-300 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {updatingSubId === sub.id
-                          ? 'Updating...'
-                          : sub.status === 'Active'
-                            ? 'Close'
-                            : 'Activate'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingSubId === sub.id}
-                        onClick={() => handleDeleteSub(sub)}
-                        className="text-rose-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {deletingSubId === sub.id ? 'Removing...' : 'Delete'}
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Footer (10 rows per page) */}
-        {subcategoriesList.length > 0 && (
-          <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between gap-4 text-xs text-slate-500">
-            <div>
-              Showing{' '}
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
-                {startIndex + 1}–{Math.min(startIndex + PRODUCTS_PER_PAGE, subcategoriesList.length)}
-              </span>{' '}
-              of{' '}
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
-                {subcategoriesList.length}
-              </span>{' '}
-              subcategories
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={safePage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="w-7 h-7 rounded-lg border border-pink-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-pink-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                {safePage} <span className="font-normal text-slate-400">/</span> {totalPages}
-              </span>
-
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={safePage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="w-7 h-7 rounded-lg border border-pink-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-pink-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+        {subcategoriesLoading && subcategoriesList.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading subcategories...</span>
           </div>
+        ) : subcategoriesList.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No subcategories found. Click &quot;Add Subcategory&quot; to create one.
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Subcategory Name</th>
+                    <th className="py-3 px-4">Parent Category</th>
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                  {paginatedSubcategories.map((sub) => (
+                    <tr key={sub.id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        {sub.name}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded-md bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                          {sub.categoryName}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 tabular-nums font-semibold">{sub.displayOrder}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${sub.status === 'Active'
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                            }`}
+                        >
+                          {sub.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingSub(sub)}
+                            title="Edit Subcategory"
+                            aria-label="Edit Subcategory"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={updatingSubId === sub.id}
+                            onClick={() => handleToggleSubStatus(sub)}
+                            title={sub.status === 'Active' ? 'Close Subcategory' : 'Activate Subcategory'}
+                            aria-label={sub.status === 'Active' ? 'Close Subcategory' : 'Activate Subcategory'}
+                            className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${sub.status === 'Active'
+                                ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                                : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                              }`}
+                          >
+                            {sub.status === 'Active' ? (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingSubId === sub.id}
+                            onClick={() => handleDeleteSub(sub)}
+                            title="Delete Subcategory"
+                            aria-label="Delete Subcategory"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <TablePagination
+              currentPage={safePage}
+              totalItems={subcategoriesList.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              entityLabel="subcategories"
+              showPageSize
+            />
+          </>
         )}
       </div>
 
@@ -3471,6 +3437,7 @@ export const AdminBrandsModule: React.FC = () => {
 
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [name, setName] = useState('');
   const [category, setCategory] = useState(categoriesList[0]?.name || 'Mobiles & Tablets');
@@ -3481,6 +3448,22 @@ export const AdminBrandsModule: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [updatingBrandId, setUpdatingBrandId] = useState<string | null>(null);
   const [deletingBrandId, setDeletingBrandId] = useState<string | null>(null);
+
+  const hasInitialFetchedRef = useRef(false);
+  const refreshBrandsRef = useRef(refreshBrands);
+  refreshBrandsRef.current = refreshBrands;
+
+  const fetchBrands = useCallback(async (query: string = '') => {
+    await refreshBrandsRef.current(
+      INSERT_CONFIG.company_code,
+      INSERT_CONFIG.location_code,
+      query.trim()
+    );
+  }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
 
   useEffect(() => {
     let active = true;
@@ -3511,18 +3494,18 @@ export const AdminBrandsModule: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    setCurrentPage(1);
-    const timer = setTimeout(() => {
-      refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
-    }, 250);
+    if (hasInitialFetchedRef.current) return;
+    hasInitialFetchedRef.current = true;
+    fetchBrands('');
+  }, [fetchBrands]);
 
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  const totalPages = Math.max(1, Math.ceil(brandsList.length / PRODUCTS_PER_PAGE));
+  const safePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(brandsList.length / safePageSize));
   const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * PRODUCTS_PER_PAGE;
-  const paginatedBrands = brandsList.slice(startIndex, startIndex + PRODUCTS_PER_PAGE);
+  const paginatedBrands = brandsList.slice(
+    (safePage - 1) * safePageSize,
+    safePage * safePageSize
+  );
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -3549,7 +3532,7 @@ export const AdminBrandsModule: React.FC = () => {
           setOrigin(countryOptions[0].value);
         }
         setCurrentPage(1);
-        await refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
+        await fetchBrands(search);
       }
     } finally {
       setIsSaving(false);
@@ -3571,7 +3554,7 @@ export const AdminBrandsModule: React.FC = () => {
       });
 
       if (res.success) {
-        await refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
+        await fetchBrands(search);
       }
     } finally {
       setUpdatingBrandId(null);
@@ -3590,7 +3573,7 @@ export const AdminBrandsModule: React.FC = () => {
       });
 
       if (res.success) {
-        await refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim());
+        await fetchBrands(search);
       }
     } finally {
       setDeletingBrandId(null);
@@ -3600,15 +3583,33 @@ export const AdminBrandsModule: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="w-full sm:flex-1 sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setCurrentPage(1);
+                fetchBrands(search);
+              }
+            }}
             placeholder="Search partner brands..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+            className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentPage(1);
+              fetchBrands(search);
+            }}
+            title="Search Brands"
+            aria-label="Search Brands"
+            className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+          </button>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
@@ -3622,9 +3623,7 @@ export const AdminBrandsModule: React.FC = () => {
           <button
             type="button"
             disabled={brandsLoading}
-            onClick={() =>
-              refreshBrands(INSERT_CONFIG.company_code, INSERT_CONFIG.location_code, search.trim())
-            }
+            onClick={() => fetchBrands(search)}
             title="Refresh Brands"
             aria-label="Refresh Brands"
             className="p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
@@ -3635,126 +3634,101 @@ export const AdminBrandsModule: React.FC = () => {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Brand</th>
-                <th className="py-3 px-4">Primary Category</th>
-                <th className="py-3 px-4">Origin</th>
-                <th className="py-3 px-4">Catalog SKUs</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-              {brandsLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-6 px-4 text-center text-slate-500">
-                    Loading brands...
-                  </td>
-                </tr>
-              ) : paginatedBrands.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-6 px-4 text-center text-slate-500">
-                    No brands found.
-                  </td>
-                </tr>
-              ) : (
-                paginatedBrands.map((b) => (
-                  <tr key={b.id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                      <Award className="w-4 h-4 text-pink-500" />
-                      <span>{b.name}</span>
-                      {b.featured && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold uppercase">
-                          Featured
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{b.category}</td>
-                    <td className="py-3 px-4 text-slate-500">{b.origin}</td>
-                    <td className="py-3 px-4 tabular-nums font-semibold">{b.productCount}</td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${b.status === 'Active'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
-                          }`}
-                      >
-                        {b.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right space-x-2">
-                      <button
-                        type="button"
-                        disabled={updatingBrandId === b.id}
-                        onClick={() => handleToggleBrandStatus(b)}
-                        className="text-pink-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {updatingBrandId === b.id
-                          ? 'Updating...'
-                          : b.status === 'Active'
-                            ? 'Close'
-                            : 'Activate'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingBrandId === b.id}
-                        onClick={() => handleDeleteBrand(b)}
-                        className="text-rose-600 font-semibold hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {deletingBrandId === b.id ? 'Removing...' : 'Remove'}
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination Footer (10 rows per page) */}
-        {brandsList.length > 0 && (
-          <div className="px-4 py-3 border-t border-pink-200 dark:border-slate-800 flex items-center justify-between gap-4 text-xs text-slate-500">
-            <div>
-              Showing{' '}
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
-                {startIndex + 1}–{Math.min(startIndex + PRODUCTS_PER_PAGE, brandsList.length)}
-              </span>{' '}
-              of{' '}
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
-                {brandsList.length}
-              </span>{' '}
-              brands
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={safePage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="w-7 h-7 rounded-lg border border-pink-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-pink-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                {safePage} <span className="font-normal text-slate-400">/</span> {totalPages}
-              </span>
-
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={safePage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="w-7 h-7 rounded-lg border border-pink-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:bg-pink-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+        {brandsLoading && brandsList.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading brands...</span>
           </div>
+        ) : brandsList.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No brands found. Click &quot;Add Brand&quot; to add one.
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Brand</th>
+                    <th className="py-3 px-4">Primary Category</th>
+                    <th className="py-3 px-4">Origin</th>
+                    <th className="py-3 px-4">Catalog SKUs</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                  {paginatedBrands.map((b) => (
+                    <tr key={b.id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <Award className="w-4 h-4 text-pink-500" />
+                        <span>{b.name}</span>
+                        {b.featured && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold uppercase">
+                            Featured
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{b.category}</td>
+                      <td className="py-3 px-4 text-slate-500">{b.origin}</td>
+                      <td className="py-3 px-4 tabular-nums font-semibold">{b.productCount}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${b.status === 'Active'
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-400'
+                            }`}
+                        >
+                          {b.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={updatingBrandId === b.id}
+                            onClick={() => handleToggleBrandStatus(b)}
+                            title={b.status === 'Active' ? 'Close Brand' : 'Activate Brand'}
+                            aria-label={b.status === 'Active' ? 'Close Brand' : 'Activate Brand'}
+                            className={`p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 disabled:opacity-50 cursor-pointer ${b.status === 'Active'
+                                ? 'hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                                : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                              }`}
+                          >
+                            {b.status === 'Active' ? (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingBrandId === b.id}
+                            onClick={() => handleDeleteBrand(b)}
+                            title="Delete Brand"
+                            aria-label="Delete Brand"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <TablePagination
+              currentPage={safePage}
+              totalItems={brandsList.length}
+              pageSize={safePageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              entityLabel="brands"
+              showPageSize
+            />
+          </>
         )}
       </div>
 
@@ -3902,8 +3876,16 @@ export const AdminInventoryModule: React.FC = () => {
     outStockCount: 0,
   });
   const [loading, setLoading] = useState<boolean>(true);
-  const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [stockFilter, setStockFilter] = useState<string>('All');
+  const [stockLevelOptions, setStockLevelOptions] = useState<AttributeOption[]>([]);
+  const [stockLevelsLoading, setStockLevelsLoading] = useState<boolean>(false);
   const [search, setSearch] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, stockFilter]);
 
   const mapApiItemsToRows = useCallback(
     (apiItems: InventoryStockItem[]): InventoryRowView[] => {
@@ -3929,93 +3911,100 @@ export const AdminInventoryModule: React.FC = () => {
     [allProducts]
   );
 
-  const loadInventoryStock = useCallback(async () => {
-    if (!companyCode || !locationCode) {
-      setLoading(false);
-      return;
-    }
+  const loadInventoryStock = useCallback(
+    async (stockVal: string = 'All', searchText: string = '') => {
+      if (!companyCode || !locationCode) {
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    try {
-      const [stockResult, cardsResult] = await Promise.allSettled([
-        fetchInventoryItemStockApi(companyCode, locationCode),
-        apiRequest('/getEcommerceInventoryCards', {
-          method: 'POST',
-          body: JSON.stringify({
-            company_code: companyCode,
-            location_code: locationCode,
+      setLoading(true);
+      try {
+        const [stockResult, cardsResult] = await Promise.allSettled([
+          fetchInventoryItemStockApi(
+            companyCode,
+            locationCode,
+            stockVal === 'All' ? '' : stockVal,
+            searchText.trim()
+          ),
+          apiRequest('/getEcommerceInventoryCards', {
+            method: 'POST',
+            body: JSON.stringify({
+              company_code: companyCode,
+              location_code: locationCode,
+            }),
           }),
-        }),
-      ]);
+        ]);
 
-      // 1. Update inventory table rows
-      if (stockResult.status === 'fulfilled') {
-        const apiItems = stockResult.value;
-        if (apiItems.length > 0) {
-          setInventoryRows(mapApiItemsToRows(apiItems));
+        // 1. Update inventory table rows from backend response
+        if (stockResult.status === 'fulfilled') {
+          setInventoryRows(mapApiItemsToRows(stockResult.value));
         } else {
-          setInventoryRows(
-            allProducts.map((p) => ({
-              id: p.id,
-              itemCode: String(p.id ?? ''),
-              title: String(p.title ?? ''),
-              brand: String(p.brand ?? '—'),
-              category: String(p.category ?? '—'),
-              warehouse: '—',
-              price: Number(p.price) || 0,
-              stockCount: Math.max(0, Number(p.stockCount) || 0),
-            }))
-          );
+          console.error('Failed to load inventory stock:', stockResult.reason);
+          setInventoryRows([]);
+          showToast('Load Failed', 'Could not fetch inventory stock', 'error');
         }
-      } else {
-        console.error('Failed to load inventory stock:', stockResult.reason);
-        showToast('Load Failed', 'Could not fetch inventory stock', 'error');
-      }
 
-      // 2. Update KPI cards from backend
-      if (cardsResult.status === 'fulfilled') {
-        const raw = cardsResult.value as unknown;
-        const rows = Array.isArray(raw)
-          ? raw
-          : raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown[] }).data)
-            ? (raw as { data: Record<string, unknown>[] }).data
-            : raw && typeof raw === 'object' && Array.isArray((raw as { recordset?: unknown[] }).recordset)
-              ? (raw as { recordset: Record<string, unknown>[] }).recordset
-              : [];
+        // 2. Update KPI cards from backend
+        if (cardsResult.status === 'fulfilled') {
+          const raw = cardsResult.value as unknown;
+          const rows = Array.isArray(raw)
+            ? raw
+            : raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown[] }).data)
+              ? (raw as { data: Record<string, unknown>[] }).data
+              : raw && typeof raw === 'object' && Array.isArray((raw as { recordset?: unknown[] }).recordset)
+                ? (raw as { recordset: Record<string, unknown>[] }).recordset
+                : [];
 
-        const first = (rows[0] ?? {}) as Record<string, unknown>;
-        setCardStats({
-          totalValuation: Number(first.Total_Warehouse_Valuation) || 0,
-          lowStockCount: Number(first.Low_Stock_Alerts) || 0,
-          outStockCount: Number(first.Out_of_Stock_SKUs) || 0,
-        });
-      } else {
-        console.error('Failed to load inventory cards:', cardsResult.reason);
-        setCardStats({ totalValuation: 0, lowStockCount: 0, outStockCount: 0 });
+          const first = (rows[0] ?? {}) as Record<string, unknown>;
+          setCardStats({
+            totalValuation: Number(first.Total_Warehouse_Valuation) || 0,
+            lowStockCount: Number(first.Low_Stock_Alerts) || 0,
+            outStockCount: Number(first.Out_of_Stock_SKUs) || 0,
+          });
+        } else {
+          console.error('Failed to load inventory cards:', cardsResult.reason);
+          setCardStats({ totalValuation: 0, lowStockCount: 0, outStockCount: 0 });
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  }, [companyCode, locationCode, mapApiItemsToRows, allProducts, showToast]);
+    },
+    [companyCode, locationCode, mapApiItemsToRows, showToast]
+  );
 
   useEffect(() => {
-    loadInventoryStock();
-  }, [loadInventoryStock]);
+    loadInventoryStock(stockFilter, search);
+  }, [stockFilter, loadInventoryStock]);
 
-  const visible = inventoryRows.filter((p) => {
-    if (filter === 'low' && p.stockCount >= 10) return false;
-    if (filter === 'out' && p.stockCount > 0) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.brand.toLowerCase().includes(q) ||
-        p.itemCode.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  useEffect(() => {
+    if (!companyCode) return;
+    let active = true;
+    setStockLevelsLoading(true);
+
+    fetchStockLevelMaster(companyCode)
+      .then((list) => {
+        if (active) setStockLevelOptions(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load stock level master:', err);
+      })
+      .finally(() => {
+        if (active) setStockLevelsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [companyCode]);
+
+  const filteredInventory = inventoryRows;
+  const totalPages = Math.max(1, Math.ceil(filteredInventory.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filteredInventory.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
 
   return (
     <div className="space-y-5">
@@ -4050,40 +4039,52 @@ export const AdminInventoryModule: React.FC = () => {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="grid grid-cols-3 lg:flex lg:items-center gap-2 w-full lg:w-auto">
-          {[
-            { id: 'all' as const, label: `All (${inventoryRows.length})` },
-            { id: 'low' as const, label: 'Low Stock (< 10)' },
-            { id: 'out' as const, label: 'Out of Stock' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold text-center leading-tight cursor-pointer ${filter === tab.id
-                ? 'bg-pink-600 text-white'
-                : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-            >
-              {tab.label}
-            </button>
+        <select
+          disabled={stockLevelsLoading && stockLevelOptions.length === 0}
+          value={stockFilter}
+          onChange={(e) => setStockFilter(e.target.value)}
+          className="w-full lg:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-medium cursor-pointer disabled:opacity-60"
+        >
+          <option value="All">All Stock Levels</option>
+          {stockLevelOptions.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
           ))}
-        </div>
+        </select>
 
         <div className="flex items-center gap-2 w-full lg:w-auto">
-          <div className="relative flex-1 lg:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex-1 lg:w-64 flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  setPage(1);
+                  loadInventoryStock(stockFilter, search);
+                }
+              }}
               placeholder="Filter SKU, item, or brand..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs outline-none focus:border-pink-500"
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1);
+                loadInventoryStock(stockFilter, search);
+              }}
+              title="Search Inventory"
+              aria-label="Search Inventory"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
           <button
             type="button"
-            onClick={loadInventoryStock}
+            onClick={() => loadInventoryStock(stockFilter, search)}
             disabled={loading}
             title="Refresh Inventory"
             aria-label="Refresh Inventory"
@@ -4095,55 +4096,64 @@ export const AdminInventoryModule: React.FC = () => {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Product</th>
-                <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Warehouse</th>
-                <th className="py-3 px-4 text-right">Unit Value</th>
-                <th className="py-3 px-4 text-right">Current Stock</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-slate-500">
-                    Loading inventory stock...
-                  </td>
-                </tr>
-              ) : visible.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-slate-500">
-                    All SKUs in this view are adequately stocked.
-                  </td>
-                </tr>
-              ) : (
-                visible.slice(0, 30).map((p) => (
-                  <tr key={p.itemCode} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
-                      <div className="line-clamp-1 max-w-xs">{p.title}</div>
-                      <span className="text-[11px] text-slate-500 font-normal">
-                        {p.brand} · <span className="font-mono">{p.itemCode}</span>
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-slate-500">{p.category}</td>
-                    <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-300">
-                      {p.warehouse}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums font-semibold">
-                      {formatPrice(p.price)}
-                    </td>
-                    <td className="py-3 px-4 text-right tabular-nums font-bold text-slate-900 dark:text-white">
-                      {p.stockCount}
-                    </td>
+        {loading && inventoryRows.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading inventory stock...</span>
+          </div>
+        ) : filteredInventory.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            All SKUs in this view are adequately stocked.
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Product</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Warehouse</th>
+                    <th className="py-3 px-4 text-right">Unit Value</th>
+                    <th className="py-3 px-4 text-right">Current Stock</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                  {paginated.map((p) => (
+                    <tr key={p.itemCode} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
+                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        <div className="line-clamp-1 max-w-xs">{p.title}</div>
+                        <span className="text-[11px] text-slate-500 font-normal">
+                          {p.brand} · <span className="font-mono">{p.itemCode}</span>
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-slate-500">{p.category}</td>
+                      <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-300">
+                        {p.warehouse}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums font-semibold">
+                        {formatPrice(p.price)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums font-bold text-slate-900 dark:text-white">
+                        {p.stockCount}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <TablePagination
+              currentPage={safePage}
+              totalItems={filteredInventory.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              entityLabel="SKUs"
+              showPageSize
+            />
+          </>
+        )}
       </div>
     </div>
   );

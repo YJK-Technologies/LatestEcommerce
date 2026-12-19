@@ -102,6 +102,7 @@ export async function deleteFooterTrustPillarApi(
 
 export interface SearchFooterTrustPillarPayload {
   pillar_description?: string;
+  status?: string;
   company_code: string;
   location_code: string;
 }
@@ -155,6 +156,7 @@ export async function searchFooterTrustPillarsApi(
         requiresAuth: false,
         body: JSON.stringify({
           pillar_description: String(payload.pillar_description ?? '').trim(),
+          status: String(payload.status ?? '').trim(),
           company_code: String(payload.company_code ?? '').trim(),
           location_code: String(payload.location_code ?? '').trim(),
         }),

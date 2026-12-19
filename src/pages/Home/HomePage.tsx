@@ -366,7 +366,7 @@ export const HomePage: React.FC = () => {
           aria-label="Loading banners"
           className="relative overflow-hidden bg-pink-100"
         >
-          <div className="relative h-[440px] sm:h-[500px] lg:h-[560px] w-full animate-pulse">
+          <div className="relative h-[340px] sm:h-[460px] lg:h-[560px] w-full animate-pulse">
             <div className="absolute inset-0 bg-gradient-to-r from-pink-200 via-pink-100 to-rose-100" />
             <div className="relative z-10 h-full max-w-7xl mx-auto px-6 sm:px-12 flex items-center">
               <div className="max-w-2xl w-full text-left space-y-4">
@@ -390,7 +390,7 @@ export const HomePage: React.FC = () => {
       ) : (
         heroBanners.length > 0 && (
           <section className="relative overflow-hidden bg-pink-100">
-            <div className="relative h-[440px] sm:h-[500px] lg:h-[560px] w-full">
+            <div className="relative h-[340px] sm:h-[460px] lg:h-[560px] w-full">
               {heroBanners.map((banner, index) => {
                 const isActive = index === currentSlide;
                 return (
@@ -404,45 +404,45 @@ export const HomePage: React.FC = () => {
                     <img
                       src={banner.image}
                       alt={banner.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-center"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-pink-950/90 via-pink-900/65 to-pink-800/10" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-pink-950/85 via-pink-900/55 to-pink-800/10" />
                     <div className="absolute inset-0 bg-gradient-to-t from-pink-950/75 via-transparent to-pink-900/10" />
 
-                    <div className="absolute inset-0 max-w-7xl mx-auto px-6 sm:px-12 flex items-center">
-                      <div className="max-w-2xl text-left space-y-4">
+                    <div className="absolute inset-0 max-w-7xl mx-auto px-5 sm:px-12 pb-8 sm:pb-0 flex items-center">
+                      <div className="max-w-2xl text-left space-y-2.5 sm:space-y-4">
                         {banner.badge && (
-                          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-pink-100/15 text-pink-100 backdrop-blur-md text-xs font-bold uppercase tracking-widest border border-white/10">
-                            <Sparkles className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-md bg-pink-100/15 text-pink-100 backdrop-blur-md text-[10px] sm:text-xs font-bold uppercase tracking-widest border border-white/10">
+                            <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                             {banner.badge}
                           </span>
                         )}
 
-                        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight font-display text-balance">
+                        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight font-display text-balance">
                           {banner.title}
                         </h1>
 
                         {banner.subtitle && (
-                          <p className="text-sm sm:text-base text-pink-50/90 leading-relaxed max-w-xl">
+                          <p className="text-xs sm:text-base text-pink-50/90 leading-relaxed max-w-xl">
                             {banner.subtitle}
                           </p>
                         )}
 
-                        <div className="pt-2 flex flex-wrap items-center gap-4">
+                        <div className="pt-1.5 sm:pt-2 flex flex-wrap items-center gap-2.5 sm:gap-4">
                           <button
                             onClick={() => {
                               setSelectedCategorySlug(banner.categoryLink);
                               navigate('products');
                             }}
-                            className="px-6 py-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-pink-600/30 flex items-center gap-2 cursor-pointer group"
+                            className="px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-[11px] sm:text-xs uppercase tracking-wider transition-all shadow-lg shadow-pink-600/30 flex items-center gap-2 cursor-pointer group"
                           >
                             <span>{banner.ctaText || 'Shop Now'}</span>
-                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                            <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
                           </button>
 
                           <button
                             onClick={() => navigate('offers')}
-                            className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition-colors backdrop-blur-md border border-white/20 cursor-pointer"
+                            className="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-[11px] sm:text-xs transition-colors backdrop-blur-md border border-white/20 cursor-pointer"
                           >
                             Explore Gala Offers
                           </button>
@@ -455,7 +455,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             {heroBanners.length > 1 && (
-              <div className="absolute bottom-6 right-6 z-20 flex items-center gap-3">
+              <div className="absolute bottom-3 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center gap-3">
                 <div className="flex gap-2">
                   {heroBanners.map((_, i) => (
                     <button

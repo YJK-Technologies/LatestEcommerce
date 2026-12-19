@@ -206,9 +206,10 @@ export const AdminReviewsModule: React.FC = () => {
       </div>
 
       {loading && reviews.length === 0 ? (
-        <div className="bg-white dark:bg-pink-900 rounded-2xl border border-pink-200 dark:border-pink-800 p-10 text-center text-xs text-slate-500">
-          Loading customer reviews...
-        </div>
+        <div className="bg-white dark:bg-pink-900 rounded-2xl border border-pink-200 dark:border-pink-800 p-10 text-center text-xs text-slate-500 p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading customer reviews...</span>
+          </div>
       ) : visible.length === 0 ? (
         <div className="bg-white dark:bg-pink-900 rounded-2xl border border-pink-200 dark:border-pink-800 p-10 text-center text-xs text-slate-500">
           No reviews found in this category.
@@ -2269,7 +2270,7 @@ export const AdminSettingsModule: React.FC = () => {
       <div className="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
       <div className="pb-3 border-b border-pink-100 dark:border-slate-800 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Sliders className="w-4 h-4 text-indigo-600 shrink-0" />
+          <Sliders className="w-4 h-4 text-pink-600 shrink-0" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Global Store Configuration & Checkout Rules
           </h3>
@@ -2283,7 +2284,7 @@ export const AdminSettingsModule: React.FC = () => {
           }}
           title="Refresh Store Settings"
           aria-label="Refresh Store Settings"
-          className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+          className="p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 disabled:opacity-50 cursor-pointer shrink-0"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading || mappingsLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -2495,7 +2496,7 @@ export const AdminSettingsModule: React.FC = () => {
       <div className="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
         <div className="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <QrCode className="w-4 h-4 text-indigo-600" />
+            <QrCode className="w-4 h-4 text-pink-600" />
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Checkout Payment QR Code
@@ -2526,7 +2527,7 @@ export const AdminSettingsModule: React.FC = () => {
               </button>
             </div>
 
-            <label className="w-full py-2.5 px-4 rounded-xl border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+            <label className="px-6 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white font-bold flex items-center gap-2 cursor-pointer font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors">
               <Upload className="w-4 h-4" />
               <span>Replace QR Code Image</span>
               <input
@@ -2539,9 +2540,9 @@ export const AdminSettingsModule: React.FC = () => {
             </label>
           </div>
         ) : (
-          <label className="aspect-square w-full max-w-[360px] mx-auto rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-500 flex flex-col items-center justify-center gap-2 p-6 text-center cursor-pointer transition-colors">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Upload className="w-6 h-6" />
+          <label className="aspect-square w-full max-w-[360px] mx-auto rounded-2xl border-2 border-dashed border-slate-300 dark:border-pink-700 bg-pink-50 dark:bg-pink-800/50 hover:border-pink-500 flex flex-col items-center justify-center gap-2 p-6 text-center cursor-pointer transition-colors">
+            <div className="w-12 h-12 rounded-2xl bg-pink-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <Upload className="w-6 h-6 text-pink-600" />
             </div>
             <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
               Upload Payment QR Code
@@ -2575,7 +2576,7 @@ export const AdminNotificationsModule: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
 
   const [notificationTypeOptions, setNotificationTypeOptions] = useState<AttributeOption[]>([]);
   const [typesLoading, setTypesLoading] = useState(false);
@@ -2787,11 +2788,12 @@ export const AdminNotificationsModule: React.FC = () => {
     );
   });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / safePageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedItems = filtered.slice(
-    (safeCurrentPage - 1) * pageSize,
-    safeCurrentPage * pageSize
+    (safeCurrentPage - 1) * safePageSize,
+    safeCurrentPage * safePageSize
   );
 
   return (
@@ -2832,110 +2834,109 @@ export const AdminNotificationsModule: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Code & ID</th>
-                <th className="py-3 px-4">Title & Message</th>
-                <th className="py-3 px-4">Type</th>
-                <th className="py-3 px-4">Route Link</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    Loading notifications...
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    No notification templates found. Click &quot;Add Notification&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                paginatedItems.map((item) => (
-                  <tr
-                    key={item.notification_master_id}
-                    className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
-                  >
-                    <td className="py-3 px-4">
-                      <div className="font-mono font-bold text-pink-600 dark:text-pink-400">
-                        {item.notification_code}
-                      </div>
-                      <div className="text-[10px] font-mono text-slate-400">
-                        {item.notification_master_id}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 max-w-sm">
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {item.notification_title}
-                      </div>
-                      <div className="text-[11px] text-slate-500 line-clamp-2">
-                        {item.notification_message}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px] uppercase">
-                        {item.notification_type}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
-                      {item.target_route_link || '—'}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          item.status === 'Active'
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
-                            : 'bg-pink-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingId === item.notification_master_id}
-                          onClick={() => handleDelete(item.notification_master_id)}
-                          className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>
-                            {deletingId === item.notification_master_id ? 'Deleting...' : 'Delete'}
-                          </span>
-                        </button>
-                      </div>
-                    </td>
+        {isLoading && items.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading notifications...</span>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No notification templates found. Click &quot;Add Notification&quot; to create one.
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Code & ID</th>
+                    <th className="py-3 px-4">Title & Message</th>
+                    <th className="py-3 px-4">Type</th>
+                    <th className="py-3 px-4">Route Link</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                  {paginatedItems.map((item) => (
+                    <tr
+                      key={item.notification_master_id}
+                      className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-3 px-4">
+                        <div className="font-mono font-bold text-pink-600 dark:text-pink-400">
+                          {item.notification_code}
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-400">
+                          {item.notification_master_id}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 max-w-sm">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {item.notification_title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 line-clamp-2">
+                          {item.notification_message}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded bg-pink-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px] uppercase">
+                          {item.notification_type}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
+                        {item.target_route_link || '—'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            item.status === 'Active'
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
+                              : 'bg-pink-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === item.notification_master_id}
+                            onClick={() => handleDelete(item.notification_master_id)}
+                            className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>
+                              {deletingId === item.notification_master_id ? 'Deleting...' : 'Delete'}
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-        {!isLoading && filtered.length > 0 && (
-          <TablePagination
-            currentPage={safeCurrentPage}
-            totalItems={filtered.length}
-            pageSize={pageSize}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={setPageSize}
-          />
+            <TablePagination
+              currentPage={safeCurrentPage}
+              totalItems={filtered.length}
+              pageSize={safePageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              entityLabel="notifications"
+              showPageSize
+            />
+          </>
         )}
       </div>
 
@@ -3131,7 +3132,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -3290,11 +3291,12 @@ export const AdminServiceablePincodesModule: React.FC = () => {
     );
   });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / safePageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedItems = filtered.slice(
-    (safeCurrentPage - 1) * pageSize,
-    safeCurrentPage * pageSize
+    (safeCurrentPage - 1) * safePageSize,
+    safeCurrentPage * safePageSize
   );
 
   const renderBadge = (enabled: boolean) => (
@@ -3347,85 +3349,84 @@ export const AdminServiceablePincodesModule: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Pincode</th>
-                <th className="py-3 px-4">City & State</th>
-                <th className="py-3 px-4">Express Air</th>
-                <th className="py-3 px-4">White Glove</th>
-                <th className="py-3 px-4">COD</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    Loading serviceable pincodes...
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500">
-                    No serviceable pincodes found. Click &quot;Add Pincode&quot; to create one.
-                  </td>
-                </tr>
-              ) : (
-                paginatedItems.map((item) => (
-                  <tr
-                    key={item.pincode_id}
-                    className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
-                  >
-                    <td className="py-3 px-4 font-mono font-bold text-pink-600 dark:text-pink-400">
-                      {item.pincode}
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        {item.city_name}
-                      </div>
-                      <div className="text-[11px] text-slate-500">{item.state_name}</div>
-                    </td>
-                    <td className="py-3 px-4">{renderBadge(item.express_air_available)}</td>
-                    <td className="py-3 px-4">{renderBadge(item.white_glove_available)}</td>
-                    <td className="py-3 px-4">{renderBadge(item.cod_available)}</td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingId === item.pincode_id}
-                          onClick={() => handleDelete(item)}
-                          className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{deletingId === item.pincode_id ? 'Deleting...' : 'Delete'}</span>
-                        </button>
-                      </div>
-                    </td>
+        {isLoading && items.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading serviceable pincodes...</span>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            No serviceable pincodes found. Click &quot;Add Pincode&quot; to create one.
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-pink-200 dark:border-slate-800 bg-pink-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4">Pincode</th>
+                    <th className="py-3 px-4">City & State</th>
+                    <th className="py-3 px-4">Express Air</th>
+                    <th className="py-3 px-4">White Glove</th>
+                    <th className="py-3 px-4">COD</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
+                  {paginatedItems.map((item) => (
+                    <tr
+                      key={item.pincode_id}
+                      className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30"
+                    >
+                      <td className="py-3 px-4 font-mono font-bold text-pink-600 dark:text-pink-400">
+                        {item.pincode}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {item.city_name}
+                        </div>
+                        <div className="text-[11px] text-slate-500">{item.state_name}</div>
+                      </td>
+                      <td className="py-3 px-4">{renderBadge(item.express_air_available)}</td>
+                      <td className="py-3 px-4">{renderBadge(item.white_glove_available)}</td>
+                      <td className="py-3 px-4">{renderBadge(item.cod_available)}</td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingId === item.pincode_id}
+                            onClick={() => handleDelete(item)}
+                            className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{deletingId === item.pincode_id ? 'Deleting...' : 'Delete'}</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-        {!isLoading && filtered.length > 0 && (
-          <TablePagination
-            currentPage={safeCurrentPage}
-            totalItems={filtered.length}
-            pageSize={pageSize}
-            onPageChange={setCurrentPage}
-            onPageSizeChange={setPageSize}
-          />
+            <TablePagination
+              currentPage={safeCurrentPage}
+              totalItems={filtered.length}
+              pageSize={safePageSize}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={setPageSize}
+              entityLabel="pincodes"
+              showPageSize
+            />
+          </>
         )}
       </div>
 
@@ -3942,8 +3943,9 @@ export const AdminAnnouncementBarModule: React.FC = () => {
       {/* Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            Loading announcement bar entries...
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading announcement bar entries...</span>
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">
@@ -4568,8 +4570,9 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
       {/* Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            Loading footer menu sections...
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading footer menu sections...</span>
           </div>
         ) : filteredSections.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">
@@ -5155,8 +5158,9 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
       {/* Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            Loading footer menu items...
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading footer menu items...</span>
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">
@@ -5817,8 +5821,9 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
       {/* Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden">
         {loading && pillars.length === 0 ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            Loading footer trust pillars...
+          <div className="p-10 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
+            <span>Loading footer trust pillars...</span>
           </div>
         ) : filteredPillars.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">

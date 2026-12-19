@@ -356,15 +356,13 @@ export const AdminReturnsModule: React.FC = () => {
     (storeSettings as { userCompanyCode?: string; companyCode?: string; company_code?: string })
       .userCompanyCode ||
     (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { company_code?: string }).company_code;
 
   const locationCode =
     (storeSettings as { userLocationCode?: string; locationCode?: string; location_code?: string })
       .userLocationCode ||
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { location_code?: string }).location_code;
 
   const [requests, setRequests] = useState<ReturnRequestRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -5375,12 +5373,10 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
 
   const companyCode =
     (storeSettings as { companyCode?: string; company_code?: string }).companyCode ||
-    (storeSettings as { companyCode?: string; company_code?: string }).company_code ||
-    'YJKT';
+    (storeSettings as { companyCode?: string; company_code?: string }).company_code;
   const locationCode =
     (storeSettings as { locationCode?: string; location_code?: string }).locationCode ||
-    (storeSettings as { locationCode?: string; location_code?: string }).location_code ||
-    'PON001';
+    (storeSettings as { locationCode?: string; location_code?: string }).location_code;
 
   const [pillars, setPillars] = useState<FooterTrustPillarItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

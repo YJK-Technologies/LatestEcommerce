@@ -548,8 +548,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Hydrate store settings + INSERT_CONFIG from SQL Server on app startup
   useEffect(() => {
     let active = true;
-    const initCompany = INSERT_CONFIG.company_code || 'YJKT';
-    const initLocation = INSERT_CONFIG.location_code || 'PON001';
+    const initCompany = INSERT_CONFIG.company_code;
+    const initLocation = INSERT_CONFIG.location_code;
 
     getStoreSettingsApi(initCompany, initLocation)
       .then((saved) => {
@@ -1068,6 +1068,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     size?: string,
     storage?: string
   ) => {
+    if (!isAuthenticated || !authUser?.id) {
+      setQuickViewProduct(null);
+      showToast('Sign In Required', 'Please sign in to add items to your cart', 'info');
+      navigate('auth', { mode: 'signin' });
+      return;
+    }
+
     const finalColor = color || product.colors?.[0]?.name || '';
     const finalSize = size || product.sizes?.[0] || '';
     const finalStorage = storage || product.storage?.[0] || '';
@@ -1080,74 +1087,41 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (item.selectedStorage || '') === finalStorage
     );
 
-    if (isAuthenticated && authUser?.id) {
-      try {
-        if (existing?.cartItemId) {
-          await updateCartItemApi({
-            cart_item_id: existing.cartItemId,
-            user_id: authUser.id,
-            product_id: product.id,
-            product_quantity: existing.quantity + quantity,
-            selected_color: finalColor,
-            selected_size: finalSize,
-            selected_storage: finalStorage,
-            is_saved_for_later: 0,
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-            modified_by: authUser.id,
-          });
-        } else {
-          await insertCartItemApi({
-            user_id: authUser.id,
-            product_id: product.id,
-            product_quantity: quantity,
-            selected_color: finalColor,
-            selected_size: finalSize,
-            selected_storage: finalStorage,
-            is_saved_for_later: 0,
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-            created_by: authUser.id,
-          });
-        }
-        await loadUserCart();
-        showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
-        return;
-      } catch (err) {
-        console.error('Error saving cart item:', err);
-        showToast('Cart Error', 'Could not save item to your cart', 'error');
-        return;
+    try {
+      if (existing?.cartItemId) {
+        await updateCartItemApi({
+          cart_item_id: existing.cartItemId,
+          user_id: authUser.id,
+          product_id: product.id,
+          product_quantity: existing.quantity + quantity,
+          selected_color: finalColor,
+          selected_size: finalSize,
+          selected_storage: finalStorage,
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          modified_by: authUser.id,
+        });
+      } else {
+        await insertCartItemApi({
+          user_id: authUser.id,
+          product_id: product.id,
+          product_quantity: quantity,
+          selected_color: finalColor,
+          selected_size: finalSize,
+          selected_storage: finalStorage,
+          is_saved_for_later: 0,
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+          created_by: authUser.id,
+        });
       }
+      await loadUserCart();
+      showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
+    } catch (err) {
+      console.error('Error saving cart item:', err);
+      showToast('Cart Error', 'Could not save item to your cart', 'error');
     }
-
-    setCart((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) =>
-          item.product.id === product.id &&
-          (item.selectedColor || '') === finalColor &&
-          (item.selectedSize || '') === finalSize &&
-          (item.selectedStorage || '') === finalStorage
-      );
-      if (existingIndex > -1) {
-        const updated = [...prev];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + quantity,
-        };
-        return updated;
-      }
-      return [
-        ...prev,
-        {
-          product,
-          quantity,
-          selectedColor: finalColor || undefined,
-          selectedSize: finalSize || undefined,
-          selectedStorage: finalStorage || undefined,
-        },
-      ];
-    });
-    showToast('Added to Cart', `${product.title.slice(0, 32)}... added to your bag`, 'success');
   };
 
   const removeFromCart = async (productId: string) => {
@@ -1426,42 +1400,47 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [isAuthenticated, authUser?.id, activeCompanyCode, activeLocationCode]);
 
   const toggleWishlist = async (product: Product) => {
+    if (!isAuthenticated || !authUser?.id) {
+      setQuickViewProduct(null);
+      showToast('Sign In Required', 'Please sign in to save items to your wishlist', 'info');
+      navigate('auth', { mode: 'signin' });
+      return;
+    }
+
     const prodKey = String(product.id).trim().toLowerCase();
     const exists = wishlist.some((p) => String(p.id).trim().toLowerCase() === prodKey);
 
     if (exists) {
-      if (isAuthenticated && authUser?.id) {
-        let targetWishlistId = wishlistIdMap[prodKey];
+      let targetWishlistId = wishlistIdMap[prodKey];
 
-        // If item was just added and wishlist_id isn't cached yet, fetch it once
-        if (!targetWishlistId) {
-          const latest = await fetchWishlistItemsApi({
-            user_id: authUser.id,
-            Type: 'WISHLIST',
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-          });
-          if (latest.success) {
-            const matchedRow = latest.rows.find(
-              (r) => String(r.product_id || r.Item_code || '').trim().toLowerCase() === prodKey
-            );
-            targetWishlistId = Number(matchedRow?.wishlist_id ?? matchedRow?.Wishlist_id ?? 0);
-          }
+      // If item was just added and wishlist_id isn't cached yet, fetch it once
+      if (!targetWishlistId) {
+        const latest = await fetchWishlistItemsApi({
+          user_id: authUser.id,
+          Type: 'WISHLIST',
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
+        if (latest.success) {
+          const matchedRow = latest.rows.find(
+            (r) => String(r.product_id || r.Item_code || '').trim().toLowerCase() === prodKey
+          );
+          targetWishlistId = Number(matchedRow?.wishlist_id ?? matchedRow?.Wishlist_id ?? 0);
         }
+      }
 
-        if (targetWishlistId > 0) {
-          const delRes = await deleteWishlistItemApi({
-            wishlist_id: targetWishlistId,
-            user_id: authUser.id,
-            Type: 'WISHLIST',
-            company_code: activeCompanyCode,
-            location_code: activeLocationCode,
-          });
+      if (targetWishlistId > 0) {
+        const delRes = await deleteWishlistItemApi({
+          wishlist_id: targetWishlistId,
+          user_id: authUser.id,
+          Type: 'WISHLIST',
+          company_code: activeCompanyCode,
+          location_code: activeLocationCode,
+        });
 
-          if (!delRes.success) {
-            showToast('Remove Failed', delRes.message || 'Could not remove from wishlist', 'error');
-            return;
-          }
+        if (!delRes.success) {
+          showToast('Remove Failed', delRes.message || 'Could not remove from wishlist', 'error');
+          return;
         }
       }
 
@@ -1477,7 +1456,22 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    setWishlist((prev) => [...prev, product]);
+    const addRes = await insertWishlistItemApi({
+      product_id: product.id,
+      user_id: authUser.id,
+      Type: 'WISHLIST',
+      added_price: product.price,
+      company_code: activeCompanyCode,
+      location_code: activeLocationCode,
+      created_by: authUser.id,
+    });
+
+    if (!addRes.success) {
+      showToast('Wishlist Error', addRes.message || 'Could not save to wishlist', 'error');
+      return;
+    }
+
+    await refreshWishlist();
     showToast('Saved to Wishlist', product.title.slice(0, 30) + '...', 'success');
   };
 

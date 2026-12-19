@@ -3,7 +3,13 @@ import React, { useState, useEffect } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { INSERT_CONFIG } from '../../config/insertConfig';
 import { getStoreSettingsApi } from '../../services/storeSettingsService';
-import {sendPhoneOtpApi,verifyPhoneOtpApi,forgotPasswordSendOtpApi,forgotPasswordVerifyOtpApi,forgotPasswordResetApi,} from '../../services/authService';
+import {
+  sendPhoneOtpApi,
+  verifyPhoneOtpApi,
+  forgotPasswordSendOtpApi,
+  forgotPasswordVerifyOtpApi,
+  forgotPasswordResetApi,
+} from '../../services/authService';
 import { Mail, Lock, User, Phone, ArrowRight, KeyRound, Eye, EyeOff, X, Check } from 'lucide-react';
 
 const REGISTER_DEFAULTS = {
@@ -332,12 +338,12 @@ export const AuthPage: React.FC = () => {
   const displayBrand = brandName || 'Store';
 
   return (
-    <div className="min-h-[82vh] flex items-center justify-center px-3 sm:px-6 py-6 sm:py-12 bg-slate-50 dark:bg-slate-950">
-      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl sm:shadow-2xl overflow-hidden">
+    <div className="min-h-[82vh] flex items-center justify-center px-3 sm:px-6 py-6 sm:py-12 bg-pink-50 dark:bg-slate-950">
+      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-pink-200 dark:border-slate-800 shadow-xl sm:shadow-2xl overflow-hidden">
         {/* Right Auth Forms Panel */}
         <div className="order-1 lg:order-2 lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-center min-w-0">
           {/* Mobile Brand Header */}
-          <div className="flex lg:hidden flex-col items-center justify-center mb-5 pb-4 border-b border-slate-100 dark:border-slate-800 text-center">
+          <div className="flex lg:hidden flex-col items-center justify-center mb-5 pb-4 border-b border-pink-100 dark:border-slate-800 text-center">
             {brandLogo ? (
               <img
                 src={brandLogo}
@@ -345,7 +351,7 @@ export const AuthPage: React.FC = () => {
                 className="w-12 h-12 rounded-xl object-contain bg-white p-1 shadow-sm mb-2"
               />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-sm mb-2">
+              <div className="w-12 h-12 rounded-xl bg-pink-600 text-white flex items-center justify-center font-bold text-xl shadow-sm mb-2">
                 {displayBrand.charAt(0).toUpperCase()}
               </div>
             )}
@@ -355,7 +361,7 @@ export const AuthPage: React.FC = () => {
           </div>
 
           {/* Mode Switcher Tabs */}
-          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-5 sm:mb-6 text-[11px] sm:text-xs font-bold">
+          <div className="grid grid-cols-3 gap-1 p-1 bg-pink-100 dark:bg-slate-800 rounded-xl mb-5 sm:mb-6 text-[11px] sm:text-xs font-bold">
             <button
               type="button"
               onClick={() => {
@@ -411,8 +417,7 @@ export const AuthPage: React.FC = () => {
             <form onSubmit={handleSignInSubmit} className="space-y-4 text-xs">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
-                  Sign In 
-                  {/* to {displayBrand} */}
+                  Sign In
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Enter your registered Email ID and Password.
@@ -432,7 +437,7 @@ export const AuthPage: React.FC = () => {
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
                     placeholder="Enter your email address"
-                    className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                    className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -445,7 +450,7 @@ export const AuthPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={openForgotModal}
-                    className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-semibold shrink-0"
+                    className="text-pink-600 dark:text-pink-400 hover:underline cursor-pointer font-semibold shrink-0"
                   >
                     Forgot Password?
                   </button>
@@ -459,7 +464,7 @@ export const AuthPage: React.FC = () => {
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                    className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -475,7 +480,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSigningIn}
-                className="w-full py-3 sm:py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 sm:py-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>{isSigningIn ? 'Signing In...' : 'Sign In Securely'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -486,7 +491,7 @@ export const AuthPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setMode('signup')}
-                  className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"
+                  className="text-pink-600 dark:text-pink-400 font-bold hover:underline cursor-pointer"
                 >
                   Create a 1st-Time Account
                 </button>
@@ -500,8 +505,6 @@ export const AuthPage: React.FC = () => {
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-display">
                   Create Your Account
-                  {/* {displayBrand} */}
-                   
                 </h2>
                 <p className="text-slate-500 mt-0.5">
                   Register as a new shopper to get started.
@@ -521,7 +524,7 @@ export const AuthPage: React.FC = () => {
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                    className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -540,7 +543,7 @@ export const AuthPage: React.FC = () => {
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="name@domain.com"
-                      className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                      className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -558,7 +561,7 @@ export const AuthPage: React.FC = () => {
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                      className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 disabled:opacity-60"
                     />
                   </div>
                 </div>
@@ -577,7 +580,7 @@ export const AuthPage: React.FC = () => {
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="Choose a secure password"
-                    className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                    className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500 disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -593,7 +596,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSigningUp}
-                className="w-full py-3 sm:py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 sm:py-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>{isSigningUp ? 'Creating Account...' : 'Create Account & Continue'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -626,7 +629,7 @@ export const AuthPage: React.FC = () => {
                         setOtpCode('');
                         setErrorMsg('');
                       }}
-                      className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
+                      className="text-pink-600 dark:text-pink-400 hover:underline font-semibold cursor-pointer"
                     >
                       Change Number
                     </button>
@@ -641,7 +644,7 @@ export const AuthPage: React.FC = () => {
                     placeholder="+91 98765 43210"
                     value={otpPhone}
                     onChange={(e) => setOtpPhone(e.target.value)}
-                    className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white disabled:opacity-60"
+                    className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm sm:text-xs text-slate-900 dark:text-white disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -662,7 +665,7 @@ export const AuthPage: React.FC = () => {
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="1234"
-                      className="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white font-mono tracking-widest text-sm"
+                      className="w-full min-w-0 bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white font-mono tracking-widest text-sm"
                     />
                   </div>
                 </div>
@@ -671,7 +674,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSendingOtp || isVerifyingOtp}
-                className="w-full py-3 sm:py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer"
+                className="w-full py-3 sm:py-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer"
               >
                 {otpSent
                   ? isVerifyingOtp
@@ -686,7 +689,7 @@ export const AuthPage: React.FC = () => {
         </div>
 
         {/* Left Brand Panel: Centered Logo + Company Name Only */}
-        <div className="hidden lg:flex order-2 lg:order-1 lg:col-span-5 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-10 flex-col items-center justify-center text-center relative overflow-hidden min-w-0">
+        <div className="hidden lg:flex order-2 lg:order-1 lg:col-span-5 bg-gradient-to-br from-slate-950 via-pink-950 to-slate-900 text-white p-10 flex-col items-center justify-center text-center relative overflow-hidden min-w-0">
           <div className="relative z-10 flex flex-col items-center justify-center gap-4">
             {brandLogo ? (
               <img
@@ -695,7 +698,7 @@ export const AuthPage: React.FC = () => {
                 className="w-24 h-24 rounded-2xl object-contain bg-white p-2.5 shadow-xl"
               />
             ) : (
-              <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-indigo-900 via-indigo-700 to-indigo-500 text-white flex items-center justify-center font-extrabold text-4xl shadow-xl">
+              <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-pink-900 via-pink-700 to-pink-500 text-white flex items-center justify-center font-extrabold text-4xl shadow-xl">
                 {displayBrand.charAt(0).toUpperCase()}
               </div>
             )}
@@ -705,9 +708,10 @@ export const AuthPage: React.FC = () => {
           </div>
         </div>
       </div>
+
       {isForgotOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 p-6 space-y-5">
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -721,7 +725,7 @@ export const AuthPage: React.FC = () => {
               <button
                 type="button"
                 onClick={closeForgotModal}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-pink-100 dark:hover:bg-slate-800 cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -737,8 +741,8 @@ export const AuthPage: React.FC = () => {
                       fpStep > step
                         ? 'bg-emerald-600 text-white'
                         : fpStep === step
-                          ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-950/60'
-                          : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                          ? 'bg-pink-600 text-white ring-4 ring-pink-100 dark:ring-pink-950/60'
+                          : 'bg-pink-100 dark:bg-slate-800 text-slate-500'
                     }`}
                   >
                     {fpStep > step ? <Check className="w-4 h-4" /> : step}
@@ -746,7 +750,7 @@ export const AuthPage: React.FC = () => {
                   {idx < 2 && (
                     <div
                       className={`flex-1 h-0.5 mx-2 ${
-                        fpStep > step ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'
+                        fpStep > step ? 'bg-emerald-500' : 'bg-pink-100 dark:bg-slate-800'
                       }`}
                     />
                   )}
@@ -776,14 +780,14 @@ export const AuthPage: React.FC = () => {
                       value={fpEmail}
                       onChange={(e) => setFpEmail(e.target.value)}
                       placeholder="name@domain.com"
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
                   disabled={fpLoading}
-                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider cursor-pointer"
                 >
                   {fpLoading ? 'Sending Code...' : 'Send Reset Code'}
                 </button>
@@ -793,7 +797,7 @@ export const AuthPage: React.FC = () => {
             {/* Step 2: Verify OTP */}
             {fpStep === 2 && (
               <form onSubmit={handleFpVerifyOtp} className="space-y-4 text-xs">
-                <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium">
+                <div className="p-3 rounded-xl bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 font-medium">
                   We sent a 4-digit code to <strong>{fpEmail}</strong>
                 </div>
                 <div>
@@ -809,13 +813,13 @@ export const AuthPage: React.FC = () => {
                     value={fpOtp}
                     onChange={(e) => setFpOtp(e.target.value.replace(/\D/g, ''))}
                     placeholder="0 0 0 0"
-                    className="w-full text-center font-mono text-lg tracking-[0.5em] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full text-center font-mono text-lg tracking-[0.5em] bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={fpLoading}
-                  className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-bold uppercase tracking-wider cursor-pointer"
                 >
                   {fpLoading ? 'Verifying...' : 'Verify Code'}
                 </button>
@@ -826,7 +830,7 @@ export const AuthPage: React.FC = () => {
                     setFpOtp('');
                     setFpError('');
                   }}
-                  className="w-full text-center text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                  className="w-full text-center text-pink-600 dark:text-pink-400 font-semibold hover:underline cursor-pointer"
                 >
                   ← Back to Email
                 </button>
@@ -847,7 +851,7 @@ export const AuthPage: React.FC = () => {
                     value={fpNewPassword}
                     onChange={(e) => setFpNewPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
                   />
                 </div>
                 <div>
@@ -861,7 +865,7 @@ export const AuthPage: React.FC = () => {
                     value={fpConfirmPassword}
                     onChange={(e) => setFpConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
                   />
                 </div>
                 <button

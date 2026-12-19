@@ -39,10 +39,10 @@ export const QuickViewModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden relative my-8">
+      <div className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 overflow-hidden relative my-8">
         <button
           onClick={() => setQuickViewProduct(null)}
-          className="absolute top-4 right-4 z-20 p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+          className="absolute top-4 right-4 z-20 p-2 rounded-full bg-pink-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
@@ -50,7 +50,7 @@ export const QuickViewModal: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2">
           {/* Gallery Column */}
-          <div className="p-6 bg-slate-50 dark:bg-slate-800/40 flex flex-col justify-between">
+          <div className="p-6 bg-pink-50 dark:bg-slate-800/40 flex flex-col justify-between">
             <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden shadow-inner mb-4">
               <ProductImage
                 src={images[activeImageIndex] || quickViewProduct.image}
@@ -68,7 +68,7 @@ export const QuickViewModal: React.FC = () => {
                     onClick={() => setActiveImageIndex(idx)}
                     className={`w-16 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
                       activeImageIndex === idx
-                        ? 'border-indigo-600 scale-105'
+                        ? 'border-pink-600 scale-105'
                         : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
@@ -82,7 +82,7 @@ export const QuickViewModal: React.FC = () => {
           {/* Product Info Column */}
           <div className="p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">
+              <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400 mb-1">
                 <span>{quickViewProduct.brand}</span>
                 <span className="text-slate-400 font-normal">{quickViewProduct.subcategory}</span>
               </div>
@@ -106,7 +106,7 @@ export const QuickViewModal: React.FC = () => {
               </div>
 
               {/* Pricing */}
-              <div className="flex items-baseline gap-3 mt-4 py-3 border-y border-slate-100 dark:border-slate-800">
+              <div className="flex items-baseline gap-3 mt-4 py-3 border-y border-pink-100 dark:border-slate-800">
                 <span className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
                   {formatPrice(quickViewProduct.price)}
                 </span>
@@ -135,8 +135,8 @@ export const QuickViewModal: React.FC = () => {
                         onClick={() => setSelectedColor(c.name)}
                         className={`w-7 h-7 rounded-full border-2 transition-transform cursor-pointer flex items-center justify-center ${
                           selectedColor === c.name
-                            ? 'border-indigo-600 scale-110 shadow-xs'
-                            : 'border-slate-300 dark:border-slate-700 hover:scale-105'
+                            ? 'border-pink-600 scale-110 shadow-xs'
+                            : 'border-pink-200 dark:border-slate-700 hover:scale-105'
                         }`}
                         style={{ backgroundColor: c.hex }}
                         title={c.name}
@@ -163,8 +163,8 @@ export const QuickViewModal: React.FC = () => {
                         onClick={() => setSelectedStorage(st)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                           selectedStorage === st
-                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                            ? 'border-pink-600 bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400'
+                            : 'border-pink-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {st}
@@ -187,8 +187,8 @@ export const QuickViewModal: React.FC = () => {
                         onClick={() => setSelectedSize(sz)}
                         className={`w-9 h-9 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center ${
                           selectedSize === sz
-                            ? 'border-indigo-600 bg-indigo-600 text-white'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                            ? 'border-pink-600 bg-pink-600 text-white'
+                            : 'border-pink-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {sz}
@@ -203,10 +203,10 @@ export const QuickViewModal: React.FC = () => {
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Quantity
                 </span>
-                <div className="flex items-center border border-slate-300 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800">
+                <div className="flex items-center border border-pink-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800">
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                    className="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer"
                   >
                     -
                   </button>
@@ -215,7 +215,7 @@ export const QuickViewModal: React.FC = () => {
                   </span>
                   <button
                     onClick={() => setQuantity(quantity + 1)}
-                    className="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                    className="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer"
                   >
                     +
                   </button>
@@ -224,7 +224,7 @@ export const QuickViewModal: React.FC = () => {
             </div>
 
             {/* CTAs */}
-            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="mt-6 pt-4 border-t border-pink-100 dark:border-slate-800 space-y-2">
               <div className="flex gap-3">
                 <button
                   onClick={() => {
@@ -237,7 +237,7 @@ export const QuickViewModal: React.FC = () => {
                     );
                     setQuickViewProduct(null);
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
+                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   Add {quantity} to Cart · {formatPrice(quickViewProduct.price * quantity)}
@@ -248,7 +248,7 @@ export const QuickViewModal: React.FC = () => {
                   className={`p-3 rounded-xl border transition-colors cursor-pointer ${
                     isFavorited
                       ? 'border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950/40'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-rose-500'
+                      : 'border-pink-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-rose-500'
                   }`}
                   title="Wishlist"
                 >
@@ -262,7 +262,7 @@ export const QuickViewModal: React.FC = () => {
                   setQuickViewProduct(null);
                   navigate('product-detail', { id });
                 }}
-                className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 py-1 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-pink-600 dark:hover:text-pink-400 py-1 transition-colors cursor-pointer"
               >
                 <span>View Full Specifications & Customer Reviews</span>
                 <ArrowRight className="w-3.5 h-3.5" />

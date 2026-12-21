@@ -1024,7 +1024,7 @@ export const Header: React.FC = () => {
                         </div>
                       </button>
 
-                      <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-pink-200 dark:border-slate-800">
+                      { /* <ul className="text-xs space-y-1 text-slate-500 dark:text-slate-400 pl-2 border-l border-pink-200 dark:border-slate-800">
                         {cat.subcategories.slice(0, 4).map((sub, i) => (
                           <li key={i}>
                             <button
@@ -1040,7 +1040,7 @@ export const Header: React.FC = () => {
                             </button>
                           </li>
                         ))}
-                      </ul>
+                      </ul> */}
                     </div>
                   ))}
               </div>

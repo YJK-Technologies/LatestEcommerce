@@ -6384,39 +6384,46 @@ const validCouponDropdown = async (req, res) => {
 };
 
 const searchAnnouncement = async (req, res) => {
-  const { announcement_message, company_code, location_code } = req.body;
+  const {
+    announcement_message = "",
+    status = "",
+    company_code,
+    location_code,
+  } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "SC")
-      .input("announcement_message", sql.NVarChar, announcement_message)
+      .input("announcement_message", sql.NVarChar, String(announcement_message || "").trim())
+      .input("status", sql.NVarChar, String(status || "").trim())
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, 0, '', @announcement_message, '', '', '', '', '', 0, NULL, NULL, '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC [dbo].[sp_Ecommerce_Announcement_Bar] @mode, 0, '', @announcement_message, '', '', '', '', '', 0, NULL, NULL, @status, @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
-    console.error("Error during announcementBarGetAll:", err);
+    console.error("Error during searchAnnouncement:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
 
 const searchFooterMenuSection = async (req, res) => {
-  const { section_title, company_code, location_code } = req.body;
+  const { section_title = "", status = "", company_code, location_code } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "SC")
-      .input("section_title", sql.NVarChar, section_title)
+      .input("section_title", sql.NVarChar, String(section_title || "").trim())
+      .input("status", sql.NVarChar, String(status || "").trim())
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, 0, @section_title, 0, '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Section] @mode, 0, @section_title, 0, @status, @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
-    console.error("Error during footerMenuSectionGetAll:", err);
+    console.error("Error during searchFooterMenuSection:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };
@@ -6458,20 +6465,28 @@ const getNavigationType = async (req, res) => {
 };
 
 const searchFooterMenuItem = async (req, res) => {
-  const { company_code, location_code, item_text } = req.body;
+  const {
+    company_code,
+    location_code,
+    item_text = "",
+    section_id = 0,
+    status = "",
+  } = req.body;
 
   try {
     const pool = await sql.connect(dbConfig);
     const result = await pool.request()
       .input("mode", sql.NVarChar, "SC")
-      .input("item_text", sql.NVarChar, item_text)
+      .input("section_id", sql.Int, Number(section_id) || 0)
+      .input("item_text", sql.NVarChar, String(item_text || "").trim())
+      .input("status", sql.NVarChar, String(status || "").trim())
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
-      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, 0, @item_text, '', '', '', '', '', 0, '', '', @company_code, @location_code, '', NULL, '', NULL`);
+      .query(`EXEC [dbo].[sp_Ecommerce_Footer_Menu_Items] @mode, 0, @section_id, @item_text, '', '', '', '', '', 0, '', @status, @company_code, @location_code, '', NULL, '', NULL`);
 
     res.status(200).json({ success: true, data: result.recordset || [] });
   } catch (err) {
-    console.error("Error during footerMenuItemGetAll:", err);
+    console.error("Error during searchFooterMenuItem:", err);
     res.status(500).json({ message: err.message || "Internal Server Error" });
   }
 };

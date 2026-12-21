@@ -774,7 +774,6 @@ export const AdminReturnsModule: React.FC = () => {
                               className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              <span>Review</span>
                             </button>
                             <button
                               type="button"
@@ -1367,7 +1366,6 @@ export const AdminPaymentsModule: React.FC = () => {
                             className="px-2.5 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Verify</span>
                           </button>
                           <button
                             type="button"

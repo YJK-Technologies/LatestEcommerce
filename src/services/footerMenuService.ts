@@ -152,6 +152,7 @@ export async function deleteFooterMenuSectionApi(
 
 export interface SearchFooterMenuSectionPayload {
   section_title?: string;
+  status?: string;
   company_code: string;
   location_code: string;
 }
@@ -202,6 +203,7 @@ export async function searchFooterMenuSectionsApi(
         requiresAuth: false,
         body: JSON.stringify({
           section_title: String(payload.section_title ?? '').trim(),
+          status: String(payload.status ?? '').trim(),
           company_code: String(payload.company_code ?? '').trim(),
           location_code: String(payload.location_code ?? '').trim(),
         }),
@@ -382,6 +384,8 @@ export async function deleteFooterMenuItemApi(
 
 export interface SearchFooterMenuItemPayload {
   item_text?: string;
+  section_id?: number;
+  status?: string;
   company_code: string;
   location_code: string;
 }
@@ -454,6 +458,8 @@ export async function searchFooterMenuItemsApi(
         requiresAuth: false,
         body: JSON.stringify({
           item_text: String(payload.item_text ?? '').trim(),
+          section_id: Number(payload.section_id) || 0,
+          status: String(payload.status ?? '').trim(),
           company_code: String(payload.company_code ?? '').trim(),
           location_code: String(payload.location_code ?? '').trim(),
         }),

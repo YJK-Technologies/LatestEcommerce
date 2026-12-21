@@ -286,6 +286,10 @@ export const ProductDetailsPage: React.FC = () => {
   );
   const hasSpecsSection = specEntries.length > 0;
 
+  const breadcrumbCategory = String(product.categoryName || product.category || '').trim();
+  const breadcrumbSubcategory = String(product.subcategory || '').trim();
+  const breadcrumbTitle = String(product.title || '').trim();
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* Breadcrumbs */}
@@ -296,19 +300,36 @@ export const ProductDetailsPage: React.FC = () => {
         >
           Home
         </button>
-        <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
-        <button
-          onClick={() => navigate('products', { cat: product.category })}
-          className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
-        >
-          {product.categoryName || product.category}
-        </button>
-        <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
-        <span className="text-slate-400 truncate max-w-[200px]">{product.subcategory}</span>
-        <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
-        <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[280px]">
-          {product.title}
-        </span>
+
+        {breadcrumbCategory && (
+          <>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
+            <button
+              onClick={() => navigate('products', { cat: product.category || breadcrumbCategory })}
+              className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
+            >
+              {breadcrumbCategory}
+            </button>
+          </>
+        )}
+
+        {breadcrumbSubcategory && (
+          <>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
+            <span className="text-slate-400 truncate max-w-[200px]">
+              {breadcrumbSubcategory}
+            </span>
+          </>
+        )}
+
+        {breadcrumbTitle && (
+          <>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
+            <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[280px]">
+              {breadcrumbTitle}
+            </span>
+          </>
+        )}
       </nav>
 
       {/* Primary 2-Column Product Layout */}
@@ -324,7 +345,7 @@ export const ProductDetailsPage: React.FC = () => {
             />
 
             {/* Quick Badge overlay */}
-            <div className="absolute top-3 left-3 flex gap-2">
+            <div className="absolute top-3 left-3 z-10 flex gap-2">
               {product.isBestSeller && (
                 <span className="bg-slate-950/90 text-amber-400 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider backdrop-blur-xs">
                   Best Seller
@@ -336,6 +357,21 @@ export const ProductDetailsPage: React.FC = () => {
                 </span>
               )}
             </div>
+
+            {/* Wishlist Heart Button (Top-Right Corner) */}
+            <button
+              type="button"
+              onClick={() => toggleWishlist(product)}
+              title={isFavorited ? 'Remove from Wishlist' : 'Save to Wishlist'}
+              aria-label={isFavorited ? 'Remove from Wishlist' : 'Save to Wishlist'}
+              className={`absolute top-3 right-3 z-10 p-2.5 rounded-full border shadow-sm backdrop-blur-xs transition-all cursor-pointer ${
+                isFavorited
+                  ? 'border-rose-200 dark:border-rose-800 bg-rose-50/95 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400'
+                  : 'border-pink-200/80 dark:border-slate-700 bg-white/90 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 hover:text-rose-500 hover:bg-white dark:hover:bg-slate-900'
+              }`}
+            >
+              <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''}`} />
+            </button>
           </div>
 
           {/* Thumbnails */}
@@ -643,30 +679,7 @@ export const ProductDetailsPage: React.FC = () => {
                 </>
               )}
 
-              <div className="flex gap-2">
-                <button
-                  onClick={() => toggleWishlist(product)}
-                  className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${isFavorited
-                      ? 'border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950/40'
-                      : 'border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-500'
-                    }`}
-                  title="Save to Wishlist"
-                >
-                  <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''}`} />
-                </button>
-
-                {/* <button
-                  onClick={() => addToCompare(product)}
-                  className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                    isCompared
-                      ? 'border-pink-200 bg-pink-50 text-pink-600 dark:bg-pink-950/40'
-                      : 'border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600'
-                  }`}
-                  title="Compare"
-                >
-                  <SlidersHorizontal className="w-5 h-5" />
-                </button> */}
-              </div>
+              
             </div>
           </div>
         </div>

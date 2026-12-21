@@ -643,7 +643,7 @@ export const AdminReturnsModule: React.FC = () => {
             onClick={() => runReturnSearch(searchTerm, statusFilter, typeFilter)}
             title="Refresh Return Requests"
             aria-label="Refresh Return Requests"
-            className="hidden lg:inline-flex p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -1255,7 +1255,7 @@ export const AdminPaymentsModule: React.FC = () => {
             onClick={() => runPaymentSearch(searchTerm, statusFilter)}
             title="Refresh Payments"
             aria-label="Refresh Payments"
-            className="p-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-pink-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -1715,7 +1715,7 @@ export const AdminDeliveryModule: React.FC = () => {
             onClick={handleRefreshCarriers}
             title="Refresh Delivery Partners"
             aria-label="Refresh Delivery Partners"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -2872,7 +2872,7 @@ export const AdminNotificationsModule: React.FC = () => {
             onClick={loadNotifications}
             title="Refresh Notifications"
             aria-label="Refresh Notifications"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -3406,7 +3406,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
             onClick={loadPincodes}
             title="Refresh Pincodes"
             aria-label="Refresh Pincodes"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -3991,7 +3991,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
             onClick={() => loadAnnouncements(appliedSearchTerm, statusFilter)}
             title="Refresh Announcements"
             aria-label="Refresh Announcements"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -4616,7 +4616,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
             onClick={() => loadSections(appliedSearchTerm, statusFilter)}
             title="Refresh Footer Sections"
             aria-label="Refresh Footer Sections"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -5193,7 +5193,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
             onClick={() => loadFooterMenuItems(appliedSearchTerm, sectionFilter, statusFilter)}
             title="Refresh Footer Items"
             aria-label="Refresh Footer Items"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -5835,7 +5835,7 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
             onClick={() => loadPillars(appliedSearchTerm, statusFilter)}
             title="Refresh Trust Pillars"
             aria-label="Refresh Trust Pillars"
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>

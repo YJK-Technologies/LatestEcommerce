@@ -255,7 +255,7 @@ export const ProductDetailsPage: React.FC = () => {
     : undefined;
 
   const handleBuyNow = () => {
-    if (!product) return;
+    if (!product || Number(product.stockCount ?? 0) <= 0) return;
     startBuyNow({
       product,
       quantity,
@@ -273,6 +273,8 @@ export const ProductDetailsPage: React.FC = () => {
     );
   }
 
+  const isOutOfStock = Number(product.stockCount ?? 0) <= 0;
+
   const descriptionText = product.description?.trim() || '';
   const filteredHighlights = (Array.isArray(product.highlights) ? product.highlights : [])
     .map((h) => String(h ?? '').trim())
@@ -284,6 +286,10 @@ export const ProductDetailsPage: React.FC = () => {
   );
   const hasSpecsSection = specEntries.length > 0;
 
+  const breadcrumbCategory = String(product.categoryName || product.category || '').trim();
+  const breadcrumbSubcategory = String(product.subcategory || '').trim();
+  const breadcrumbTitle = String(product.title || '').trim();
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* Breadcrumbs */}
@@ -294,19 +300,36 @@ export const ProductDetailsPage: React.FC = () => {
         >
           Home
         </button>
-        <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
-        <button
-          onClick={() => navigate('products', { cat: product.category })}
-          className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
-        >
-          {product.categoryName || product.category}
-        </button>
-        <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
-        <span className="text-slate-400 truncate max-w-[200px]">{product.subcategory}</span>
-        <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
-        <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[280px]">
-          {product.title}
-        </span>
+
+        {breadcrumbCategory && (
+          <>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
+            <button
+              onClick={() => navigate('products', { cat: product.category || breadcrumbCategory })}
+              className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
+            >
+              {breadcrumbCategory}
+            </button>
+          </>
+        )}
+
+        {breadcrumbSubcategory && (
+          <>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
+            <span className="text-slate-400 truncate max-w-[200px]">
+              {breadcrumbSubcategory}
+            </span>
+          </>
+        )}
+
+        {breadcrumbTitle && (
+          <>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-50" />
+            <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[280px]">
+              {breadcrumbTitle}
+            </span>
+          </>
+        )}
       </nav>
 
       {/* Primary 2-Column Product Layout */}
@@ -322,7 +345,7 @@ export const ProductDetailsPage: React.FC = () => {
             />
 
             {/* Quick Badge overlay */}
-            <div className="absolute top-3 left-3 flex gap-2">
+            <div className="absolute top-3 left-3 z-10 flex gap-2">
               {product.isBestSeller && (
                 <span className="bg-slate-950/90 text-amber-400 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider backdrop-blur-xs">
                   Best Seller
@@ -334,6 +357,21 @@ export const ProductDetailsPage: React.FC = () => {
                 </span>
               )}
             </div>
+
+            {/* Wishlist Heart Button (Top-Right Corner) */}
+            <button
+              type="button"
+              onClick={() => toggleWishlist(product)}
+              title={isFavorited ? 'Remove from Wishlist' : 'Save to Wishlist'}
+              aria-label={isFavorited ? 'Remove from Wishlist' : 'Save to Wishlist'}
+              className={`absolute top-3 right-3 z-10 p-2.5 rounded-full border shadow-sm backdrop-blur-xs transition-all cursor-pointer ${
+                isFavorited
+                  ? 'border-rose-200 dark:border-rose-800 bg-rose-50/95 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400'
+                  : 'border-pink-200/80 dark:border-slate-700 bg-white/90 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 hover:text-rose-500 hover:bg-white dark:hover:bg-slate-900'
+              }`}
+            >
+              <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''}`} />
+            </button>
           </div>
 
           {/* Thumbnails */}
@@ -420,9 +458,15 @@ export const ProductDetailsPage: React.FC = () => {
                 </a>
               )}
               <span className="text-slate-300 dark:text-slate-700">·</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" /> In Stock ({product.stockCount} units available)
-              </span>
+              {isOutOfStock ? (
+                <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                  Out of Stock
+                </span>
+              ) : (
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> In Stock ({product.stockCount} units available)
+                </span>
+              )}
             </div>
           </div>
 
@@ -576,72 +620,66 @@ export const ProductDetailsPage: React.FC = () => {
 
           {/* Quantity Stepper & Main CTAs */}
           <div className="space-y-3 pt-2">
-            <div className="flex items-center gap-4">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Quantity:
-              </span>
-              <div className="flex items-center border border-pink-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800">
-                <button
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
-                >
-                  -
-                </button>
-                <span className="px-4 py-1.5 text-xs font-bold text-slate-900 dark:text-white tabular-nums">
-                  {quantity}
+            {!isOutOfStock && (
+              <div className="flex items-center gap-4">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Quantity:
                 </span>
-                <button
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
-                >
-                  +
-                </button>
+                <div className="flex items-center border border-pink-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
+                  >
+                    -
+                  </button>
+                  <span className="px-4 py-1.5 text-xs font-bold text-slate-900 dark:text-white tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    onClick={() =>
+                      setQuantity(Math.min(product.stockCount || 1, quantity + 1))
+                    }
+                    className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={() =>
-                  addToCart(product, quantity, selectedColor, selectedSize, selectedStorage)
-                }
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-pink-600/20 cursor-pointer"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                Add to Shopping Bag
-              </button>
-
-              <button
-                onClick={handleBuyNow}
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-pink-100 font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
-              >
-                <Zap className="w-4 h-4" />
-                Instant Buy Now
-              </button>
-
-              <div className="flex gap-2">
+              {isOutOfStock ? (
                 <button
-                  onClick={() => toggleWishlist(product)}
-                  className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${isFavorited
-                      ? 'border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-950/40'
-                      : 'border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-500'
-                    }`}
-                  title="Save to Wishlist"
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 font-bold text-xs uppercase tracking-wider cursor-not-allowed select-none"
                 >
-                  <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''}`} />
+                  Out of Stock
                 </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() =>
+                      addToCart(product, quantity, selectedColor, selectedSize, selectedStorage)
+                    }
+                    className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-pink-600/20 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    Add to Shopping Bag
+                  </button>
 
-                {/* <button
-                  onClick={() => addToCompare(product)}
-                  className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                    isCompared
-                      ? 'border-pink-200 bg-pink-50 text-pink-600 dark:bg-pink-950/40'
-                      : 'border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600'
-                  }`}
-                  title="Compare"
-                >
-                  <SlidersHorizontal className="w-5 h-5" />
-                </button> */}
-              </div>
+                  <button
+                    onClick={handleBuyNow}
+                    className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-pink-100 font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
+                  >
+                    <Zap className="w-4 h-4" />
+                    Instant Buy Now
+                  </button>
+                </>
+              )}
+
+              
             </div>
           </div>
         </div>

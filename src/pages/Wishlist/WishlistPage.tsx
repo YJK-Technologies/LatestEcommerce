@@ -8,11 +8,11 @@ import {
   deleteWishlistItemApi,
   RawWishlistItemRow,
 } from '../../services/wishlistService';
-import { Heart, ShoppingBag, Trash2, Star } from 'lucide-react';
-import { resolveImageLocation } from "../../services/imageLocationService";
+import { Heart, ShoppingBag, Eye, Star } from 'lucide-react';
+import { resolveImageLocation } from '../../services/imageLocationService';
 
 export function resolveProductImageLocation(rawImage: unknown): string {
-  return resolveImageLocation(rawImage, "products");
+  return resolveImageLocation(rawImage, 'products');
 }
 
 interface WishlistDisplayItem {
@@ -24,8 +24,12 @@ interface WishlistDisplayItem {
   image: string;
   price: number;
   originalPrice: number;
+  discount: number;
   rating: number;
   reviewsCount: number;
+  isBestSeller: boolean;
+  isNewArrival: boolean;
+  isLimitedOffer: boolean;
   rawProduct: any;
 }
 
@@ -35,6 +39,7 @@ export const WishlistPage: React.FC = () => {
     allProducts,
     removeFromWishlist,
     addToCart,
+    setQuickViewProduct,
     formatPrice,
     navigate,
     showToast,
@@ -88,7 +93,7 @@ export const WishlistPage: React.FC = () => {
     });
 
     if (serverRows.length > 0) {
-      return serverRows.map((row) => {
+      return serverRows.map((row: any) => {
         const prodId = String(row.product_id ?? row.Item_code ?? '').trim();
         const matchedProduct = productById.get(prodId);
         const wId = Number(row.wishlist_id ?? row.Wishlist_id ?? 0);
@@ -106,6 +111,13 @@ export const WishlistPage: React.FC = () => {
         const originalPrice = Number(
           row.MRP_Price ?? matchedProduct?.originalPrice ?? price
         );
+        const discount = Number(
+          row.discount_Percentage ??
+            matchedProduct?.discount ??
+            (originalPrice > price && originalPrice > 0
+              ? Math.round(((originalPrice - price) / originalPrice) * 100)
+              : 0)
+        );
 
         const mergedProduct = {
           ...(matchedProduct || {}),
@@ -121,8 +133,12 @@ export const WishlistPage: React.FC = () => {
           image: resolvedDbImage || matchedProduct?.image || '',
           price,
           originalPrice,
-          rating: Number(matchedProduct?.rating ?? 4.8),
+          discount,
+          rating: Number(matchedProduct?.rating ?? 0),
           reviewsCount: Number(matchedProduct?.reviewsCount ?? 0),
+          isBestSeller: Boolean(row.is_best_seller ?? matchedProduct?.isBestSeller),
+          isNewArrival: Boolean(row.is_new_arrival ?? matchedProduct?.isNewArrival),
+          isLimitedOffer: Boolean(row.is_limited_offer ?? matchedProduct?.isLimitedOffer),
         };
 
         return {
@@ -134,8 +150,12 @@ export const WishlistPage: React.FC = () => {
           image: mergedProduct.image,
           price,
           originalPrice,
+          discount,
           rating: mergedProduct.rating,
           reviewsCount: mergedProduct.reviewsCount,
+          isBestSeller: mergedProduct.isBestSeller,
+          isNewArrival: mergedProduct.isNewArrival,
+          isLimitedOffer: mergedProduct.isLimitedOffer,
           rawProduct: mergedProduct,
         };
       });
@@ -145,6 +165,16 @@ export const WishlistPage: React.FC = () => {
       const prodId = String(p.id).trim();
       const matched = productById.get(prodId);
       const wId = Number(p?.wishlist_id ?? p?.wishlistId ?? matched?.wishlist_id ?? 0);
+      const price = Number(p.price ?? matched?.price ?? 0);
+      const originalPrice = Number(p.originalPrice ?? matched?.originalPrice ?? price);
+      const discount = Number(
+        p.discount ??
+          matched?.discount ??
+          (originalPrice > price && originalPrice > 0
+            ? Math.round(((originalPrice - price) / originalPrice) * 100)
+            : 0)
+      );
+
       return {
         id: prodId,
         wishlist_id: wId,
@@ -152,10 +182,14 @@ export const WishlistPage: React.FC = () => {
         brand: p.brand || matched?.brand || 'YJK Luxury',
         category: p.category || matched?.category || 'General',
         image: p.image || matched?.image || '',
-        price: Number(p.price ?? matched?.price ?? 0),
-        originalPrice: Number(p.originalPrice ?? matched?.originalPrice ?? p.price ?? 0),
-        rating: Number(p.rating ?? matched?.rating ?? 4.8),
+        price,
+        originalPrice,
+        discount,
+        rating: Number(p.rating ?? matched?.rating ?? 0),
         reviewsCount: Number(p.reviewsCount ?? matched?.reviewsCount ?? 0),
+        isBestSeller: Boolean(p.isBestSeller ?? matched?.isBestSeller),
+        isNewArrival: Boolean(p.isNewArrival ?? matched?.isNewArrival),
+        isLimitedOffer: Boolean(p.isLimitedOffer ?? matched?.isLimitedOffer),
         rawProduct: { ...matched, ...p, wishlist_id: wId },
       };
     });
@@ -194,7 +228,8 @@ export const WishlistPage: React.FC = () => {
     return true;
   };
 
-  const handleDelete = async (item: WishlistDisplayItem) => {
+  const handleDelete = async (e: React.MouseEvent, item: WishlistDisplayItem) => {
+    e.stopPropagation();
     if (busyId === item.id) return;
     setBusyId(item.id);
     try {
@@ -207,7 +242,8 @@ export const WishlistPage: React.FC = () => {
     }
   };
 
-  const handleMoveToCart = async (item: WishlistDisplayItem) => {
+  const handleMoveToCart = async (e: React.MouseEvent, item: WishlistDisplayItem) => {
+    e.stopPropagation();
     if (busyId === item.id) return;
     setBusyId(item.id);
     try {
@@ -244,6 +280,11 @@ export const WishlistPage: React.FC = () => {
     } finally {
       setIsMovingAll(false);
     }
+  };
+
+  const handleCardClick = (e: React.MouseEvent, itemId: string) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    navigate('product-detail', { id: itemId });
   };
 
   if (isLoading && !hasLoadedServer) {
@@ -301,52 +342,98 @@ export const WishlistPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {displayItems.map((item) => {
           const isRowBusy = busyId === item.id || isMovingAll;
+          const hasRating = Number(item.reviewsCount) > 0 && Number(item.rating) > 0;
+
           return (
             <div
               key={`${item.wishlist_id || item.id}`}
-              className="group bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col justify-between"
+              onClick={(e) => handleCardClick(e, item.id)}
+              className="group bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 hover:border-pink-500/30 hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
             >
-              <div className="relative h-56 w-full shrink-0 overflow-hidden bg-pink-50 dark:bg-slate-800">
+              <div className="relative h-56 w-full shrink-0 overflow-hidden bg-pink-100 dark:bg-slate-800/50">
                 <ProductImage
                   src={item.image}
                   alt={item.title}
                   category={item.category}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  className="w-full h-full group-hover:scale-105 transition-transform duration-500"
                 />
-                <button
-                  type="button"
-                  disabled={isRowBusy}
-                  onClick={() => handleDelete(item)}
-                  className="absolute top-2.5 right-2.5 p-2 rounded-xl bg-white/90 dark:bg-slate-900/90 text-rose-500 hover:bg-rose-50 disabled:opacity-50 shadow-md cursor-pointer transition-colors"
-                  title="Remove from Wishlist"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+
+                <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
+                  {item.isBestSeller && (
+                    <span className="bg-slate-950/90 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider backdrop-blur-xs shadow-xs">
+                      Best Seller
+                    </span>
+                  )}
+                  {item.isNewArrival && (
+                    <span className="bg-pink-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shadow-xs">
+                      New
+                    </span>
+                  )}
+                  {item.isLimitedOffer && (
+                    <span className="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shadow-xs">
+                      Limited Deal
+                    </span>
+                  )}
+                </div>
+
+                <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10 transition-opacity duration-200">
+                  <button
+                    type="button"
+                    disabled={isRowBusy}
+                    onClick={(e) => handleDelete(e, item)}
+                    className="p-2 rounded-xl backdrop-blur-md shadow-md transition-all cursor-pointer disabled:opacity-60 bg-rose-500 text-white hover:bg-rose-600"
+                    title="Remove from Wishlist"
+                    aria-label="Remove from Wishlist"
+                  >
+                    <Heart className="w-3.5 h-3.5 fill-current" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setQuickViewProduct(item.rawProduct);
+                    }}
+                    className="p-2 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-700 dark:text-slate-300 hover:text-pink-600 shadow-md transition-all cursor-pointer opacity-0 group-hover:opacity-100"
+                    title="Quick View"
+                    aria-label="Quick View"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div className="p-4 flex-1 flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400">
-                    {item.brand}
-                  </span>
-                  <h3
-                    onClick={() => navigate('product-detail', { id: item.id })}
-                    className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2 mt-0.5 hover:text-pink-600 cursor-pointer"
-                  >
-                    {item.title}
-                  </h3>
-                  <div className="flex items-center gap-1.5 mt-1.5 text-xs text-amber-500 font-bold">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                    <span>{item.rating}</span>
-                    {item.reviewsCount > 0 && (
-                      <span className="text-slate-400 font-normal">({item.reviewsCount})</span>
+                  <div className="flex items-center justify-between text-[11px] mb-1">
+                    <span className="font-bold uppercase tracking-wider text-slate-400">
+                      {item.brand}
+                    </span>
+                    {hasRating ? (
+                      <div className="flex items-center gap-1 text-amber-500 font-bold">
+                        <Star className="w-3 h-3 fill-current" />
+                        <span>{item.rating}</span>
+                        <span className="text-slate-400 font-normal">({item.reviewsCount})</span>
+                      </div>
+                    ) : (
+                      <div
+                        className="flex items-center gap-0.5 text-amber-500"
+                        aria-label="5 out of 5 stars"
+                      >
+                        {[...Array(5)].map((_, i) => (
+                          <Star key={i} className="w-3 h-3 fill-current" />
+                        ))}
+                      </div>
                     )}
                   </div>
+
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 min-h-[2.5rem] leading-snug group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
+                    {item.title}
+                  </h3>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-pink-100 dark:border-slate-800 space-y-3">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
+                <div className="mt-3 pt-3 border-t border-pink-100 dark:border-slate-800">
+                  <div className="flex items-baseline gap-2 mb-2">
+                    <span className="text-base font-extrabold text-slate-900 dark:text-white tabular-nums">
                       {formatPrice(item.price)}
                     </span>
                     {item.originalPrice > item.price && (
@@ -354,13 +441,18 @@ export const WishlistPage: React.FC = () => {
                         {formatPrice(item.originalPrice)}
                       </span>
                     )}
+                    {item.discount > 0 && (
+                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 ml-auto">
+                        {item.discount}% OFF
+                      </span>
+                    )}
                   </div>
 
                   <button
                     type="button"
                     disabled={isRowBusy}
-                    onClick={() => handleMoveToCart(item)}
-                    className="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                    onClick={(e) => handleMoveToCart(e, item)}
+                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-pink-100 dark:bg-slate-800 hover:bg-pink-600 hover:text-white text-slate-800 dark:text-slate-200 text-xs font-semibold transition-all duration-200 cursor-pointer group-hover:bg-pink-600 group-hover:text-white shadow-xs disabled:opacity-50"
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>{busyId === item.id ? 'Processing...' : 'Move to Cart'}</span>

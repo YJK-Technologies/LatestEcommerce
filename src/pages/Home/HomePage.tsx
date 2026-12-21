@@ -355,6 +355,11 @@ export const HomePage: React.FC = () => {
     navigate('products', { cat: cat.name });
   };
 
+  const handleViewAllProducts = () => {
+  setSelectedCategorySlug('');
+  navigate('products', { view: 'all' });
+};
+
   const visibleCategoriesCount = homeCategories.filter((c) => c.status !== 'Hidden').length;
 
   return (
@@ -402,8 +407,8 @@ export const HomePage: React.FC = () => {
                       }`}
                   >
                     <img
-                      src={banner.image}
-                      alt={banner.title}
+                      // src={banner.image}
+                      // alt={banner.title}
                       className="w-full h-full object-cover object-center"
                     />
                     <div className="absolute inset-0 bg-gradient-to-r from-pink-950/85 via-pink-900/55 to-pink-800/10" />
@@ -536,7 +541,7 @@ export const HomePage: React.FC = () => {
                   </h2>
                 </div>
                 <button
-                  onClick={() => navigate('products')}
+                  onClick={handleViewAllProducts}
                   className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <span>View All {visibleCategoriesCount} Categories</span>
@@ -658,7 +663,7 @@ export const HomePage: React.FC = () => {
               </h2>
             </div>
             <button
-              onClick={() => navigate('products')}
+              onClick={handleViewAllProducts}
               className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>Explore All</span>
@@ -704,7 +709,7 @@ export const HomePage: React.FC = () => {
                 </h2>
               </div>
               <button
-                onClick={() => navigate('products')}
+                onClick={handleViewAllProducts}
                 className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <span>Explore All</span>
@@ -815,7 +820,7 @@ export const HomePage: React.FC = () => {
                 </h2>
               </div>
               <button
-                onClick={() => navigate('products')}
+                onClick={handleViewAllProducts}
                 className="text-xs font-semibold text-pink-600 dark:text-pink-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <span>See New Collection</span>

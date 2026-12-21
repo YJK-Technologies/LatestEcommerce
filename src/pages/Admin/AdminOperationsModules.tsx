@@ -2950,10 +2950,11 @@ export const AdminNotificationsModule: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
+                            title="Edit Notification"
+                            aria-label="Edit Notification"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
+                            >
+                              <Edit className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
@@ -2962,9 +2963,7 @@ export const AdminNotificationsModule: React.FC = () => {
                             className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            <span>
-                              {deletingId === item.notification_master_id ? 'Deleting...' : 'Delete'}
-                            </span>
+                            {/* <span> {deletingId === item.notification_master_id ? 'Deleting...' : 'Delete'} </span> */}
                           </button>
                         </div>
                       </td>
@@ -3461,10 +3460,11 @@ export const AdminServiceablePincodesModule: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="font-semibold text-pink-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            title="Edit Pincode"
+                            aria-label="Edit Pincode"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
-                            <span>Edit</span>
+                            <Edit className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
@@ -3473,7 +3473,7 @@ export const AdminServiceablePincodesModule: React.FC = () => {
                             className="font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            <span>{deletingId === item.pincode_id ? 'Deleting...' : 'Delete'}</span>
+                            {/* <span>{deletingId === item.pincode_id ? 'Deleting...' : 'Delete'}</span> */}
                           </button>
                         </div>
                       </td>
@@ -4128,10 +4128,11 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                            title="Edit"
+                            title="Edit Announcement"
+                            aria-label="Edit Announcement"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
@@ -4726,10 +4727,11 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                            title="Edit"
+                            title="Edit Section"
+                            aria-label="Edit Section"
+                            className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
@@ -5374,10 +5376,11 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openEditModal(item)}
-                              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-pink-600 cursor-pointer"
-                              title="Edit"
+                              title="Edit Footer Menu Item"
+                              aria-label="Edit Footer Menu Item"
+                              className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
@@ -5980,8 +5983,8 @@ export const AdminFooterTrustPillarsModule: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            title="Edit Trust Pillar"
-                            aria-label="Edit Trust Pillar"
+                            title="Edit Footer Trust Pillar"
+                            aria-label="Edit Footer Trust Pillar"
                             className="p-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-50 dark:hover:bg-pink-950/40 text-pink-600 dark:text-pink-400 cursor-pointer"
                           >
                             <Edit className="w-3.5 h-3.5" />

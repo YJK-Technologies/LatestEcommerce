@@ -194,7 +194,7 @@ export function mapProductRow(row: ProductSearchRow, index = 0): Product {
     brand: String(row.brand_name || row.brand_id || row.Item_Our_Brand || "").trim(),
     category: String(row.item_category ?? "").trim(),
     categoryName: String(row.Item_Category_Name ?? "").trim(),
-    subcategory: String(row.subcategory_id ?? "").trim(),
+    subcategory: String(row.subcategory_name ?? "").trim(),
     price,
     originalPrice: mrp,
     discount,
@@ -813,4 +813,36 @@ export async function fetchRecentlyViewedProducts(
   return res.rows
     .map((row, idx) => mapProductRow(row as ProductSearchRow, idx))
     .filter((p) => p.stockCount > 0);
+}
+
+export async function fetchViewAllProducts(
+  companyCode: string,
+  locationCode: string
+): Promise<Product[]> {
+  try {
+    const res = await apiRequest<SearchProductsApiResponse>("/View_all_product", {
+      method: "POST",
+      requiresAuth: false,
+      body: JSON.stringify({
+        company_code: companyCode.trim(),
+        location_code: locationCode.trim(),
+      }),
+    });
+
+    const rows: ProductSearchRow[] = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .filter(Boolean)
+      .map((row, idx) => mapProductRow(row, idx))
+      .filter((p) => p.stockCount > 0);
+  } catch (err) {
+    console.error("Error in fetchViewAllProducts:", err);
+    return [];
+  }
 }

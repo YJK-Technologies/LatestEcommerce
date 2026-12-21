@@ -255,7 +255,7 @@ export const ProductDetailsPage: React.FC = () => {
     : undefined;
 
   const handleBuyNow = () => {
-    if (!product) return;
+    if (!product || Number(product.stockCount ?? 0) <= 0) return;
     startBuyNow({
       product,
       quantity,
@@ -272,6 +272,8 @@ export const ProductDetailsPage: React.FC = () => {
       </div>
     );
   }
+
+  const isOutOfStock = Number(product.stockCount ?? 0) <= 0;
 
   const descriptionText = product.description?.trim() || '';
   const filteredHighlights = (Array.isArray(product.highlights) ? product.highlights : [])
@@ -420,9 +422,15 @@ export const ProductDetailsPage: React.FC = () => {
                 </a>
               )}
               <span className="text-slate-300 dark:text-slate-700">·</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" /> In Stock ({product.stockCount} units available)
-              </span>
+              {isOutOfStock ? (
+                <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                  Out of Stock
+                </span>
+              ) : (
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> In Stock ({product.stockCount} units available)
+                </span>
+              )}
             </div>
           </div>
 
@@ -576,47 +584,64 @@ export const ProductDetailsPage: React.FC = () => {
 
           {/* Quantity Stepper & Main CTAs */}
           <div className="space-y-3 pt-2">
-            <div className="flex items-center gap-4">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Quantity:
-              </span>
-              <div className="flex items-center border border-pink-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800">
-                <button
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
-                >
-                  -
-                </button>
-                <span className="px-4 py-1.5 text-xs font-bold text-slate-900 dark:text-white tabular-nums">
-                  {quantity}
+            {!isOutOfStock && (
+              <div className="flex items-center gap-4">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Quantity:
                 </span>
-                <button
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
-                >
-                  +
-                </button>
+                <div className="flex items-center border border-pink-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
+                  >
+                    -
+                  </button>
+                  <span className="px-4 py-1.5 text-xs font-bold text-slate-900 dark:text-white tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    onClick={() =>
+                      setQuantity(Math.min(product.stockCount || 1, quantity + 1))
+                    }
+                    className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-700 cursor-pointer font-bold"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={() =>
-                  addToCart(product, quantity, selectedColor, selectedSize, selectedStorage)
-                }
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-pink-600/20 cursor-pointer"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                Add to Shopping Bag
-              </button>
+              {isOutOfStock ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 font-bold text-xs uppercase tracking-wider cursor-not-allowed select-none"
+                >
+                  Out of Stock
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() =>
+                      addToCart(product, quantity, selectedColor, selectedSize, selectedStorage)
+                    }
+                    className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-pink-600/20 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    Add to Shopping Bag
+                  </button>
 
-              <button
-                onClick={handleBuyNow}
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-pink-100 font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
-              >
-                <Zap className="w-4 h-4" />
-                Instant Buy Now
-              </button>
+                  <button
+                    onClick={handleBuyNow}
+                    className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-pink-100 font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer"
+                  >
+                    <Zap className="w-4 h-4" />
+                    Instant Buy Now
+                  </button>
+                </>
+              )}
 
               <div className="flex gap-2">
                 <button

@@ -31,6 +31,8 @@ import {
   fetchInventoryToggleFilterApi,
   fetchProductPriceFilterApi,
 } from '../../services/inventoryService';
+import { Product } from '../../types';
+import { fetchViewAllProducts } from '../../services/productService';
 
 export const ProductListingPage: React.FC = () => {
   const {
@@ -86,6 +88,46 @@ export const ProductListingPage: React.FC = () => {
   const [productRatingsMap, setProductRatingsMap] = useState<Record<string, ProductRatingMapItem>>({});
   const [ratingMatchedItemCodes, setRatingMatchedItemCodes] = useState<string[] | null>(null);
   const [toggleMatchedItemCodes, setToggleMatchedItemCodes] = useState<string[] | null>(null);
+  const [viewAllProducts, setViewAllProducts] = useState<Product[] | null>(null);
+  const [viewAllLoading, setViewAllLoading] = useState<boolean>(false);
+
+  const isViewAllMode = routeParams.view === 'all';
+
+  // Load View All Products (/View_all_product) when navigated from HomePage buttons
+  useEffect(() => {
+    if (!isViewAllMode) {
+      setViewAllProducts(null);
+      return;
+    }
+
+    let active = true;
+    const loadViewAll = async () => {
+      setViewAllLoading(true);
+      try {
+        const list = await fetchViewAllProducts(
+          INSERT_CONFIG.company_code,
+          INSERT_CONFIG.location_code
+        );
+        if (active) {
+          setViewAllProducts(list);
+        }
+      } catch (err) {
+        console.error('Error loading view all products:', err);
+        if (active) {
+          setViewAllProducts([]);
+        }
+      } finally {
+        if (active) {
+          setViewAllLoading(false);
+        }
+      }
+    };
+
+    loadViewAll();
+    return () => {
+      active = false;
+    };
+  }, [isViewAllMode]);
 
   // Load Category Options
   useEffect(() => {
@@ -321,8 +363,14 @@ export const ProductListingPage: React.FC = () => {
   };
 
   // Filter Pipeline (intersects live SQL results)
+  const sourceProducts = useMemo(
+    () => (isViewAllMode && viewAllProducts !== null ? viewAllProducts : allProducts),
+    [isViewAllMode, viewAllProducts, allProducts]
+  );
+
+  // Filter Pipeline (intersects live SQL results)
   const filteredProducts = useMemo(() => {
-    return allProducts.filter((product) => {
+    return sourceProducts.filter((product) => {
       const prodCode = String(product.id || '').trim().toLowerCase();
 
       // Category filter backed by SQL (/getProductsByCategory)
@@ -379,7 +427,7 @@ export const ProductListingPage: React.FC = () => {
       return true;
     });
   }, [
-    allProducts,
+    sourceProducts,
     selectedCategory,
     categoryMatchedItemCodes,
     routeParams.q,
@@ -750,7 +798,20 @@ export const ProductListingPage: React.FC = () => {
 
         {/* Product Cards Grid / List */}
         <div className="lg:col-span-3">
-          {sortedProducts.length === 0 ? (
+          {viewAllLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 animate-pulse">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-pink-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3"
+                >
+                  <div className="aspect-[4/3] w-full rounded-xl bg-pink-100 dark:bg-slate-800" />
+                  <div className="h-4 w-3/4 rounded bg-pink-100 dark:bg-slate-800" />
+                  <div className="h-4 w-1/2 rounded bg-pink-100 dark:bg-slate-800" />
+                </div>
+              ))}
+            </div>
+          ) : sortedProducts.length === 0 ? (
             /* Empty State */
             <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800">
               <div className="w-16 h-16 rounded-full bg-pink-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400">

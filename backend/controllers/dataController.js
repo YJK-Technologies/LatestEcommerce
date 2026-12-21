@@ -5567,6 +5567,24 @@ const productBestSellersGetAll = async (req, res) => {
   }
 };
 
+const View_all_product = async (req, res) => {
+  const { company_code, location_code } = req.body;
+
+  try {
+    const pool = await sql.connect(dbConfig);
+    const result = await pool.request()
+      .input("mode", sql.NVarChar, "VAP")
+      .input("company_code", sql.NVarChar, company_code)
+      .input("location_code", sql.NVarChar, location_code || "")
+      .query(`EXEC [dbo].[sp_item_brand_info] @mode, @company_code, @location_code, '', '', '', 0, '', '', '', 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', NULL, '', '', '', 0, 0, '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', '', NULL, NULL, NULL, NULL`);
+
+    res.status(200).json({ success: true, data: result.recordset || [] });
+  } catch (err) {
+    console.error("Error during productBestSellersGetAll:", err);
+    res.status(500).json({ message: err.message || "Internal Server Error" });
+  }
+};
+
 const productNewArrivalsGetAll = async (req, res) => {
   const { company_code, location_code } = req.body;
 
@@ -8438,5 +8456,6 @@ module.exports = {
   getCodeGeneration,
   getDiscountTypes,
   getLoyaltyTiers,
-  getCampaignTypes
+  getCampaignTypes,
+  View_all_product
 };

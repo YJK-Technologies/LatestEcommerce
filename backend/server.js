@@ -63,6 +63,15 @@ app.use(
   express.static("D:\\yjk_uploads\\products")
 );
 
+app.use(
+  "/store_settings",
+  (req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+  },
+  express.static("D:\\yjk_uploads\\store_settings")
+);
+
 app.listen(PORT, () => {
   console.log(`Local server running on http://localhost:${PORT}`);
 });

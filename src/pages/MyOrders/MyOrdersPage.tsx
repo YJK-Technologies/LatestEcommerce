@@ -1,3 +1,4 @@
+// MyOrdersPage.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { Order, OrderStatus, CartItem, Address } from '../../types';
@@ -257,15 +258,10 @@ export const MyOrdersPage: React.FC = () => {
     [isAuthenticated, authUser?.id, authUser?.name, authUser?.phone, companyCode, locationCode, allProducts, addresses]
   );
 
-  // Trigger backend search on page open, status dropdown change, or live search typing
+  // Trigger backend search on page open or status dropdown change
   useEffect(() => {
-    const delay = searchOrderQuery.trim() ? 250 : 0;
-    const timer = setTimeout(() => {
-      runMyOrdersSearch(searchOrderQuery, statusFilter);
-    }, delay);
-
-    return () => clearTimeout(timer);
-  }, [searchOrderQuery, statusFilter, runMyOrdersSearch]);
+    runMyOrdersSearch(searchOrderQuery, statusFilter);
+  }, [statusFilter, runMyOrdersSearch]);
 
   // 3. Call order tracking API ONLY when user clicks "Track Shipment"
   const handleOpenTracking = async (order: Order) => {
@@ -484,7 +480,7 @@ export const MyOrdersPage: React.FC = () => {
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 font-bold text-xs">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-400 font-bold text-xs">
             <Clock className="w-3.5 h-3.5" /> {status}
           </span>
         );
@@ -494,7 +490,7 @@ export const MyOrdersPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* Page Title, Live Search Bar & Backend Status Dropdown */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800 mb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-pink-200 dark:border-slate-800 mb-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display">
             My Orders & Shipments
@@ -506,21 +502,35 @@ export const MyOrdersPage: React.FC = () => {
 
         {/* Search bar + Order Status dropdown side by side */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex-1 sm:w-72 flex items-stretch rounded-xl bg-white dark:bg-slate-900 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
               type="text"
               placeholder="Search by order ID, # or product..."
               value={searchOrderQuery}
               onChange={(e) => setSearchOrderQuery(e.target.value)}
-              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  runMyOrdersSearch(searchOrderQuery, statusFilter);
+                }
+              }}
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => runMyOrdersSearch(searchOrderQuery, statusFilter)}
+              title="Search Orders"
+              aria-label="Search Orders"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
           </div>
 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-pink-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-pink-500 cursor-pointer"
           >
             <option value="All">All Order Statuses ({displayedOrders.length})</option>
             {!orderStatusOptions.some((opt) => opt.value === 'Order Placed') && (
@@ -537,12 +547,12 @@ export const MyOrdersPage: React.FC = () => {
 
       {/* Order Cards List */}
       {isLoadingOrders && displayedOrders.length === 0 ? (
-        <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500 flex flex-col items-center gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+        <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 text-xs text-slate-500 flex flex-col items-center gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
           <span>Loading your orders and shipment details...</span>
         </div>
       ) : displayedOrders.length === 0 ? (
-        <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div className="text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800">
           <Package className="w-12 h-12 text-slate-400 mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
             No matching orders found
@@ -551,11 +561,13 @@ export const MyOrdersPage: React.FC = () => {
             Try changing the status filter or clearing your search query.
           </p>
           <button
+            type="button"
             onClick={() => {
               setStatusFilter('All');
               setSearchOrderQuery('');
+              runMyOrdersSearch('', 'All');
             }}
-            className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold cursor-pointer"
           >
             Reset Filters
           </button>
@@ -565,10 +577,10 @@ export const MyOrdersPage: React.FC = () => {
           {displayedOrders.map((order) => (
             <div
               key={order.id}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs"
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 overflow-hidden shadow-xs"
             >
               {/* Order Header Ribbon */}
-              <div className="bg-slate-50 dark:bg-slate-800/50 p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="bg-pink-50 dark:bg-slate-800/50 p-4 border-b border-pink-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
                 <div className="flex flex-wrap items-center gap-4 sm:gap-8">
                   <div>
                     <span className="text-slate-400 block text-[10px] uppercase font-semibold">
@@ -608,7 +620,7 @@ export const MyOrdersPage: React.FC = () => {
               </div>
 
               {/* Items in order */}
-              <div className="p-4 sm:p-6 divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="p-4 sm:p-6 divide-y divide-pink-100 dark:divide-slate-800">
                 {order.items.map((item, i) => (
                   <div
                     key={i}
@@ -617,7 +629,7 @@ export const MyOrdersPage: React.FC = () => {
                     <div className="flex items-center gap-4">
                       <div
                         onClick={() => navigate('product-detail', { id: item.product.id })}
-                        className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-800 cursor-pointer"
+                        className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-pink-100 dark:bg-slate-800 cursor-pointer"
                       >
                         <ProductImage
                           src={item.product.image}
@@ -626,12 +638,12 @@ export const MyOrdersPage: React.FC = () => {
                         />
                       </div>
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-pink-600 dark:text-pink-400">
                           {item.product.brand}
                         </span>
                         <h4
                           onClick={() => navigate('product-detail', { id: item.product.id })}
-                          className="text-sm font-bold text-slate-900 dark:text-white hover:text-indigo-600 cursor-pointer transition-colors line-clamp-1"
+                          className="text-sm font-bold text-slate-900 dark:text-white hover:text-pink-600 cursor-pointer transition-colors line-clamp-1"
                         >
                           {item.product.title}
                         </h4>
@@ -649,7 +661,7 @@ export const MyOrdersPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleBuyAgain(item)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-pink-200 dark:border-slate-700 hover:bg-pink-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
                       >
                         Buy Again
                       </button>
@@ -659,7 +671,7 @@ export const MyOrdersPage: React.FC = () => {
               </div>
 
               {/* Order Card Footer Controls */}
-              <div className="bg-slate-50/50 dark:bg-slate-800/30 p-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="bg-pink-50/50 dark:bg-slate-800/30 p-4 border-t border-pink-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="text-slate-500">
                   <span className="font-medium">Estimated: </span>
                   <strong className="text-slate-800 dark:text-slate-200">
@@ -671,7 +683,7 @@ export const MyOrdersPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenTracking(order)}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer shadow-xs flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold cursor-pointer shadow-xs flex items-center gap-1.5"
                   >
                     <Truck className="w-3.5 h-3.5" />
                     <span>Track Shipment</span>
@@ -680,7 +692,7 @@ export const MyOrdersPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleDownloadInvoice(order)}
-                    className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer font-medium flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-800 cursor-pointer font-medium flex items-center gap-1.5"
                     title="Download PDF Tax Invoice"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -738,7 +750,7 @@ export const MyOrdersPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openReturnModal(order)}
-                            className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer flex items-center gap-1"
+                            className="px-3 py-2 rounded-xl border border-pink-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-pink-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer flex items-center gap-1"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                             <span>Return / Replace</span>
@@ -778,8 +790,8 @@ export const MyOrdersPage: React.FC = () => {
               <p className="text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                 Are you sure you want to cancel{' '}
                 <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-              {confirmCancelOrder.id}
-            </span>
+                  {confirmCancelOrder.id}
+                </span>
                 ? This action cannot be undone.
               </p>
             </div>
@@ -790,7 +802,7 @@ export const MyOrdersPage: React.FC = () => {
               type="button"
               disabled={cancellingOrderId === confirmCancelOrder.id}
               onClick={() => setConfirmCancelOrder(null)}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-xl border border-pink-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300 hover:bg-pink-50 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
             >
               Keep Order
             </button>
@@ -816,27 +828,27 @@ export const MyOrdersPage: React.FC = () => {
       {/* Live Order Tracking Timeline Modal (Fetched on click) */}
       {selectedTrackingOrder && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-6">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 p-6 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-pink-100 dark:border-slate-800 mb-6">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
-              Airway Tracking
-            </span>
-            <h3 className="font-bold text-base font-mono text-slate-900 dark:text-white">
-              {selectedTrackingOrder.id}
-            </h3>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-pink-600 block">
+                  Airway Tracking
+                </span>
+                <h3 className="font-bold text-base font-mono text-slate-900 dark:text-white">
+                  {selectedTrackingOrder.id}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedTrackingOrder(null)}
-                className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Status summary banner */}
-            <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/50 mb-6 flex items-center justify-between text-xs">
+            <div className="p-4 rounded-xl bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-900/50 mb-6 flex items-center justify-between text-xs">
               <div>
                 <span className="text-slate-500 dark:text-slate-400 block text-[10px]">
                   Current Status
@@ -858,7 +870,7 @@ export const MyOrdersPage: React.FC = () => {
             {/* Backend Tracking Timeline */}
             {trackingLoading ? (
               <div className="py-10 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
-                <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+                <Loader2 className="w-5 h-5 animate-spin text-pink-600" />
                 <span>Fetching live shipment tracking history...</span>
               </div>
             ) : trackingSteps.length === 0 ? (
@@ -866,14 +878,14 @@ export const MyOrdersPage: React.FC = () => {
                 No tracking updates recorded yet for this order.
               </div>
             ) : (
-              <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
+              <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-pink-100 dark:before:bg-slate-700">
                 {trackingSteps.map((step, idx) => (
                   <div key={step.tracking_step_id || idx} className="relative">
                     <div
                       className={`absolute -left-6 top-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                         step.is_completed
                           ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-950'
-                          : 'bg-slate-200 text-slate-500'
+                          : 'bg-pink-100 text-slate-500'
                       }`}
                     >
                       {step.is_completed ? '✓' : step.tracking_sequence || idx + 1}
@@ -896,7 +908,7 @@ export const MyOrdersPage: React.FC = () => {
               </div>
             )}
 
-            <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="mt-8 pt-4 border-t border-pink-100 dark:border-slate-800 flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedTrackingOrder(null)}
@@ -923,10 +935,10 @@ export const MyOrdersPage: React.FC = () => {
 
         return (
           <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
+            <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-pink-200 dark:border-slate-800 p-6 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-4 border-b border-pink-100 dark:border-slate-800 mb-4">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-pink-600 block">
                     Return / Replace Request
                   </span>
                   <h3 className="font-bold text-base font-mono text-slate-900 dark:text-white">
@@ -937,7 +949,7 @@ export const MyOrdersPage: React.FC = () => {
                   type="button"
                   disabled={isSubmittingReturn}
                   onClick={() => setReturnModalOrder(null)}
-                  className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
+                  className="p-1 rounded-lg hover:bg-pink-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -961,10 +973,10 @@ export const MyOrdersPage: React.FC = () => {
                           key={`${item.product.id}-${idx}`}
                           className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-all ${
                             alreadyRequested
-                              ? 'opacity-50 cursor-not-allowed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/30'
+                              ? 'opacity-50 cursor-not-allowed border-pink-200 dark:border-slate-800 bg-pink-50 dark:bg-slate-800/30'
                               : isSelected
-                                ? 'cursor-pointer border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30'
-                                : 'cursor-pointer border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                ? 'cursor-pointer border-pink-600 bg-pink-50/50 dark:bg-pink-950/30'
+                                : 'cursor-pointer border-pink-200 dark:border-slate-700 hover:border-pink-200'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -974,9 +986,9 @@ export const MyOrdersPage: React.FC = () => {
                               disabled={alreadyRequested || isSubmittingReturn}
                               checked={isSelected}
                               onChange={() => setReturnProductId(item.product.id)}
-                              className="accent-indigo-600"
+                              className="accent-pink-600"
                             />
-                            <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-800">
+                            <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-pink-100 dark:bg-slate-800">
                               <ProductImage
                                 src={item.product.image}
                                 alt={item.product.title}
@@ -1016,8 +1028,8 @@ export const MyOrdersPage: React.FC = () => {
                         onClick={() => setReturnActionType(type)}
                         className={`py-2.5 rounded-xl border font-bold cursor-pointer transition-all ${
                           returnActionType === type
-                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                            ? 'border-pink-600 bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400'
+                            : 'border-pink-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {type === 'Return' ? 'Return for Refund' : 'Replace Item'}
@@ -1040,7 +1052,7 @@ export const MyOrdersPage: React.FC = () => {
                     }
                     value={returnReasonCategory}
                     onChange={(e) => setReturnReasonCategory(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white disabled:opacity-60"
+                    className="w-full px-3 py-2.5 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-slate-900 dark:text-white disabled:opacity-60"
                   >
                     {returnReasonsLoading ? (
                       <option value="">Loading return reasons...</option>
@@ -1080,12 +1092,12 @@ export const MyOrdersPage: React.FC = () => {
                     placeholder="Describe the issue briefly to help us process your request faster..."
                     value={returnReasonNotes}
                     onChange={(e) => setReturnReasonNotes(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-slate-900 dark:text-white"
                   />
                 </div>
 
                 {/* Refund Summary Strip */}
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-pink-50 dark:bg-slate-800/50 border border-pink-200 dark:border-slate-700 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] uppercase font-bold text-slate-400 block">
                       {returnActionType === 'Return'
@@ -1096,7 +1108,7 @@ export const MyOrdersPage: React.FC = () => {
                       Customer: {returnModalOrder.deliveryAddress?.name || authUser?.name}
                     </span>
                   </div>
-                  <span className="text-base font-extrabold tabular-nums text-indigo-600 dark:text-indigo-400">
+                  <span className="text-base font-extrabold tabular-nums text-pink-600 dark:text-pink-400">
                     {formatPrice(estimatedRefund)}
                   </span>
                 </div>
@@ -1107,14 +1119,14 @@ export const MyOrdersPage: React.FC = () => {
                     type="button"
                     disabled={isSubmittingReturn}
                     onClick={() => setReturnModalOrder(null)}
-                    className="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300 cursor-pointer disabled:opacity-50"
+                    className="flex-1 py-2.5 rounded-xl border border-pink-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300 cursor-pointer disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingReturn || !returnProductId || !returnReasonCategory}
-                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white font-bold cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     {isSubmittingReturn && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>

@@ -52,7 +52,9 @@ export function mapInventoryStockRow(row: InventoryStockApiRow): InventoryStockI
 
 export async function fetchInventoryItemStockApi(
   companyCode: string,
-  locationCode: string
+  locationCode: string,
+  stockLevel = '',
+  searchText = ''
 ): Promise<InventoryStockItem[]> {
   try {
     const res = await apiRequest<InventoryStockResponse>('/inventoryItemStock', {
@@ -61,6 +63,8 @@ export async function fetchInventoryItemStockApi(
       body: JSON.stringify({
         company_code: String(companyCode ?? '').trim(),
         location_code: String(locationCode ?? '').trim(),
+        stock_level: String(stockLevel ?? '').trim(),
+        search_text: String(searchText ?? '').trim(),
       }),
     });
 

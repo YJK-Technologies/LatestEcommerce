@@ -18,6 +18,7 @@ export interface CategoryMasterApiRow {
     | string
     | null;
   product_count?: number | string | null;
+  subcategory_count?: number | string | null;
 }
 
 export interface CategoryFullApiRow extends CategoryMasterApiRow {
@@ -42,6 +43,7 @@ export interface CategoryCodeNameOption {
 }
 
 export interface CategoryInsertPayload {
+  Item_Category_Code?: string;
   Item_Category_Name: string;
   Item_Category_Description?: string;
   Item_Category_Image?: string;
@@ -202,7 +204,7 @@ export function mapCategoryRow(row: CategoryFullApiRow, index: number): Category
     displayOrder: Number(row.Display_Order) || 1,
     iconName: "Tag",
     image: bufferToImageSrc(row.Item_Category_Image),
-    subcategories: [],
+    subcategories: Number(row.subcategory_count),
     productCount: Number(row.product_count) || 0,
     status: isActive ? "Active" : "Hidden",
   };
@@ -306,7 +308,7 @@ export async function getCategoriesMasterApi(
           slug: safeToSlug(name, code),
           iconName: "Tag",
           image: safeImageSrc(row.Item_Category_Image),
-          subcategories: [],
+          subcategories: 0,
           productCount,
           status: "Active",
         });
@@ -386,6 +388,7 @@ export async function insertCategoryApi(
   const cleanCreatedBy = payload.created_by.trim();
 
   const body = {
+    Item_Category_Code: payload.Item_Category_Code || "",
     Item_Category_Name: cleanName,
     Item_Category_Description: cleanDescription,
     Item_Category_Image: payload.Item_Category_Image || "",
@@ -423,7 +426,7 @@ export async function insertCategoryApi(
       displayOrder,
       iconName: "Tag",
       image: normalizeCategoryImage(res?.image_url || body.Item_Category_Image),
-      subcategories: [],
+      subcategories: 0,
       productCount,
       status: normalizedActive === 1 ? "Active" : "Hidden",
     };

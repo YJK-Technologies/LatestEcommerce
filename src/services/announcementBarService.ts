@@ -134,6 +134,7 @@ export async function deleteAnnouncementBarApi(
 
 export interface SearchAnnouncementBarPayload {
   announcement_message?: string;
+  status?: string;
   company_code: string;
   location_code: string;
 }
@@ -202,6 +203,7 @@ export async function searchAnnouncementBarsApi(
       requiresAuth: false,
       body: JSON.stringify({
         announcement_message: String(payload.announcement_message ?? '').trim(),
+        status: String(payload.status ?? '').trim(),
         company_code: String(payload.company_code ?? '').trim(),
         location_code: String(payload.location_code ?? '').trim(),
       }),

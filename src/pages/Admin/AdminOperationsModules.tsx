@@ -3680,11 +3680,12 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   const [couponsLoading, setCouponsLoading] = useState<boolean>(false);
 
   const loadAnnouncements = useCallback(
-    async (query: string = '') => {
+    async (query: string = '', statusVal: string = 'ALL') => {
       setLoading(true);
       try {
         const list = await searchAnnouncementBarsApi({
           announcement_message: query.trim(),
+          status: statusVal === 'ALL' ? '' : statusVal,
           company_code: companyCode,
           location_code: locationCode,
         });
@@ -3700,12 +3701,9 @@ export const AdminAnnouncementBarModule: React.FC = () => {
   );
 
   useEffect(() => {
-    loadAnnouncements('');
-  }, [loadAnnouncements]);
-
-  useEffect(() => {
     setCurrentPage(1);
-  }, [statusFilter]);
+    loadAnnouncements(appliedSearchTerm, statusFilter);
+  }, [statusFilter, loadAnnouncements]);
 
   useEffect(() => {
     let isMounted = true;
@@ -3864,7 +3862,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
       }
 
       setIsModalOpen(false);
-      await loadAnnouncements();
+      await loadAnnouncements(appliedSearchTerm, statusFilter);
     } catch (err) {
       console.error('Error saving announcement:', err);
       showToast('Save Failed', (err as Error).message || 'Could not save announcement', 'error');
@@ -3893,7 +3891,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
         location_code: locationCode,
         modified_by: authUser?.id,
       });
-      await loadAnnouncements();
+      await loadAnnouncements(appliedSearchTerm, statusFilter);
       showToast('Status Updated', `Announcement marked as ${nextStatus}`, 'info');
     } catch (err) {
       console.error('Error toggling status:', err);
@@ -3908,7 +3906,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
         company_code: companyCode,
         location_code: locationCode,
       });
-      await loadAnnouncements();
+      await loadAnnouncements(appliedSearchTerm, statusFilter);
       showToast('Deleted', 'Announcement removed', 'info');
     } catch (err) {
       console.error('Error deleting announcement:', err);
@@ -3916,17 +3914,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
     }
   };
 
-  const filteredItems = items.filter((item) => {
-    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!appliedSearchTerm.trim()) return true;
-    const q = appliedSearchTerm.toLowerCase();
-    return (
-      item.announcement_title.toLowerCase().includes(q) ||
-      item.announcement_message.toLowerCase().includes(q) ||
-      item.announcement_type.toLowerCase().includes(q) ||
-      item.coupon_code.toLowerCase().includes(q)
-    );
-  });
+  const filteredItems = items;
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -3951,7 +3939,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                   const nextQuery = searchTerm.trim();
                   setAppliedSearchTerm(nextQuery);
                   setCurrentPage(1);
-                  loadAnnouncements(nextQuery);
+                  loadAnnouncements(nextQuery, statusFilter);
                 }
               }}
               placeholder="Search title, message, type, or coupon..."
@@ -3963,7 +3951,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
                 const nextQuery = searchTerm.trim();
                 setAppliedSearchTerm(nextQuery);
                 setCurrentPage(1);
-                loadAnnouncements(nextQuery);
+                loadAnnouncements(nextQuery, statusFilter);
               }}
               title="Search Announcements"
               aria-label="Search Announcements"
@@ -3973,33 +3961,19 @@ export const AdminAnnouncementBarModule: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                statusFilter === 'ALL'
-                  ? 'bg-pink-600 text-white'
-                  : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              ALL
-            </button>
+          <select
+            disabled={mastersLoading && statusOptions.length === 0}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full sm:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <option value="ALL">All Statuses ({items.length})</option>
             {statusOptions.map((st) => (
-              <button
-                key={st.value}
-                type="button"
-                onClick={() => setStatusFilter(st.value)}
-                className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                  statusFilter === st.value
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
+              <option key={st.value} value={st.value}>
                 {st.label}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
         </div>
 
         <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
@@ -4014,7 +3988,7 @@ export const AdminAnnouncementBarModule: React.FC = () => {
           <button
             type="button"
             disabled={loading}
-            onClick={() => loadAnnouncements(searchTerm)}
+            onClick={() => loadAnnouncements(appliedSearchTerm, statusFilter)}
             title="Refresh Announcements"
             aria-label="Refresh Announcements"
             className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
@@ -4406,11 +4380,12 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   const [status, setStatus] = useState<string>('');
 
   const loadSections = useCallback(
-    async (query: string = '') => {
+    async (query: string = '', statusVal: string = 'ALL') => {
       setLoading(true);
       try {
         const list = await searchFooterMenuSectionsApi({
           section_title: query.trim(),
+          status: statusVal === 'ALL' ? '' : statusVal,
           company_code: companyCode,
           location_code: locationCode,
         });
@@ -4426,12 +4401,9 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    loadSections('');
-  }, [loadSections]);
-
-  useEffect(() => {
     setCurrentPage(1);
-  }, [statusFilter]);
+    loadSections(appliedSearchTerm, statusFilter);
+  }, [statusFilter, loadSections]);
 
   useEffect(() => {
     let isMounted = true;
@@ -4516,7 +4488,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
       }
 
       setIsModalOpen(false);
-      await loadSections();
+      await loadSections(appliedSearchTerm, statusFilter);
     } catch (err) {
       console.error('Error saving footer section:', err);
       showToast('Save Failed', (err as Error).message || 'Could not save footer section', 'error');
@@ -4545,7 +4517,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
         location_code: locationCode,
         modified_by: authUser?.id || 'admin',
       });
-      await loadSections();
+      await loadSections(appliedSearchTerm, statusFilter);
       showToast('Status Updated', `Section marked as ${nextStatus}`, 'info');
     } catch (err) {
       console.error('Error toggling section status:', err);
@@ -4560,7 +4532,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
         company_code: companyCode,
         location_code: locationCode,
       });
-      await loadSections();
+      await loadSections(appliedSearchTerm, statusFilter);
       showToast('Deleted', 'Footer section removed', 'info');
     } catch (err) {
       console.error('Error deleting footer section:', err);
@@ -4568,11 +4540,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
     }
   };
 
-  const filteredSections = sections.filter((item) => {
-    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!appliedSearchTerm.trim()) return true;
-    return item.section_title.toLowerCase().includes(appliedSearchTerm.toLowerCase());
-  });
+  const filteredSections = sections;
 
   const totalPages = Math.max(1, Math.ceil(filteredSections.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -4584,7 +4552,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
           <div className="w-full sm:flex-1 sm:min-w-[200px] sm:max-w-sm flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
             <input
@@ -4597,7 +4565,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
                   const nextQuery = searchTerm.trim();
                   setAppliedSearchTerm(nextQuery);
                   setCurrentPage(1);
-                  loadSections(nextQuery);
+                  loadSections(nextQuery, statusFilter);
                 }
               }}
               placeholder="Search footer section title..."
@@ -4609,7 +4577,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
                 const nextQuery = searchTerm.trim();
                 setAppliedSearchTerm(nextQuery);
                 setCurrentPage(1);
-                loadSections(nextQuery);
+                loadSections(nextQuery, statusFilter);
               }}
               title="Search Footer Sections"
               aria-label="Search Footer Sections"
@@ -4619,33 +4587,19 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                statusFilter === 'ALL'
-                  ? 'bg-pink-600 text-white'
-                  : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              ALL
-            </button>
+          <select
+            disabled={statusLoading && statusOptions.length === 0}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full sm:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <option value="ALL">All Statuses ({sections.length})</option>
             {statusOptions.map((st) => (
-              <button
-                key={st.value}
-                type="button"
-                onClick={() => setStatusFilter(st.value)}
-                className={`flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                  statusFilter === st.value
-                    ? 'bg-pink-600 text-white'
-                    : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
+              <option key={st.value} value={st.value}>
                 {st.label}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
         </div>
 
         <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
@@ -4660,7 +4614,7 @@ export const AdminFooterMenuSectionsModule: React.FC = () => {
           <button
             type="button"
             disabled={loading}
-            onClick={() => loadSections(searchTerm)}
+            onClick={() => loadSections(appliedSearchTerm, statusFilter)}
             title="Refresh Footer Sections"
             aria-label="Refresh Footer Sections"
             className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"
@@ -4951,11 +4905,17 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   }, [companyCode, locationCode]);
 
   const loadFooterMenuItems = useCallback(
-    async (query: string = '') => {
+    async (
+      query: string = '',
+      secId: number = 0,
+      statusVal: string = 'ALL'
+    ) => {
       setLoading(true);
       try {
         const list = await searchFooterMenuItemsApi({
           item_text: query.trim(),
+          section_id: Number(secId) || 0,
+          status: statusVal === 'ALL' ? '' : statusVal,
           company_code: companyCode,
           location_code: locationCode,
         });
@@ -4971,12 +4931,9 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
   );
 
   useEffect(() => {
-    loadFooterMenuItems('');
-  }, [loadFooterMenuItems]);
-
-  useEffect(() => {
     setCurrentPage(1);
-  }, [sectionFilter, statusFilter]);
+    loadFooterMenuItems(appliedSearchTerm, sectionFilter, statusFilter);
+  }, [sectionFilter, statusFilter, loadFooterMenuItems]);
 
   const handleNavigationTypeChange = (nextType: string) => {
     setNavigationType(nextType);
@@ -5091,7 +5048,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
       }
 
       setIsModalOpen(false);
-      await loadFooterMenuItems(searchTerm);
+      await loadFooterMenuItems(appliedSearchTerm, sectionFilter, statusFilter);
     } catch (err) {
       console.error('Error saving footer menu item:', err);
       showToast('Save Failed', (err as Error).message || 'Could not save footer menu item', 'error');
@@ -5120,7 +5077,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
         location_code: locationCode,
         modified_by: authUser?.id || 'admin',
       });
-      await loadFooterMenuItems(searchTerm);
+      await loadFooterMenuItems(appliedSearchTerm, sectionFilter, statusFilter);
       showToast('Status Updated', `Item marked as ${nextStatus}`, 'info');
     } catch (err) {
       console.error('Error toggling item status:', err);
@@ -5135,7 +5092,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
         company_code: companyCode,
         location_code: locationCode,
       });
-      await loadFooterMenuItems(searchTerm);
+      await loadFooterMenuItems(appliedSearchTerm, sectionFilter, statusFilter);
       showToast('Deleted', 'Footer menu item removed', 'info');
     } catch (err) {
       console.error('Error deleting footer menu item:', err);
@@ -5147,23 +5104,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
     sectionOptions.map((s) => [s.section_id, s.section_title])
   );
 
-  const filteredItems = items.filter((item) => {
-    if (sectionFilter > 0 && item.section_id !== sectionFilter) return false;
-    if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
-    if (!appliedSearchTerm.trim()) return true;
-    const q = appliedSearchTerm.toLowerCase();
-    const secTitle = (
-      item.section_title ||
-      sectionNameMap.get(item.section_id) ||
-      ''
-    ).toLowerCase();
-    return (
-      item.item_text.toLowerCase().includes(q) ||
-      secTitle.includes(q) ||
-      item.link_route.toLowerCase().includes(q) ||
-      item.external_url.toLowerCase().includes(q)
-    );
-  });
+  const filteredItems = items;
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -5176,83 +5117,67 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
     <div className="space-y-6">
       {/* Toolbar */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-pink-200 dark:border-slate-800 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 flex-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
-            <div className="lg:flex-1 lg:min-w-[200px] lg:max-w-xs flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const nextQuery = searchTerm.trim();
-                    setAppliedSearchTerm(nextQuery);
-                    setCurrentPage(1);
-                    loadFooterMenuItems(nextQuery);
-                  }
-                }}
-                placeholder="Search link label, section, or route..."
-                className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
+        <div className="grid grid-cols-2 lg:flex lg:items-center gap-2.5 flex-1">
+          <div className="col-span-2 lg:flex-1 lg:min-w-[200px] lg:max-w-xs flex items-stretch rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 focus-within:border-pink-500 focus-within:ring-2 focus-within:ring-pink-500/20 overflow-hidden transition-all">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
                   const nextQuery = searchTerm.trim();
                   setAppliedSearchTerm(nextQuery);
                   setCurrentPage(1);
-                  loadFooterMenuItems(nextQuery);
-                }}
-                title="Search Footer Items"
-                aria-label="Search Footer Items"
-                className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            </div>
-
-            <select
-              disabled={dropdownsLoading}
-              value={sectionFilter}
-              onChange={(e) => setSectionFilter(Number(e.target.value))}
-              className="w-full lg:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold"
-            >
-              <option value={0}>All Sections ({sectionOptions.length})</option>
-              {sectionOptions.map((sec) => (
-                <option key={sec.section_id} value={sec.section_id}>
-                  {sec.section_title}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5 text-xs w-full lg:w-auto">
+                  loadFooterMenuItems(nextQuery, sectionFilter, statusFilter);
+                }
+              }}
+              placeholder="Search link label, section, or route..."
+              className="w-full min-w-0 bg-transparent px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
+            />
             <button
               type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`flex-1 lg:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                statusFilter === 'ALL'
-                  ? 'bg-pink-600 text-white'
-                  : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
+              onClick={() => {
+                const nextQuery = searchTerm.trim();
+                setAppliedSearchTerm(nextQuery);
+                setCurrentPage(1);
+                loadFooterMenuItems(nextQuery, sectionFilter, statusFilter);
+              }}
+              title="Search Footer Items"
+              aria-label="Search Footer Items"
+              className="shrink-0 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white px-3.5 transition-colors flex items-center justify-center cursor-pointer"
             >
-              ALL
+              <Search className="w-4 h-4" />
             </button>
-            {statusOptions.map((st) => (
-              <button
-                key={st.value}
-                type="button"
-                onClick={() => setStatusFilter(st.value)}
-                className={`flex-1 lg:flex-initial text-center px-3 py-2 rounded-xl font-semibold cursor-pointer whitespace-nowrap ${
-                  statusFilter === st.value
-                    ? 'bg-pink-600 text-white'
-                    : 'bg-pink-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
           </div>
+
+          <select
+            disabled={dropdownsLoading}
+            value={sectionFilter}
+            onChange={(e) => setSectionFilter(Number(e.target.value))}
+            className="w-full lg:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <option value={0}>All Sections ({sectionOptions.length})</option>
+            {sectionOptions.map((sec) => (
+              <option key={sec.section_id} value={sec.section_id}>
+                {sec.section_title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            disabled={dropdownsLoading && statusOptions.length === 0}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full lg:w-auto px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 text-xs font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <option value="ALL">All Statuses ({items.length})</option>
+            {statusOptions.map((st) => (
+              <option key={st.value} value={st.value}>
+                {st.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex items-center gap-2 w-full xl:w-auto shrink-0">
@@ -5267,7 +5192,7 @@ export const AdminFooterMenuItemsModule: React.FC = () => {
           <button
             type="button"
             disabled={loading}
-            onClick={() => loadFooterMenuItems(searchTerm)}
+            onClick={() => loadFooterMenuItems(appliedSearchTerm, sectionFilter, statusFilter)}
             title="Refresh Footer Items"
             aria-label="Refresh Footer Items"
             className="p-2 rounded-xl border border-pink-200 dark:border-pink-700 text-slate-600 dark:text-pink-300 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-800 cursor-pointer disabled:opacity-50 shrink-0"

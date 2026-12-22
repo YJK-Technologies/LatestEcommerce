@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useShop } from '../../context/ShopContext';
 import { ReturnRequest } from '../../types';
 import { Star, CheckCircle2, EyeOff, Trash2, MessageSquare, RotateCcw, RefreshCw, Loader2, Search, CreditCard, Truck, MapPin, Download, BarChart3, Save, Sliders, Plus, Pencil, X, Bell, ExternalLink, Tag, Edit, Edit2, Megaphone, Calendar, Eye, HelpCircle, Upload, QrCode } from 'lucide-react';
-import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi, UserCompanyMappingRow, } from '../../services/storeSettingsService';
+import { getStoreSettingsApi, insertStoreSettingsApi, getUserCompanyMappingsApi, getWarehouseDropdownApi,UserCompanyMappingRow,WarehouseOption,  } from '../../services/storeSettingsService';
 import { INSERT_CONFIG, updateInsertConfig } from '../../config/insertConfig';
 import { NotificationMasterItem, fetchAllNotificationMastersApi, insertNotificationMasterApi, updateNotificationMasterApi, deleteNotificationMasterApi, } from '../../services/notificationMasterService';
 import { ServiceablePincodeItem, fetchAllServiceablePincodesApi, insertServiceablePincodeApi, updateServiceablePincodeApi, deleteServiceablePincodeApi, } from '../../services/serviceablePincodeService';
@@ -2128,11 +2128,46 @@ export const AdminSettingsModule: React.FC = () => {
     locationCode: String(INSERT_CONFIG.location_code),
     userCompanyCode: '',
     userLocationCode: '',
+    defaultWarehouse: (storeSettings as any)?.defaultWarehouse || '',
   });
   const [originalPaymentQrUrl, setOriginalPaymentQrUrl] = useState('');
 
   const [userMappings, setUserMappings] = useState<UserCompanyMappingRow[]>([]);
   const [mappingsLoading, setMappingsLoading] = useState(false);
+
+  const [warehouseOptions, setWarehouseOptions] = useState<WarehouseOption[]>([]);
+  const [warehousesLoading, setWarehousesLoading] = useState(false);
+
+  const activeCompanyForWarehouse = form.userCompanyCode || form.companyCode;
+
+  useEffect(() => {
+    if (!activeCompanyForWarehouse) {
+      setWarehouseOptions([]);
+      return;
+    }
+
+    let active = true;
+    setWarehousesLoading(true);
+    getWarehouseDropdownApi(activeCompanyForWarehouse)
+      .then((list) => {
+        if (!active) return;
+        setWarehouseOptions(list);
+        if (list.length > 0) {
+          setForm((prev) => ({
+            ...prev,
+            defaultWarehouse: prev.defaultWarehouse || list[0].warehouse_code,
+          }));
+        }
+      })
+      .finally(() => {
+        if (active) setWarehousesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeCompanyForWarehouse]);
+
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -2215,6 +2250,7 @@ export const AdminSettingsModule: React.FC = () => {
           locationCode: saved.locationCode || INSERT_CONFIG.location_code,
           userCompanyCode: saved.userCompanyCode || prev.userCompanyCode,
           userLocationCode: saved.userLocationCode || prev.userLocationCode,
+          defaultWarehouse: saved.defaultWarehouse ?? prev.defaultWarehouse ?? '',
         }));
         updateSettingsRef.current({ ...saved, paymentQrUrl: resolvedQr });
       }
@@ -2267,6 +2303,7 @@ export const AdminSettingsModule: React.FC = () => {
         location_name: selectedMapping?.location_name || form.locationCode.trim(),
         User_Company_code: form.userCompanyCode.trim(),
         User_Location_code: form.userLocationCode.trim(),
+        DefaultWarehouse: form.defaultWarehouse.trim(),
         created_by: String(authUser?.id || 'ADMIN'),
         created_date: new Date().toISOString(),
       });
@@ -2445,6 +2482,42 @@ export const AdminSettingsModule: React.FC = () => {
                   {l.code} - {l.name}
                 </option>
               ))
+            )}
+          </select>
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="font-semibold block mb-1">Default Warehouse</label>
+          <select
+            disabled={isSaving || warehousesLoading}
+            value={form.defaultWarehouse}
+            onChange={(e) => setForm({ ...form, defaultWarehouse: e.target.value })}
+            className="w-full px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 disabled:opacity-60"
+          >
+            {warehousesLoading ? (
+              <option value="">Loading warehouses...</option>
+            ) : warehouseOptions.length === 0 ? (
+              <option value="">No warehouses available</option>
+            ) : (
+              <>
+                <option value="">-- Select Default Warehouse --</option>
+                {form.defaultWarehouse &&
+                  !warehouseOptions.some(
+                    (w) => w.warehouse_code === form.defaultWarehouse
+                  ) && (
+                    <option value={form.defaultWarehouse}>
+                      {form.defaultWarehouse}
+                    </option>
+                  )}
+                {warehouseOptions.map((w) => (
+                  <option key={w.warehouse_code} value={w.warehouse_code}>
+                    {w.warehouse_code}
+                    {w.warehouse_name && w.warehouse_name !== w.warehouse_code
+                      ? ` - ${w.warehouse_name}`
+                      : ''}
+                  </option>
+                ))}
+              </>
             )}
           </select>
         </div>

@@ -4084,7 +4084,7 @@ const store_settingsGet = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .query(
-        `EXEC sp_store_settings @mode, 0, '', '', '', 0, 0, 0, 0, 0, '', @company_code, @location_code, '', '', '', '', '', NULL, '', NULL`
+        `EXEC sp_store_settings_test @mode, 0, '', '', '', 0, 0, 0, 0, 0, '', @company_code, @location_code, '', '', '', '', '', '', NULL, '', NULL`
       );
 
     if (result.recordset.length > 0) {
@@ -4116,6 +4116,7 @@ const store_settingsInsert = async (req, res) => {
     location_name,
     User_Company_code,
     User_Location_code,
+    DefaultWarehouse,
     created_by,
     created_date,
   } = req.body;
@@ -4140,6 +4141,7 @@ const store_settingsInsert = async (req, res) => {
       .input("enable_guest_checkout", sql.Bit, enable_guest_checkout)
       .input("maintenance_mode", sql.Bit, maintenance_mode)
       .input("payment_qr_url", sql.NVarChar(sql.MAX), localImagePath)
+      .input("DefaultWarehouse", sql.NVarChar, DefaultWarehouse)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("company_name", sql.NVarChar, company_name || company_code || "")
@@ -4149,7 +4151,7 @@ const store_settingsInsert = async (req, res) => {
       .input("created_by", sql.NVarChar, created_by)
       .input("created_date", sql.DateTime, created_date)
       .query(
-        `EXEC sp_store_settings @mode, 0, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, @company_name, @location_name, @User_Company_code, @User_Location_code, @created_by, @created_date, '', NULL`
+        `EXEC sp_store_settings_test @mode, 0, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, @company_name, @location_name, @User_Company_code, @User_Location_code, @DefaultWarehouse, @created_by, @created_date, '', NULL`
       );
 
     res.status(200).json({ success: true, message: "store settings inserted successfully" });
@@ -4177,6 +4179,7 @@ const store_settingsUpdate = async (req, res) => {
     location_name,
     User_Company_code,
     User_Location_code,
+    DefaultWarehouse,
     modified_by,
     modified_date,
   } = req.body;
@@ -4196,6 +4199,7 @@ const store_settingsUpdate = async (req, res) => {
       .input("enable_guest_checkout", sql.Bit, enable_guest_checkout)
       .input("maintenance_mode", sql.Bit, maintenance_mode)
       .input("payment_qr_url", sql.NVarChar, payment_qr_url)
+      .input("DefaultWarehouse", sql.NVarChar, DefaultWarehouse)
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .input("company_name", sql.NVarChar, company_name || company_code || "")
@@ -4205,7 +4209,7 @@ const store_settingsUpdate = async (req, res) => {
       .input("modified_by", sql.NVarChar, modified_by)
       .input("modified_date", sql.DateTime, modified_date)
       .query(
-        `EXEC sp_store_settings @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, @company_name, @location_name, @User_Company_code, @User_Location_code, '', NULL, @modified_by, @modified_date`
+        `EXEC sp_store_settings_test @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, @company_name, @location_name, @User_Company_code, @User_Location_code, @DefaultWarehouse, '', NULL, @modified_by, @modified_date`
       );
 
     res.status(200).json({ success: true, message: "store settings updated successfully" });
@@ -4227,7 +4231,7 @@ const store_settingsDelete = async (req, res) => {
       .input("company_code", sql.NVarChar, company_code)
       .input("location_code", sql.NVarChar, location_code)
       .query(
-        `EXEC sp_store_settings @mode, @setting_id, '', '', '', 0, 0, 0, 0, 0, '', @company_code, @location_code, '', '', '', '', '', NULL, '', NULL`
+        `EXEC sp_store_settings_test @mode, @setting_id, '', '', '', 0, 0, 0, 0, 0, '', @company_code, @location_code, '', '', '', '', '', '', NULL, '', NULL`
       );
 
     res.status(200).json({ success: true, message: "store settings deleted successfully" });
@@ -4260,9 +4264,10 @@ const store_settingsLoopInsert = async (req, res) => {
         .input("payment_qr_url", sql.NVarChar, item.payment_qr_url)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
+        .input("DefaultWarehouse", sql.NVarChar, item.DefaultWarehouse)
         .input("created_by", sql.NVarChar, item.created_by)
         .input("created_date", sql.DateTime, item.created_date)
-        .query(`EXEC sp_store_settings @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, @created_by, @created_date, '', ''`);
+        .query(`EXEC sp_store_settings_test @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, @DefaultWarehouse, @created_by, @created_date, '', ''`);
     }
     res.status(200).json("store_settings data inserted successfully");
   } catch (err) {
@@ -4294,9 +4299,10 @@ const store_settingsLoopUpdate = async (req, res) => {
         .input("payment_qr_url", sql.NVarChar, item.payment_qr_url)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
+        .input("DefaultWarehouse", sql.NVarChar, item.DefaultWarehouse)
         .input("modified_by", sql.NVarChar, item.modified_by)
         .input("modified_date", sql.DateTime, item.modified_date)
-        .query(`EXEC sp_store_settings @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, '', '', @modified_by, @modified_date`);
+        .query(`EXEC sp_store_settings_test @mode, @setting_id, @store_name, @support_email, @support_phone, @gst_rate, @free_shipping_threshold, @enable_cod, @enable_guest_checkout, @maintenance_mode, @payment_qr_url, @company_code, @location_code, @DefaultWarehouse, '', '', @modified_by, @modified_date`);
     }
     res.status(200).json("store_settings data updated successfully");
   } catch (err) {
@@ -4319,7 +4325,7 @@ const store_settingsLoopDelete = async (req, res) => {
         .input("setting_id", sql.Int, item.setting_id)
         .input("company_code", sql.NVarChar, item.company_code)
         .input("location_code", sql.NVarChar, item.location_code)
-        .query(`EXEC sp_store_settings @mode, @setting_id, '', '', '', 0, 0, '', '', '', '', @company_code, @location_code, '', '', '', ''`);
+        .query(`EXEC sp_store_settings_test @mode, @setting_id, '', '', '', 0, 0, '', '', '', '', @company_code, @location_code, '', '', '', '', ''`);
     }
     res.status(200).json("store_settings data deleted successfully");
   } catch (err) {
@@ -8175,6 +8181,29 @@ const getCampaignTypes = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul On 15-12-2026 
+//Code Added By SakthiGanesh J On 22-12-2026 
+const getwarehousedrop = async (req, res) => {
+  try {
+    await connection.connectToDatabase();
+
+    // Create a new SQL request
+    const request = new sql.Request();
+
+    // Add input parameter
+    request.input("company_code", sql.NVarChar, req.body.company_code); // Assuming 'company_code' is sent in the request body
+
+    // Execute the stored procedure
+    const result = await request.query(
+      "EXEC [sp_warehouse_info] 'FW', @company_code, '', '', '', '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL"
+    );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+//Code ended By SakthiGanesh J On 22-12-2026 
 
 module.exports = {
   getCategoriesMaster,
@@ -8472,5 +8501,6 @@ module.exports = {
   getDiscountTypes,
   getLoyaltyTiers,
   getCampaignTypes,
-  View_all_product
+  View_all_product,
+  getwarehousedrop
 };

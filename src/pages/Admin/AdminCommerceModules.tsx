@@ -57,6 +57,9 @@ export const AdminOrdersModule: React.FC = () => {
   const [pageSize, setPageSize] = useState<number>(PRODUCTS_PER_PAGE);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
+  const [draftStatuses, setDraftStatuses] = useState<Record<string, OrderStatus>>({});
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+
   // 1. Fetch order status options ONLY when the Admin Orders section opens
   useEffect(() => {
     if (!companyCode) return;
@@ -215,11 +218,25 @@ export const AdminOrdersModule: React.FC = () => {
     runOrderSearch(search, statusFilter);
   }, [statusFilter, runOrderSearch]);
 
-  const handleStatusChange = async (ord: Order, nextStatus: OrderStatus) => {
-    if (ord.isCancelledByUser) return;
+  const handleStatusUpdate = async (ord: Order) => {
+  const nextStatus = draftStatuses[ord.id] ?? ord.status;
+  if (ord.isCancelledByUser || nextStatus === ord.status || updatingOrderId === ord.id) {
+    return;
+  }
+
+  setUpdatingOrderId(ord.id);
+  try {
     await adminUpdateOrderStatus(ord.id, nextStatus);
+    setDraftStatuses((prev) => {
+      const next = { ...prev };
+      delete next[ord.id];
+      return next;
+    });
     await runOrderSearch(search, statusFilter);
-  };
+  } finally {
+    setUpdatingOrderId(null);
+  }
+};
 
   const activeSelectedOrder = selectedOrder
     ? displayedOrders.find((o) => o.id === selectedOrder.id) || selectedOrder
@@ -319,7 +336,12 @@ export const AdminOrdersModule: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-pink-100 dark:divide-slate-800 text-xs">
-                  {paginatedOrders.map((ord) => (
+                  {paginatedOrders.map((ord) => {
+                  const currentDraftStatus = draftStatuses[ord.id] ?? ord.status;
+                  const hasStatusChanged = currentDraftStatus !== ord.status;
+                  const isUpdating = updatingOrderId === ord.id;
+                                  
+                  return (
                     <tr key={ord.id} className="hover:bg-pink-50/60 dark:hover:bg-slate-800/30">
                       <td className="py-3 px-4 font-mono">
                         <div className="font-bold text-pink-600 dark:text-pink-400">
@@ -348,23 +370,30 @@ export const AdminOrdersModule: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <select
-                          value={ord.status}
-                          disabled={Boolean(ord.isCancelledByUser)}
+                          value={currentDraftStatus}
+                          disabled={Boolean(ord.isCancelledByUser) || isUpdating}
                           title={
                             ord.isCancelledByUser
                               ? 'Cancelled by customer — status cannot be changed'
-                              : 'Change order status'
+                              : 'Select order status, then click Edit to update'
                           }
-                          onChange={(e) =>
-                            handleStatusChange(ord, e.target.value as OrderStatus)
-                          }
-                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${ord.isCancelledByUser
+                          onChange={(e) => {
+                            const nextVal = e.target.value as OrderStatus;
+                            setDraftStatuses((prev) => ({
+                              ...prev,
+                              [ord.id]: nextVal,
+                            }));
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
+                            ord.isCancelledByUser
                               ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 opacity-75 cursor-not-allowed'
-                              : 'bg-pink-50 dark:bg-slate-800 border-pink-200 dark:border-slate-700 cursor-pointer'
-                            }`}
+                              : hasStatusChanged
+                                ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-400 dark:border-amber-700 cursor-pointer'
+                                : 'bg-pink-50 dark:bg-slate-800 border-pink-200 dark:border-slate-700 cursor-pointer'
+                          }`}
                         >
-                          {!orderStatusOptions.some((opt) => opt.value === ord.status) && (
-                            <option value={ord.status}>{ord.status}</option>
+                          {!orderStatusOptions.some((opt) => opt.value === currentDraftStatus) && (
+                            <option value={currentDraftStatus}>{currentDraftStatus}</option>
                           )}
                           {orderStatusOptions.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -382,6 +411,28 @@ export const AdminOrdersModule: React.FC = () => {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
+                            disabled={Boolean(ord.isCancelledByUser) || !hasStatusChanged || isUpdating}
+                            onClick={() => handleStatusUpdate(ord)}
+                            title={
+                              hasStatusChanged
+                                ? `Update status to ${currentDraftStatus}`
+                                : 'Change status in dropdown to enable update'
+                            }
+                            aria-label="Update Order Status"
+                            className={`p-1.5 rounded-lg border transition-colors ${
+                              hasStatusChanged && !ord.isCancelledByUser
+                                ? 'border-pink-600 bg-pink-600 text-white hover:bg-pink-700 cursor-pointer'
+                                : 'border-pink-200 dark:border-slate-700 text-pink-600 dark:text-pink-400 opacity-40 cursor-not-allowed'
+                            }`}
+                          >
+                            {isUpdating ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Edit className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setSelectedOrder(ord)}
                             title="View Order Details"
                             aria-label="View Order Details"
@@ -392,7 +443,8 @@ export const AdminOrdersModule: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  );
+                })}
                 </tbody>
               </table>
             </div>

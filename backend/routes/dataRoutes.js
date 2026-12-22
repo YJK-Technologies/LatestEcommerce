@@ -303,6 +303,7 @@ router.post("/getDiscountTypes", dataController.getDiscountTypes);
 router.post("/getLoyaltyTiers", dataController.getLoyaltyTiers);
 router.post("/getCampaignTypes", dataController.getCampaignTypes);
 router.post("/View_all_product", dataController.View_all_product);
+router.post("/getwarehousedrop", dataController.getwarehousedrop);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

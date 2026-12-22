@@ -232,3 +232,48 @@ function bufferToImageSrc(
   }
   return "";
 }
+
+export interface WarehouseOption {
+  warehouse_code: string;
+  warehouse_name: string;
+}
+
+export async function getWarehouseDropdownApi(
+  companyCode: string
+): Promise<WarehouseOption[]> {
+  const cleanCompany = String(companyCode || '').trim();
+  if (!cleanCompany) return [];
+
+  try {
+    const res = await apiRequest<
+      Record<string, unknown>[] | { data?: Record<string, unknown>[]; recordset?: Record<string, unknown>[] }
+    >('/getwarehousedrop', {
+      method: 'POST',
+      requiresAuth: false,
+      body: JSON.stringify({ company_code: cleanCompany }),
+    });
+
+    const rows = Array.isArray(res)
+      ? res
+      : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.recordset)
+          ? res.recordset
+          : [];
+
+    return rows
+      .map((r) => {
+        const code = String(
+          r.warehouse_code ?? r.Warehouse_code ?? r.warehouse_id ?? r.code ?? ''
+        ).trim();
+        const name = String(
+          r.warehouse_name ?? r.Warehouse_name ?? r.name ?? code
+        ).trim();
+        return { warehouse_code: code, warehouse_name: name };
+      })
+      .filter((w) => w.warehouse_code !== '');
+  } catch (err) {
+    console.error('Error fetching warehouse dropdown:', err);
+    return [];
+  }
+}

@@ -8181,6 +8181,29 @@ const getCampaignTypes = async (req, res) => {
   }
 };
 //Code ended By Dinesh Gokul On 15-12-2026 
+//Code Added By SakthiGanesh J On 22-12-2026 
+const getwarehousedrop = async (req, res) => {
+  try {
+    await connection.connectToDatabase();
+
+    // Create a new SQL request
+    const request = new sql.Request();
+
+    // Add input parameter
+    request.input("company_code", sql.NVarChar, req.body.company_code); // Assuming 'company_code' is sent in the request body
+
+    // Execute the stored procedure
+    const result = await request.query(
+      "EXEC [sp_warehouse_info] 'FW', @company_code, '', '', '', '', '', '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL"
+    );
+
+    res.json(result.recordset);
+  } catch (err) {
+    console.error("Error", err);
+    res.status(500).json({ message: err.message || 'Internal Server Error' });
+  }
+};
+//Code ended By SakthiGanesh J On 22-12-2026 
 
 module.exports = {
   getCategoriesMaster,
@@ -8478,5 +8501,6 @@ module.exports = {
   getDiscountTypes,
   getLoyaltyTiers,
   getCampaignTypes,
-  View_all_product
+  View_all_product,
+  getwarehousedrop
 };

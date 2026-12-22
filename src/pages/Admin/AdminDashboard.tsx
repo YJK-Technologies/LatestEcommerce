@@ -43,6 +43,7 @@ import {
   AdminFooterTrustPillarsModule,
   AdminFaqsModule,
 } from './AdminOperationsModules';
+import { AdminInventoryReceiptsModule } from './AdminInventoryReceiptsModule';
 import {
   LayoutDashboard,
   Package,
@@ -80,6 +81,7 @@ import {
   Link2,
   RefreshCw,
   HelpCircle,
+  PackagePlus,
 } from 'lucide-react';
 
 type AdminModuleId =
@@ -89,6 +91,7 @@ type AdminModuleId =
   | 'subcategories'
   | 'brands'
   | 'inventory'
+  | 'inventory-receipts'
   | 'orders'
   | 'customers'
   | 'coupons'
@@ -126,6 +129,7 @@ const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'subcategories', label: 'Subcategories', icon: ListTree },
       { id: 'brands', label: 'Brands', icon: Award },
       { id: 'inventory', label: 'Inventory', icon: Boxes },
+      { id: 'inventory-receipts', label: 'Inventory Receipts', icon: PackagePlus },
     ],
   },
   {
@@ -182,6 +186,10 @@ const MODULE_META: Record<AdminModuleId, { title: string; subtitle: string }> = 
   inventory: {
     title: 'Warehouse Inventory Control',
     subtitle: 'Monitor low-stock alerts, adjust unit counts, and execute quick restocks.',
+  },
+  'inventory-receipts': {
+    title: 'Inventory Receipts',
+    subtitle: 'Record incoming warehouse stock receipts, transaction types, and item quantities.',
   },
   orders: {
     title: 'Order Fulfillment & Lifecycle',
@@ -803,6 +811,8 @@ export const AdminDashboard: React.FC = () => {
         return <AdminBrandsModule />;
       case 'inventory':
         return <AdminInventoryModule />;
+      case 'inventory-receipts':
+        return <AdminInventoryReceiptsModule />;
       case 'orders':
         return <AdminOrdersModule />;
       case 'customers':

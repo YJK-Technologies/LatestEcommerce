@@ -304,6 +304,14 @@ router.post("/getLoyaltyTiers", dataController.getLoyaltyTiers);
 router.post("/getCampaignTypes", dataController.getCampaignTypes);
 router.post("/View_all_product", dataController.View_all_product);
 router.post("/getwarehousedrop", dataController.getwarehousedrop);
+router.post("/getInventoryTransaction", dataController.getInventoryTransaction);
+router.post("/addInventoryReceiptsheader",dataController.addInventoryReceiptsheader)
+router.post("/addInventoryReceiptsDetails",dataController.addInventoryReceiptsDetails)
+router.post("/inventoryReceiptsDelete",dataController.inventoryReceiptsDelete)
+router.post("/deleteInventoryReceiptsDetails",dataController.deleteInventoryReceiptsDetails)
+router.post("/InventoryReceiptSearchData",dataController.InventoryReceiptSearchData)
+router.post("/getInventoryReceiptList", dataController.getInventoryReceiptList);
+router.post("/getInventoryReceiptView", dataController.getInventoryReceiptView);
 
 // Attach verifyToken / requireRole("admin") on future protected endpoints:
 // router.post("/exampleProtected", verifyToken, requireRole("admin"), handler);

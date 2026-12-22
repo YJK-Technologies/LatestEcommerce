@@ -19,6 +19,7 @@ export interface StoreSettingsData {
   locationName?: string;
   userCompanyCode?: string;
   userLocationCode?: string;
+  defaultWarehouse?: string;
   companyLogo?: string;
   companyDescription?: string;
 }
@@ -40,6 +41,7 @@ export interface StoreSettingsInsertPayload {
   location_name?: string;
   User_Company_code: string;
   User_Location_code: string;
+  DefaultWarehouse?: string;
   created_by: string;
   created_date: string;
 }
@@ -70,6 +72,8 @@ interface StoreSettingsApiRow {
   location_name?: string;
   User_Company_code?: string;
   User_Location_code?: string;
+  DefaultWarehouse?: string;
+  default_warehouse?: string;
   company_logo?: { type?: string; data?: number[] } | string | null;
   company_description?: string;
 }
@@ -169,6 +173,7 @@ export async function getStoreSettingsApi(
       locationName: String(row.location_name || '').trim(),
       userCompanyCode: String(row.User_Company_code || '').trim(),
       userLocationCode: String(row.User_Location_code || '').trim(),
+      defaultWarehouse: String(row.DefaultWarehouse ?? row.default_warehouse ?? '').trim(),
       companyLogo: bufferToImageSrc(row.company_logo),
       companyDescription: String(row.company_description || '').trim(),
     };

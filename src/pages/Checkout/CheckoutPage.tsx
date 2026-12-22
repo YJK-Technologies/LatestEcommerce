@@ -37,7 +37,8 @@ import {
 } from '../../services/orderService';
 import {
   fetchCountriesMaster,
-  CountryOption,
+  CountryOption, 
+  fetchStateMaster
 } from '../../services/attributeMasterService';
 import { fetchSuggestedCouponsApi } from '../../services/couponService';
 import { resolveImageLocation } from '../../services/imageLocationService';
@@ -400,6 +401,12 @@ export const CheckoutPage: React.FC = () => {
   const [countriesLoading, setCountriesLoading] = useState(true);
   const [countryOptions, setCountryOptions] = useState<CountryOption[]>([]);
 
+  const [addrState, setAddrState] = useState('');
+
+  const [statesLoading, setStatesLoading] = useState(true);
+  const [stateOptions, setStateOptions] = useState<Array<{ value: string; label: string }>>([]);
+  
+
   useEffect(() => {
     let active = true;
     const loadCountries = async () => {
@@ -426,6 +433,36 @@ export const CheckoutPage: React.FC = () => {
     };
   }, [companyCode]);
 
+  
+    useEffect(() => {
+      if (!companyCode) return;
+      let active = true;
+      const loadStates = async () => {
+        setStatesLoading(true);
+        try {
+          const list = await fetchStateMaster(companyCode);
+          if (!active) return;
+          setStateOptions(list);
+          if (list.length > 0) {
+            setAddrState((prev) =>
+              prev && list.some((s) => s.value === prev) ? prev : list[0].value
+            );
+          } else {
+            setAddrState('');
+          }
+        } finally {
+          if (active) {
+            setStatesLoading(false);
+          }
+        }
+      };
+  
+      loadStates();
+      return () => {
+        active = false;
+      };
+    }, [companyCode]);
+
   const selectedAddress =
     addresses.find((a) => a.id === selectedAddressId) || addresses[0];
 
@@ -444,7 +481,7 @@ export const CheckoutPage: React.FC = () => {
         addressLine: newAddrLine,
         locality: newAddrLocality,
         city: newAddrCity,
-        state: newAddrState,
+        state: addrState,
         pincode: newAddrPincode,
         country: newAddrCountry,
         type: newAddrType,
@@ -1141,13 +1178,25 @@ export const CheckoutPage: React.FC = () => {
 
                 <div>
                   <label className="font-semibold block mb-1">State</label>
-                  <input
-                    type="text"
+                  <select
                     required
-                    value={newAddrState}
-                    onChange={(e) => setNewAddrState(e.target.value)}
-                    className="w-full bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 rounded-lg p-2"
-                  />
+                    disabled={statesLoading || stateOptions.length === 0}
+                    value={addrState}
+                    onChange={(e) => setAddrState(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700 disabled:opacity-60"
+                  >
+                    {statesLoading ? (
+                      <option value="">Loading states...</option>
+                    ) : stateOptions.length === 0 ? (
+                      <option value="">No states available</option>
+                    ) : (
+                      stateOptions.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
 
                 <div>

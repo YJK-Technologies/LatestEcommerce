@@ -2128,6 +2128,7 @@ export const AdminSettingsModule: React.FC = () => {
     locationCode: String(INSERT_CONFIG.location_code),
     userCompanyCode: '',
     userLocationCode: '',
+    defaultWarehouse: (storeSettings as any)?.defaultWarehouse || '',
   });
   const [originalPaymentQrUrl, setOriginalPaymentQrUrl] = useState('');
 
@@ -2215,6 +2216,7 @@ export const AdminSettingsModule: React.FC = () => {
           locationCode: saved.locationCode || INSERT_CONFIG.location_code,
           userCompanyCode: saved.userCompanyCode || prev.userCompanyCode,
           userLocationCode: saved.userLocationCode || prev.userLocationCode,
+          defaultWarehouse: saved.defaultWarehouse ?? prev.defaultWarehouse ?? '',
         }));
         updateSettingsRef.current({ ...saved, paymentQrUrl: resolvedQr });
       }
@@ -2267,6 +2269,7 @@ export const AdminSettingsModule: React.FC = () => {
         location_name: selectedMapping?.location_name || form.locationCode.trim(),
         User_Company_code: form.userCompanyCode.trim(),
         User_Location_code: form.userLocationCode.trim(),
+        DefaultWarehouse: form.defaultWarehouse.trim(),
         created_by: String(authUser?.id || 'ADMIN'),
         created_date: new Date().toISOString(),
       });
@@ -2447,6 +2450,18 @@ export const AdminSettingsModule: React.FC = () => {
               ))
             )}
           </select>
+        </div>
+
+        <div className="sm:col-span-2">
+          <label className="font-semibold block mb-1">Default Warehouse</label>
+          <input
+            type="text"
+            disabled={isSaving}
+            value={form.defaultWarehouse}
+            onChange={(e) => setForm({ ...form, defaultWarehouse: e.target.value })}
+            placeholder="e.g. WH01"
+            className="w-full px-3 py-2 rounded-xl bg-pink-50 dark:bg-slate-800 border border-pink-200 dark:border-slate-700"
+          />
         </div>
       </div>
 
